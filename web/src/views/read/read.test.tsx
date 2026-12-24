@@ -10,10 +10,10 @@ describe("Read", () => {
     const { app } = openSpec(at(goldens.expire, "/read/review"), goldens.expire);
     await drawn();
     const link = one("#read-history-to-EVAL-002");
-    expect(link.getAttribute("href")).toContain("/read/review?line=77");
+    expect(link.getAttribute("href")).toContain("/read/review?line=82");
     link.focus();
     fireEvent.click(link);
-    await waitFor(() => expect(app.router.state.location.search).toEqual({ line: 77 }));
+    await waitFor(() => expect(app.router.state.location.search).toEqual({ line: 82 }));
     await waitFor(() =>
       expect(one('[data-rendered-of="review"] [data-chosen]').dataset.evaluation).toBe("EVAL-002"),
     );
@@ -30,14 +30,13 @@ describe("Read", () => {
       <span data-record-link="review.md#eval-002">EVAL-002</span>
       <span data-record-link="requirements.md#dec-02">DEC-01</span>
       <span data-record-link="plan.md#dec-01">DEC-01</span>
-      <span data-record-link="requirements.md#amd-01">AMD-01</span>
     </p>`;
     const { app } = openSpec(at(spec, "/read/plan"), spec);
     await drawn();
     const citations = document.querySelectorAll("[data-record-link] a");
     // The first one is the link to the requirements under the title.
     expect(citations).toHaveLength(3);
-    expect(citations[2]!.getAttribute("href")).toBe(at(spec, "/read/review?line=77"));
+    expect(citations[2]!.getAttribute("href")).toBe(at(spec, "/read/review?line=82"));
     one('[data-record-link="review.md#eval-002"] a').focus();
     fireEvent.click(citations[2]!);
     await waitFor(() =>
@@ -110,13 +109,13 @@ describe("Read", () => {
       ...document.querySelectorAll('[data-outline="desk"] [data-outline-level="2"]'),
     ];
     expect(sections.map((link) => link.getAttribute("data-outline-line"))).toEqual([
-      "14",
-      "23",
-      "30",
-      "41",
+      "15",
+      "24",
+      "31",
+      "42",
     ]);
     fireEvent.click(sections[1]!);
-    await waitFor(() => expect(app.router.state.location.search).toEqual({ line: 23 }));
+    await waitFor(() => expect(app.router.state.location.search).toEqual({ line: 24 }));
     await waitFor(() =>
       expect(one('[data-rendered-of="requirements"] [data-chosen]').tagName).toBe("H2"),
     );
@@ -142,6 +141,7 @@ describe("Read", () => {
     openSpec(at(goldens.expire, "/read/research"), goldens.expire);
     await drawn();
     expect(text("#read-record-research")).toContain("Absent");
+    expect(text("nav[aria-label=Records] h3")).toBe("Records4");
     expect(ids("#read-record-research [data-icon]", "data-icon")).toEqual(["file-text"]);
     expect(text("[data-absent]")).toBe("research.md does not exist in this spec.");
     cleanup();
@@ -164,17 +164,17 @@ describe("Read", () => {
 
 describe("Read, at a line and in a mode", () => {
   it("marks the row of a table at its line, never one of its cells", async () => {
-    openSpec(at(goldens.expire, "/read/requirements?line=21"), goldens.expire);
+    openSpec(at(goldens.expire, "/read/requirements?line=22"), goldens.expire);
     await drawn();
     const chosen = [...document.querySelectorAll("[data-rendered-of] [data-chosen]")];
-    expect(chosen.map((e) => [e.tagName, e.getAttribute("data-line")])).toEqual([["TR", "21"]]);
+    expect(chosen.map((e) => [e.tagName, e.getAttribute("data-line")])).toEqual([["TR", "22"]]);
     expect(chosen[0]?.textContent?.trim().split(/\s+/).join(" ")).toBe("fifteen minutes released");
   });
 
   it("marks the mode it shows, and that one alone", async () => {
     const chosen = () =>
       ["#read-rendered", "#read-source"].filter((id) => one(id).hasAttribute("data-chosen"));
-    openSpec(at(goldens.expire, "/read/plan?line=35"), goldens.expire);
+    openSpec(at(goldens.expire, "/read/plan?line=36"), goldens.expire);
     await drawn();
     expect(chosen()).toEqual(["#read-rendered"]);
     fireEvent.click(one("#read-source"));

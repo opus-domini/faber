@@ -201,7 +201,7 @@ list() {
 	browser set viewport 1440 900 >/dev/null
 	open_page "$orders/"
 	check '(ids => ids.length === 9 && ids.every((id, i) => i === 0 || ids[i - 1] > id))([...document.querySelectorAll("[data-spec]")].map(a => a.dataset.spec))' 'The specs are listed newest first'
-	check '(row => row.querySelector("[data-count]")?.textContent === "9 of 12" && row.querySelector("[data-verdict] [data-tone]")?.dataset.tone === "amber" && row.querySelector("[data-verdict]")?.dataset.verdict === "CHANGES_REQUESTED" && row.querySelector("[data-verdict] [data-tone]")?.textContent === "Changes requested")(document.querySelector("[data-spec=\"2026-12/15-check-busy-orders\"]"))' 'The busy spec shows 9 of 12 and an amber CHANGES_REQUESTED'
+	check '(row => row.querySelector("[data-count]")?.textContent === "9 of 13" && row.querySelector("[data-verdict] [data-tone]")?.dataset.tone === "amber" && row.querySelector("[data-verdict]")?.dataset.verdict === "changes requested" && row.querySelector("[data-verdict] [data-tone]")?.textContent === "Changes requested")(document.querySelector("[data-spec=\"2026-12/15-check-busy-orders\"]"))' 'The busy spec shows 9 of 13 and an amber verdict'
 	check '(row => row.textContent.includes("Rotate keys") && row.querySelector("[data-count]") === null && row.querySelector("[data-verdict]") === null)(document.querySelector("[data-spec=\"2026-12/14-rotate-keys\"]"))' 'The spec with requirements alone shows no count'
 	check '(row => row.querySelector("[data-unread]")?.textContent === "Format not recognized" && row.querySelector("[data-record]") === null && !/\b0\b/.test(row.textContent))(document.querySelector("[data-spec=\"2026-11/03-legacy-notes\"]"))' 'The spec with no recognized record says once that its format is not recognized, and no zero'
 }
@@ -261,7 +261,7 @@ spec_table() {
 	browser click '#sort-date' >/dev/null
 	until_true 'document.querySelector("tbody [data-spec]")?.dataset.spec === "2026-11/03-legacy-notes"' 'Date toggles to oldest first'
 	choose_option '#filter-review' changes
-	until_true 'document.querySelectorAll("[data-spec]").length > 0 && [...document.querySelectorAll("[data-spec]")].every(row => row.querySelector("[data-verdict]")?.dataset.verdict === "CHANGES_REQUESTED")' 'Every remaining row has changes requested'
+	until_true 'document.querySelectorAll("[data-spec]").length > 0 && [...document.querySelectorAll("[data-spec]")].every(row => row.querySelector("[data-verdict]")?.dataset.verdict === "changes requested")' 'Every remaining row has changes requested'
 	browser fill '#search-specs' 'busy orders' >/dev/null
 	until_true 'document.querySelectorAll("[data-spec]").length === 1' 'The title search combines with the verdict filter'
 	commit="$(git -C "$orders_dir" rev-parse --short=7 HEAD)"
@@ -269,7 +269,7 @@ spec_table() {
 	check '(() => {
 	  const box = document.querySelector(".spec-review [data-pill]").getBoundingClientRect();
 	  const hint = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2).closest("[title]");
-	  return hint?.title.includes("Recorded verdict · CHANGES_REQUESTED");
+	  return hint?.title.includes("Recorded verdict · changes requested");
 	})()' 'Hovering over the review label exposes the original verdict through the row link'
 	browser focus 'tbody th a' >/dev/null
 	browser press Tab >/dev/null
@@ -430,13 +430,13 @@ marks() {
 	browser set viewport 360 740 >/dev/null
 	check '(() => {
 	  const verdicts = [...document.querySelectorAll("[data-evaluation] [data-token]")];
-	  return verdicts.some(el => el.textContent === "Changes requested" && el.closest("[data-verdict]")?.dataset.verdict === "CHANGES_REQUESTED") &&
+	  return verdicts.some(el => el.textContent === "Changes requested" && el.closest("[data-verdict]")?.dataset.verdict === "changes requested") &&
 	    verdicts.every(el => el.offsetHeight === verdicts[0].offsetHeight && el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth);
 	})()' 'Long verdicts fit on a phone without splitting the label'
 	browser set viewport 320 740 >/dev/null
 	open_page "$orders$waitlist/review?rv=$third"
 	check '(() => {
-	  const label = document.querySelector("[data-selector] [data-verdict=CHANGES_REQUESTED] [data-token] > span");
+	  const label = document.querySelector("[data-selector] [data-verdict^=changes] [data-token] > span");
 	  return label.textContent === "Changes requested" && label.offsetHeight <= parseFloat(getComputedStyle(label).lineHeight) && label.scrollWidth <= label.clientWidth;
 	})()' 'The verdict fits between the previous and next evaluation arrows'
 }
@@ -454,7 +454,7 @@ standing() {
 	browser set viewport 1440 900 >/dev/null
 	open_page "$orders$busy"
 	check "(s => s === document.querySelector('main [data-standing]') && s.querySelector('[data-verdict]').textContent === 'Changes requested' && s.querySelector('#overview-standing-latest').textContent === 'Open EVAL-002 in Review' && s.textContent.includes('On CI a busy order is counted twice') && s.textContent.includes('2 findings are open. 1 of 3 criteria does not pass.') && s.querySelector('[data-reviewed]').textContent.includes('$commit') && s.querySelector('[data-failing=\"AC-02\"] [data-token=Failed]') !== null)(document.querySelector('[data-standing=latest]'))" 'The Overview starts with the second evaluation, its title and revision, two open findings and AC-02'
-	ink_is '[data-standing=latest] [data-verdict=CHANGES_REQUESTED] [data-token]' amber-ink 'The verdict of the second evaluation is amber'
+	ink_is '[data-standing=latest] [data-verdict^=changes] [data-token]' amber-ink 'The verdict of the second evaluation is amber'
 	ink_is '[data-standing=latest] [data-written]' ink 'The title under the verdict keeps the ink of the text'
 	check '(rows => rows.length === 2 && rows[0].dataset.finding === "REV-001" && rows[1].dataset.finding === "REV-002" && rows.every(r => r.compareDocumentPosition(document.querySelector("#overview-purpose-line")) & Node.DOCUMENT_POSITION_FOLLOWING))([...document.querySelectorAll("[data-open-findings] [data-finding]")])' 'The two open findings stand above the purpose'
 	check '(limits => limits.length === 2 && limits[0].textContent.includes("The empty list was not read") && limits[1].textContent.includes("Nobody counted the orders of a whole week.") && limits[1].querySelector("a").textContent === "EVAL-001")([...document.querySelectorAll("[data-limits=EVAL-002] > li")])' 'The Overview says what the verdict does not cover, with the limit that comes from the first evaluation'
@@ -816,7 +816,7 @@ read_choices() {
 	local width theme
 	open_page "$orders/specs/2026-12/14-rotate-keys/read/requirements"
 	until_true 'document.querySelectorAll("[data-choice]").length === 3' 'Read shows the inspected choices'
-	check 'document.querySelector("[data-outstanding]").textContent.includes("Both clients") && !document.querySelector("[data-choice] img")' 'The deferral stays visible and the amendment stays inert'
+	check 'document.querySelector("[data-outstanding]").textContent.includes("Both clients") && !document.querySelector("[data-choice] img")' 'The deferral stays visible and the image of the second decision stays inert'
 	browser click '[data-outstanding] summary' >/dev/null
 	until_true 'document.querySelector("[data-outstanding]").open' 'The list of outstanding questions opens'
 	check '["#read-outstanding-Q-01", "[data-choice=Q-01] header", "[data-choice=DEC-01] [data-choice-field]"].every(s => document.querySelector(s).textContent.replace(/\s+/g, " ").includes("Both clients accept the new key and approve sha256:"))' 'Both lines of the condition reach the decision, question and attention panel'
@@ -834,28 +834,28 @@ read_choices() {
 				const codes = document.querySelectorAll("[data-rendered-of] [data-pill=md] code");
 				const colors = new Map([...codes].map(code => [code.textContent, ink(code)]));
 				const links = [...document.querySelectorAll(".declaration-links a[aria-describedby] code")];
-				return new Set(colors.values()).size >= 3 &&
-					["FR-01", "NFR-01", "AC-01", "Q-01", "DEC-01", "AMD-01"].every(id => links.some(link => link.textContent === id)) &&
+				return new Set(colors.values()).size === 2 &&
+					["FR-01", "NFR-01", "AC-01", "Q-01", "DEC-01", "DEC-02"].every(id => links.some(link => link.textContent === id)) &&
 					links.every(link => ink(link) === colors.get(link.textContent));
 			})()' "Every reference matches its destination ID at $width under $theme"
-			check 'document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll("[data-choice] a")].every(a => a.getBoundingClientRect().right <= innerWidth) && document.querySelector("[data-choice=AMD-01]").textContent.includes("2026-12-15")' "Choice links and dates fit at $width under $theme"
+			check 'document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll("[data-choice] a")].every(a => a.getBoundingClientRect().right <= innerWidth) && document.querySelector("[data-choice=DEC-02]").textContent.includes("2026-12-15")' "Choice links and dates fit at $width under $theme"
 		done
 	done
 	browser click "#read-Q-01-to-DEC-01" >/dev/null
 	until_true 'document.querySelector("[data-choice=DEC-01][data-chosen]") && document.activeElement.dataset.choice === "DEC-01"' 'The deferral receives focus'
 	browser click "#read-DEC-01-to-FR-01" >/dev/null
 	until_true 'document.querySelector("[data-requirement=FR-01][data-chosen]") !== null' 'A decision leads to its requirement'
-	browser click "#read-FR-01-to-AMD-01" >/dev/null
-	until_true 'document.querySelector("[data-choice=AMD-01][data-chosen]") !== null' 'The amendment is reachable from its rule'
-	browser click "#read-source-AMD-01" >/dev/null
-	until_true 'document.querySelector("[data-source-of] [data-chosen]")?.textContent.includes("#### AMD-01")' 'Source opens on the exact amendment'
+	browser click "#read-FR-01-to-DEC-02" >/dev/null
+	until_true 'document.querySelector("[data-choice=DEC-02][data-chosen]") !== null' 'The second decision is reachable from its rule'
+	browser click "#read-source-DEC-02" >/dev/null
+	until_true 'document.querySelector("[data-source-of] [data-chosen]")?.textContent.includes("#### DEC-02")' 'Source opens on the exact decision'
 }
 
 read_choice_history() {
 	local address width visible decision
 	new_project history pt-BR
 	delegated_rotation
-	decision="$(line_of "$project/specs/2026-12/14-rotate-keys/plan.md" '#### DEC-02')"
+	decision="$(line_of "$project/specs/2026-12/14-rotate-keys/plan.md" '#### DEC-03')"
 	expect_state 2026-12/14-rotate-keys plan.md recognized
 	serve address
 	visible='((b) => b.top >= Math.max(0, document.querySelector("[data-record-head]").getBoundingClientRect().bottom) && b.bottom <= innerHeight && document.activeElement.contains(document.elementFromPoint(b.x+b.width/2, b.y+b.height/2)))(document.activeElement.getBoundingClientRect())'
@@ -874,9 +874,9 @@ read_choice_history() {
 		until_true "document.activeElement.matches('[data-source-of] [data-chosen]') && document.activeElement.textContent.includes('#### Q-04') && $visible" 'The declaration line receives focus'
 		browser back >/dev/null
 		until_true "document.activeElement.id === 'read-source-Q-04' && $visible" 'Back returns to the question ID'
-		check "document.querySelector('[data-choice=Q-04] .declaration-links').innerText.replace(/\\s+/g, ' ').trim() === 'Em vigor DEC-02 plan.md L$decision'" 'Only the relation, the related ID and its place are visible beside the question'
+		check "document.querySelector('[data-choice=Q-04] .declaration-links').innerText.replace(/\\s+/g, ' ').trim() === 'Em vigor DEC-03 plan.md L$decision'" 'Only the relation, the related ID and its place are visible beside the question'
 		check '(() => {
-			const link = document.getElementById("read-Q-04-to-DEC-02");
+			const link = document.getElementById("read-Q-04-to-DEC-03");
 			const hint = document.getElementById(link.getAttribute("aria-describedby"));
 			link.dispatchEvent(new PointerEvent("pointerover", {pointerType: "touch", bubbles: true}));
 			const shown = hint.matches(":popover-open") && hint.innerText.includes("Em vigor") && hint.innerText.includes("Wait for the first pilot");
@@ -884,19 +884,19 @@ read_choice_history() {
 			return shown && !hint.matches(":popover-open");
 		})()' 'A touch previews the relation and title before activation, and a cancelled gesture closes it'
 		browser press Tab >/dev/null
-		until_true 'document.activeElement.id === "read-Q-04-to-DEC-02" && document.querySelector("#read-Q-04-to-DEC-02-title:popover-open")?.innerText.includes("Em vigor")' 'Tab identifies the effective decision in the hint'
+		until_true 'document.activeElement.id === "read-Q-04-to-DEC-03" && document.querySelector("#read-Q-04-to-DEC-03-title:popover-open")?.innerText.includes("Em vigor")' 'Tab identifies the effective decision in the hint'
 		browser press Enter >/dev/null
-		until_true 'location.pathname.endsWith("/read/plan") && document.activeElement.dataset.choice === "DEC-02"' 'The delegated decision opens in the plan'
+		until_true 'location.pathname.endsWith("/read/plan") && document.activeElement.dataset.choice === "DEC-03"' 'The delegated decision opens in the plan'
 		browser back >/dev/null
-		until_true "document.activeElement.id === 'read-Q-04-to-DEC-02' && document.querySelector('[data-outstanding]').open && $visible" 'Back keeps the outgoing decision link visible'
+		until_true "document.activeElement.id === 'read-Q-04-to-DEC-03' && document.querySelector('[data-outstanding]').open && $visible" 'Back keeps the outgoing decision link visible'
 		browser focus '#read-outstanding-Q-04' >/dev/null
 		browser press Enter >/dev/null
 		until_true 'document.activeElement.dataset.choice === "Q-04" && document.activeElement.getBoundingClientRect().top < innerHeight' 'Activating the current question again brings it back into view'
 		browser back >/dev/null
 		until_true "document.activeElement.id === 'read-outstanding-Q-04' && $visible" 'The second Back reaches the link in the expanded list'
-		browser focus '#read-AMD-01-to-AC-01' >/dev/null
+		browser focus '#read-DEC-02-to-AC-01' >/dev/null
 		browser press Enter >/dev/null
-		until_true 'document.activeElement.dataset.criterion === "AC-01"' 'The criterion receives focus from the amendment'
+		until_true 'document.activeElement.dataset.criterion === "AC-01"' 'The criterion receives focus from the decision'
 		browser press Tab >/dev/null
 		check 'document.activeElement.id === "read-fold-AC-01"' 'Tab continues inside the selected criterion'
 		browser press Tab >/dev/null
@@ -907,27 +907,27 @@ read_choice_history() {
 		browser back >/dev/null
 		until_true "document.activeElement.id === 'read-trace-AC-01' && $visible" 'Back returns to the trace link'
 		browser back >/dev/null
-		until_true "document.activeElement.id === 'read-AMD-01-to-AC-01' && $visible" 'Back reaches the initiating amendment'
+		until_true "document.activeElement.id === 'read-DEC-02-to-AC-01' && $visible" 'Back reaches the initiating decision'
 	done
 }
 
-read_edited_draft() {
+read_examples() {
 	local draft id=2026-12/18-check-the-deadline file
 	new_project deadline en
-	edited_deadline "$id"
+	padded_examples "$id"
 	serve draft
 	open_page "$draft/specs/$id/read/requirements"
 	check '(() => {
 		const rows = document.querySelectorAll("[data-criterion=AC-01] [data-examples] tbody tr");
 		return [...rows].map(r => [...r.querySelectorAll("td")].map(x => x.textContent).join("=")).join(",") ===
 			"11:59=accepted,12:00=rejected,12:01=rejected";
-	})()' 'Read keeps both neighbors of the corrected row'
+	})()' 'Read shows each row of the examples'
 	browser click '#read-FR-01-to-AC-01' >/dev/null
-	until_true 'document.querySelector("dialog[open] [data-acceptance=AC-01] [data-examples] tr:nth-child(2) td:last-child")?.textContent === "rejected"' 'The requirement opens the corrected examples'
+	until_true 'document.querySelector("dialog[open] [data-acceptance=AC-01] [data-examples] tr:nth-child(2) td:last-child")?.textContent === "rejected"' 'The requirement opens the examples'
 	browser press Escape >/dev/null
 	open_page "$draft/specs/$id/read/requirements?source=true"
-	file="$(json_of "$work/expected.md")"
-	check "document.querySelector('[data-source-of=requirements]').textContent === $file" 'Source includes exactly the intended cell change with its original padding'
+	file="$(json_of "$project/specs/$id/requirements.md")"
+	check "document.querySelector('[data-source-of=requirements]').textContent === $file" 'Source is the file, with the padding that its author gave the table'
 }
 
 # AC-16: the outline leads to each heading, the source is the file, a diagnostic leads to its
@@ -1339,7 +1339,7 @@ locks() {
 	check 'location.pathname === "/specs/2026-12/13-hold-seats" && document.querySelector("[data-notice=locks]").textContent.includes("Faber does not recognize the format of plan.md.")' 'A plan without its marker opens the Overview, with the notice that names plan.md'
 	expect_locked plan,trace,evidence
 	unread plan
-	check 'document.querySelector("#line-indicator-criteria b").textContent === "2" && document.querySelector("[data-standing=latest] [data-verdict=APPROVED]").textContent === "Approved"' 'The Overview still shows the criteria and the review'
+	check 'document.querySelector("#line-indicator-criteria b").textContent === "2" && document.querySelector("[data-standing=latest] [data-verdict=approved]").textContent === "Approved"' 'The Overview still shows the criteria and the review'
 	open_page "$orders/specs/2026-11/03-legacy-notes"
 	check 'location.pathname === "/specs/2026-11/03-legacy-notes/read/requirements" && document.querySelectorAll("[data-notice]").length === 1' 'No recognized record opens Read, with one notice'
 	expect_locked overview,plan,trace,evidence,review
@@ -1466,7 +1466,7 @@ language() {
 	open_page "$reservas$busy"
 	check 'document.querySelector("#tab-overview").textContent === "Resumo" && document.documentElement.lang === "pt-BR"' 'The project in pt-BR is read in Portuguese'
 	check '[...document.querySelectorAll("[data-evaluation] [data-tone]")].map(m => m.textContent).join() === "Mudanças pedidas,Aprovado"' 'Verdict labels follow the language of the project'
-	check '[...document.querySelectorAll("[data-evaluation] [data-verdict]")].map(m => m.dataset.verdict).join() === "CHANGES_REQUESTED,APPROVED" && document.querySelector("[data-evaluation] [data-verdict=APPROVED]").title === "Veredito registrado · APPROVED"' 'The recorded verdict remains available with the label'
+	check '[...document.querySelectorAll("[data-evaluation] [data-verdict]")].map(m => m.dataset.verdict).join() === "changes requested,approved" && document.querySelector("[data-evaluation] [data-verdict=approved]").title === "Veredito registrado · approved"' 'The recorded verdict remains available with the label'
 	check 'document.querySelector("[data-source=plan] h3 [data-tone]").textContent === "Reconhecido" && document.querySelector("[data-source=research] h3 [data-tone]").textContent === "Ausente"' 'The state Faber gives each record is a word of the interface'
 }
 
@@ -2131,8 +2131,8 @@ cat >"$work/marks.js" <<'JS'
 () => {
   // Only a result and a verdict have a color. A record Faber cannot read is a fault.
   const look = {
-    Passed: ["green", "circle-check"], APPROVED: ["green", "circle-check"], Carried: ["none", "check"],
-    Failed: ["red", "circle-x"], BLOCKED: ["red", "ban"], CHANGES_REQUESTED: ["amber", "rotate-ccw"],
+    Passed: ["green", "circle-check"], "verdict approved": ["green", "circle-check"], Carried: ["none", "check"],
+    Failed: ["red", "circle-x"], "verdict blocked": ["red", "ban"], "verdict changes requested": ["amber", "rotate-ccw"],
     invalid: ["red", "circle-x"], unreadable: ["red", "triangle-alert"],
     recognized: ["none", "check"], marked: ["none", "check"],
     reopened: ["none", "rotate-ccw"],
@@ -2142,7 +2142,7 @@ cat >"$work/marks.js" <<'JS'
   };
   // A severity, and a result in the list of the Review, are their word alone. A finding
   // that is resolved takes the color of its severity away.
-  const words = { BLOCKER: "red", MAJOR: "amber", Failed: "red", Missing: "amber", MINOR: "none", SUGGESTION: "none", Passed: "none", Carried: "none", Deferred: "none" };
+  const words = { blocker: "red", major: "amber", Failed: "red", Missing: "amber", minor: "none", suggestion: "none", Passed: "none", Carried: "none", Deferred: "none" };
   const wordOf = (el) => el.dataset.severity ?? (el.matches("[data-results] li > div > [data-tone]") ? el.closest("[data-result]").dataset.result : undefined);
   const lookOf = (m) => (m.alone ? words[m.word] && [m.resolved ? "none" : words[m.word], ""] : look[m.word]);
   const probe = (value) => {
@@ -2178,7 +2178,7 @@ cat >"$work/marks.js" <<'JS'
       const drawn = alone || icon !== null && icon.getClientRects().length > 0 && contrast(getComputedStyle(icon).color, ground(icon)) >= 3;
       marks.push({ word, alone, resolved: alone && el.dataset.severity !== undefined && el.dataset.tone === "grey", tone: inks[ink] ?? ink, icon: icon?.dataset.icon ?? "", drawn, text: el.textContent.trim(), contrast: contrast(ink, ground(inkOf)) });
     };
-    for (const el of document.querySelectorAll("[data-tone]:not([data-notice], [data-standing], [data-state], [data-record]), [data-criterion] [data-result]")) add(el, wordOf(el) ?? el.dataset.token ?? el.dataset.result, el, wordOf(el) !== undefined);
+    for (const el of document.querySelectorAll("[data-tone]:not([data-notice], [data-standing], [data-state], [data-record]), [data-criterion] [data-result]")) add(el, wordOf(el) ?? (el.closest("[data-verdict]") ? `verdict ${el.dataset.token}` : el.dataset.token ?? el.dataset.result), el, wordOf(el) !== undefined);
     for (const el of document.querySelectorAll("[data-record]")) add(el, el.dataset.recordState, el);
     for (const el of document.querySelectorAll("[data-state], [data-item-state]")) add(el, el.dataset.state ?? el.dataset.itemState, el);
     return marks;
@@ -2194,7 +2194,7 @@ cat >"$work/marks.js" <<'JS'
   document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== plain);
   const problems = marks.filter((m) => !lookOf(m) || lookOf(m)[0] !== m.tone || lookOf(m)[1] !== m.icon || m.contrast < 4.5)
     .map((m) => `${m.word} is ${m.tone} with ${m.icon || "no icon"} at ${m.contrast.toFixed(2)} to 1`)
-    .concat(marks.filter(m => /^[A-Z_]+$/.test(m.word) && m.text.includes(m.word)).map(m => `Unlabelled state ${m.word}`))
+    .concat(marks.filter((m) => (m.alone || m.word.startsWith("verdict ")) && /^[a-z]/.test(m.text)).map((m) => `Unlabelled state ${m.word}`))
     .concat(faint.map((el) => `${el.textContent.trim().slice(0, 40)} stands at ${contrast(getComputedStyle(el).color, ground(el)).toFixed(2)} to 1`))
     .concat(colorless.length !== marks.length ? [`${marks.length} marks with their colors, ${colorless.length} without`] : [])
     .concat(colorless.filter((m) => !lookOf(m) || lookOf(m)[1] !== m.icon || !m.drawn || m.text === "").map((m) => `${m.word} without its colors draws ${m.drawn ? m.icon : "no icon"} and says "${m.text}"`));
@@ -2227,7 +2227,7 @@ every_state_marks() {
 	done
 	browser set media light >/dev/null
 	all="$(sort -u <<<"$seen" | sed '/^$/d')"
-	for state in 'Passed green' 'Passed none' Carried Failed Missing Deferred APPROVED CHANGES_REQUESTED BLOCKED 'BLOCKER red' 'MAJOR amber' MINOR SUGGESTION approved marked open reopened waiting; do
+	for state in 'Passed green' 'Passed none' Carried Failed Missing Deferred 'verdict approved' 'verdict changes requested' 'verdict blocked' 'blocker red' 'major amber' minor suggestion approved marked open reopened waiting; do
 		if ! grep -qE "^$state( |\$)" <<<"$all"; then
 			printf 'No view showed the state %s.\n' "$state" >&2
 			exit 1
@@ -2478,7 +2478,7 @@ run marks
 run standing
 run addresses
 run read_record
-run read_edited_draft
+run read_examples
 run read_scope
 run read_research
 run read_impacts

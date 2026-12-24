@@ -46,7 +46,7 @@ describe("the progress of an execution in Read", () => {
     record.html = record.html.replace("FINAL01, FINAL02", "FINAL01–FINAL02");
     expect(record.html).toContain("FINAL01–FINAL02");
     await read("execution", spec);
-    expect(text('[id="read-board-to-FINAL01–FINAL02"] [data-pill]')).toBe("FINAL01–FINAL02");
+    expect(text('[id="read-board-to-FINAL01–FINAL02"] [data-pill]')).toBe("FINAL01 to FINAL02");
     expect(href('[id="read-board-to-FINAL01–FINAL02"]')).toBe(
       at(spec, `/read/execution?line=${item("FINAL01").mark}`),
     );
@@ -60,7 +60,7 @@ describe("the progress of an execution in Read", () => {
       "read-limit-0-to-M01.VAL01",
       "read-limit-0",
     ]);
-    expect(href("#read-limit-0")).toBe(at(goldens.expire, "/read/execution?line=55"));
+    expect(href("#read-limit-0")).toBe(at(goldens.expire, "/read/execution?line=58"));
   });
 
   it("heads each milestone with its marks and the way to the Plan", async () => {
@@ -83,7 +83,7 @@ describe("the progress of an execution in Read", () => {
       ]);
     }
     const row = 'li[data-requirement="M01.VAL01"]';
-    expect(text(`${row} [data-requirement-body]`).trim()).toBe("Run TestSweepReleases.");
+    expect(text(`${row} [data-requirement-body]`).trim()).toBe("Run TestSweepReleases");
     expect(text(`${row} [data-requirement-body] code`)).toBe("TestSweepReleases");
     expect(ids(`${row} .declaration-links a`, "id")).toEqual([
       "read-M01.VAL01-to-AC-01",
@@ -93,7 +93,7 @@ describe("the progress of an execution in Read", () => {
       "read-M01.TASK01-to-IMP-01",
       "read-M01.TASK01-to-EV-001",
     ]);
-    expect(href("#read-M01\\.VAL01-to-EV-003")).toBe(at(goldens.expire, "/read/execution?line=55"));
+    expect(href("#read-M01\\.VAL01-to-EV-003")).toBe(at(goldens.expire, "/read/execution?line=58"));
     // The ID of an item leads to the plan, which declares it.
     expect(href("#read-item-M01\\.VAL01")).toBe(
       at(goldens.expire, `/read/plan?line=${item("M01.VAL01").line}`),
@@ -148,7 +148,7 @@ describe("the evidence of an execution in Read", () => {
     expect(one(entry).getAttribute("aria-labelledby")).toBe("read-entry-EV-003");
     // What the entry repairs stands beside it, with the links.
     expect(lines("EV-003")).toEqual([
-      ["Recorded", "2026-12-15 on c3d4e5f, uncommitted"],
+      ["Recorded", "2026-12-15 · c3d4e5f + uncommitted"],
       ["Passed", "M01.VAL01TestSweepReleases passed on CI."],
       ["Passed", "M01.CLOSE01The fast checks passed."],
       ["Limit", "M01.VAL01one time zone."],
@@ -211,7 +211,7 @@ describe("the evidence of an execution in Read", () => {
     record.html = record.html.replaceAll(proof, proof.replace("</span></li>", correction));
     await read("execution", spec);
     const row = 'li[data-requirement="M01.VAL01"]';
-    expect(text(`${row} [data-requirement-body]`).trim()).toBe("Run TestSweepReleases.");
+    expect(text(`${row} [data-requirement-body]`).trim()).toBe("Run TestSweepReleases");
     expect(ids(`${row} .declaration-links a`, "id")).toEqual([
       "read-M01.VAL01-to-AC-01",
       "read-M01.VAL01-to-EV-003",
@@ -237,10 +237,10 @@ describe("the evidence of an execution in Read", () => {
   });
 
   it("chooses the whole entry of a line, and the block of a line inside it", async () => {
-    const { app } = await read("execution?line=48");
+    const { app } = await read("execution?line=51");
     await waitFor(() => expect(document.activeElement).toBe(one('[data-entry="EV-002"]')));
     expect(one("[data-rendered-of] [data-chosen]").dataset.entry).toBe("EV-002");
-    act(() => app.router.history.push(at(goldens.expire, "/read/execution?line=24")));
+    act(() => app.router.history.push(at(goldens.expire, "/read/execution?line=27")));
     await waitFor(() =>
       expect(one("[data-rendered-of] [data-chosen]").dataset.requirement).toBe("M01.VAL01"),
     );

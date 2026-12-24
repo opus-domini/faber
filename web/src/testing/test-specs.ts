@@ -32,7 +32,7 @@ export const listed: SpecRow[] = [
       plan: true,
       items: { id: "", marked: 9, total: 12, reopenings: 1 },
       latest: 1,
-      verdict: "CHANGES_REQUESTED",
+      verdict: "changes requested",
       revision: "f0254f2",
     }),
   },

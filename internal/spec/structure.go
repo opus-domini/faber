@@ -20,6 +20,7 @@ var (
 	task             = regexp.MustCompile(`^((M[0-9]{2,})\.(TASK|VAL|CLOSE)[0-9]{2,})(?: \(((?:AC|IMP)-[0-9]{2,}(?:, *(?:AC|IMP)-[0-9]{2,})*)\))?: *(.*)$`)
 
 	startsMilestone = regexp.MustCompile(`^\s*###\s+M[0-9]`)
+	checkbox        = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s*\[`)
 	looksTask       = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s*(?:\[[^]]{0,1}\](?:\s|$)|\[[^]]*\]\s*M[0-9]+\.|M[0-9]+\.|FINAL[0-9]+)`)
 )
 
@@ -28,20 +29,21 @@ func (d *Document) inspectRequirements(lines []markdown.Line) {
 		lines = lines[1:]
 	}
 	compact := d.header().value(trackLabel) == compactTrack
-	d.CheckSections(lines, len(form(Requirements, compact, false).sections))
+	f := form(Requirements, compact, d.portuguese())
+	d.CheckSections(lines, f.sections)
 	d.findPurpose(lines)
-	d.draft = &draftFacts{lines: lines, compact: compact}
 
-	sections := map[string]int{"FR": 5, "NFR": 6, "AC": 7}
+	sections := map[string]int{"FR": 5, guaranteeKind: 6, "AC": 7}
 	if compact {
-		sections = map[string]int{"FR": 2, "NFR": 2, "AC": 3}
+		sections = map[string]int{"FR": 2, guaranteeKind: 2, "AC": 3}
 	}
 	d.Rules = make(map[string]Rule)
 	d.readScope(lines, compact)
 	d.declarations(lines, sections)
 	d.readImpacts(lines, compact)
 	d.checkResponses()
-	d.readChoices(lines, len(form(Requirements, compact, false).sections), false)
+	d.readChoices(lines, len(f.sections), false)
+	d.checkOpenings(Requirements, lines, compact)
 }
 
 // A Setext underline makes a list item's first paragraph a heading. Its
@@ -73,7 +75,7 @@ func (d *Document) declarations(lines []markdown.Line, sections map[string]int) 
 		id, kind := parts[1], parts[2]
 		d.claimID(id, l.Number)
 		if sections[kind] != section {
-			d.Problem(l.Number, "location", "Move "+id+" to its numbered section")
+			d.Problem(l.Number, "location", "Move "+id+" to "+d.place(kind))
 		}
 		seen[kind] = true
 		d.declare(lines[i:i+l.ItemLines], kind, id, parts[3], parts[4])
@@ -81,9 +83,14 @@ func (d *Document) declarations(lines []markdown.Line, sections map[string]int) 
 			i += l.ItemLines - 1
 		}
 	}
-	for _, kind := range slices.Sorted(maps.Keys(sections)) {
-		// A research can rest on the code of the project alone, which needs no ID.
-		if !seen[kind] && kind != referenceKind {
+	d.requireKinds(slices.Sorted(maps.Keys(sections)), seen)
+}
+
+// requireKinds wants one item of each family. A research can rest on the code of
+// the project alone, which needs no ID, and no change owes a guarantee of its own.
+func (d *Document) requireKinds(kinds []string, seen map[string]bool) {
+	for _, kind := range kinds {
+		if !seen[kind] && kind != referenceKind && kind != guaranteeKind {
 			d.Incomplete(1, "at least one "+kind+" declaration")
 		}
 	}
@@ -154,7 +161,7 @@ func (d *Document) inspectPlan(lines []markdown.Line, scope *Document) {
 			phases[strings.ToLower(phase)] = true
 		}
 		if looksTask.MatchString(l.Raw) && !l.Quote {
-			d.addItem(l, current, section, Item{Line: l.Number, Phase: phase})
+			d.addItem(lines[i:], current, section, Item{Line: l.Number, Phase: phase})
 		}
 	}
 	d.checkMilestones(lines)
@@ -181,10 +188,15 @@ func (d *Document) checkItemGroup(l markdown.Line, current string, subsection in
 	return subsection
 }
 
-func (d *Document) addItem(l markdown.Line, current string, section int, item Item) {
+func (d *Document) addItem(lines []markdown.Line, current string, section int, item Item) {
+	l := lines[0]
 	text, ok := strings.CutPrefix(l.Raw, "- ")
-	if !l.List || !ok || strings.HasPrefix(text, "[") {
-		d.Problem(l.Number, "checkbox", "Declare a top-level item by ID without a checkbox")
+	switch boxed := checkbox.MatchString(l.Raw); {
+	case boxed:
+		d.Problem(l.Number, "checkbox", "Remove the checkbox. The plan says what to do, and execution.md says what is done")
+		return
+	case !l.List || !ok:
+		d.Problem(l.Number, "location", "Start the item at the beginning of the line, as - M01.TASK01: title")
 		return
 	}
 	if strings.HasSuffix(strings.TrimSpace(text), ":") {
@@ -194,12 +206,16 @@ func (d *Document) addItem(l markdown.Line, current string, section int, item It
 		if !validPhase.MatchString(item.Phase) {
 			d.Problem(l.Number, "phase", "Group final checks under a named phase such as ### Local")
 		}
-		d.addFinal(l, item, text)
+		d.addFinal(lines, item, text)
 		return
 	}
 	fields := task.FindStringSubmatch(text)
-	if fields == nil || fields[2] != current {
-		d.Problem(l.Number, "task", "Use a unique TASK, VAL or CLOSE ID under its own milestone")
+	switch {
+	case fields == nil:
+		d.Problem(l.Number, "task", "Write the item as - M01.TASK01: title, - M01.VAL01 (AC-01): title or - M01.CLOSE01: title")
+		return
+	case fields[2] != current:
+		d.Problem(l.Number, "task", "Move "+fields[1]+" under the heading of "+fields[2])
 		return
 	}
 	item.ID, item.Text = fields[1], fields[5]
@@ -207,12 +223,13 @@ func (d *Document) addItem(l markdown.Line, current string, section int, item It
 	if markdown.EmptyInline(item.Text) || emptyDescription(l) {
 		d.Incomplete(l.Number, item.ID)
 	}
+	d.checkFirstLine(l.Number, item.ID, item.Text, wraps(lines))
 	d.readItemLinks(&item, fields[3], fields[4])
 	d.Items = append(d.Items, item)
 }
 
 func (d *Document) readItemLinks(item *Item, kind, targets string) {
-	if kind == "VAL" && targets == "" {
+	if kind == validationKind && targets == "" {
 		d.Problem(item.Line, "trace", "A VAL item requires an (AC-01) reference")
 	}
 	if targets != "" {
@@ -220,7 +237,7 @@ func (d *Document) readItemLinks(item *Item, kind, targets string) {
 			switch {
 			case kind == "TASK" && strings.HasPrefix(id, "IMP-"):
 				item.Impacts = append(item.Impacts, id)
-			case kind == "VAL" && strings.HasPrefix(id, "AC-"):
+			case kind == validationKind && strings.HasPrefix(id, "AC-"):
 				item.Criteria = append(item.Criteria, id)
 			default:
 				d.Problem(item.Line, "trace", "Only TASK can address impacts and only VAL can reference criteria")
@@ -229,7 +246,7 @@ func (d *Document) readItemLinks(item *Item, kind, targets string) {
 	}
 }
 
-func (d *Document) addFinal(l markdown.Line, item Item, text string) {
+func (d *Document) addFinal(lines []markdown.Line, item Item, text string) {
 	parts := finalCheck.FindStringSubmatch(text)
 	if parts == nil {
 		d.Problem(item.Line, "final", "Use - FINAL01: followed by a description")
@@ -237,9 +254,10 @@ func (d *Document) addFinal(l markdown.Line, item Item, text string) {
 	}
 	item.ID, item.Text = parts[1], parts[2]
 	d.claimID(item.ID, item.Line)
-	if markdown.EmptyInline(item.Text) || emptyDescription(l) {
+	if markdown.EmptyInline(item.Text) || emptyDescription(lines[0]) {
 		d.Incomplete(item.Line, item.ID)
 	}
+	d.checkFirstLine(item.Line, item.ID, item.Text, wraps(lines))
 	d.Final = append(d.Final, item)
 }
 
@@ -296,6 +314,7 @@ func (d *Document) addCriterion(lines []markdown.Line, id, refs, text string) {
 	if markdown.EmptyInline(text) || emptyDescription(l) {
 		d.Incomplete(l.Number, id)
 	}
+	d.checkFirstLine(l.Number, id, text, wraps(lines))
 	if d.Coverage == nil {
 		d.Coverage = map[string][]string{}
 	}
@@ -327,6 +346,7 @@ func (d *Document) addMilestone(l markdown.Line, rest []markdown.Line) string {
 	if markdown.EmptyInline(parts[2]) || emptyDescription(l) {
 		d.Incomplete(l.Number, current)
 	}
+	d.checkFirstLine(l.Number, current, parts[2], false)
 	d.claimID(current, l.Number)
 	return current
 }
@@ -373,7 +393,7 @@ func (d *Document) addRequirement(lines []markdown.Line, id, refs, text string) 
 			d.Problem(l.Number, "coverage", "Link "+id+" only to declared goals")
 			continue
 		}
-		d.scopeLink(id, "Supports", goal, l.Number)
+		d.scopeLink(id, supports, goal, l.Number)
 		d.scopeLink(goal, "Supported by", id, l.Number)
 	}
 }

@@ -41,7 +41,7 @@ export function Evaluations({ chosen }: { chosen: Chosen }) {
             >
               <span className="flex justify-between gap-2 text-xs text-muted">
                 <code translate="no">{evaluation.id}</code>
-                {evaluation.date === "Unrecorded" ? l.unrecorded : evaluation.date}
+                {evaluation.date === "unrecorded" ? l.unrecorded : evaluation.date}
               </span>
               <span className="block leading-snug font-semibold break-words" data-written="">
                 <Inline text={evaluation.title} />

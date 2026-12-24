@@ -1,9 +1,9 @@
 import type { Choice, Recommendation, Spec } from "../api.gen";
 
-const waiting = new Set(["open", "delegated", "deferred", "pending"]);
+const waiting = new Set(["open", "delegated", "deferred"]);
 
 // needsAnswer tells whether a choice still waits for a person: a question
-// with no answer, or a decision with no confirmation.
+// that no decision answers.
 export function needsAnswer(choice: Choice): boolean {
   return waiting.has(choice.state);
 }

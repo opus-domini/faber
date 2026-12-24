@@ -1,4 +1,5 @@
 <!-- faber:research v8 en -->
+
 # Research — how often a signing key should change
 
 - **Examined** 2026-12-13 on 65d2842

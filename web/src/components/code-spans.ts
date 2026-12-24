@@ -1,7 +1,7 @@
 // The text of an item, a criterion or an entry is Markdown that the server
 // gives as written. Its code spans become elements of code and a passage
-// between two pairs of asterisks is strong. A character that the writer escaped
-// stands alone, and the rest stays text, so no text of a record ever becomes
+// between two pairs of asterisks is strong. A link is the text it shows. A
+// character that the writer escaped stands alone, and the rest stays text, so no text of a record ever becomes
 // markup.
 
 export interface Span {
@@ -18,7 +18,7 @@ export interface Passage {
 // closes a strong passage. A text with a pair that nothing closes, or with one
 // that stands between spaces, keeps its asterisks.
 export function passages(text: string): Passage[] {
-  const all = spans(text);
+  const all = spans(unlinked(text));
   // Code counts as a letter here: it can stand at either end of a passage.
   const plain = all.map((span) => (span.code ? "x" : span.text)).join("");
   const marks = [...plain.matchAll(/\*\*+/g)];
@@ -48,6 +48,15 @@ export function plain(text: string): string {
   return passages(text)
     .flatMap((passage) => passage.spans.map((span) => span.text))
     .join("");
+}
+
+// unlinked keeps the text of each link, since the interface draws its own ways
+// between the records. A link written inside code stays as it is.
+function unlinked(text: string): string {
+  return text.replace(
+    /(\\.|(`+)(?!`)[^]*?[^`]\2(?!`))|!?\[((?:\\.|[^[\]\\])*)\]\((?:\\.|[^()\s\\])*(?: "[^"]*")?\)/g,
+    (whole, kept: string | undefined, _ticks, label: string) => (kept ? whole : label),
+  );
 }
 
 // bare drops the backslash of each escaped character.

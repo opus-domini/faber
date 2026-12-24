@@ -148,7 +148,12 @@ export function mountSection(list: Element, name: string, restore: (() => void)[
 }
 
 // A line in two columns: its word, what it is about and what it says.
-export type LineTarget = { slot: HTMLElement; word: string; about: HTMLElement };
+export type LineTarget = {
+  slot: HTMLElement;
+  word: string;
+  about: HTMLElement;
+  text: HTMLElement;
+};
 
 // mountLines draws the lines of a list in two columns. A word that repeats is
 // written once. Only a line that is about something holds it before a colon.
@@ -168,15 +173,15 @@ export function mountLines(
       slot: document.createElement("span"),
       word,
       about: document.createElement("span"),
+      text: document.createElement("div"),
     };
-    const text = document.createElement("div");
     target.slot.dataset.word = word;
     if (word === last) target.slot.dataset.same = "";
     target.about.dataset.about = "";
     target.about.append(...parts.about);
-    text.append(target.about, ...parts.text);
+    target.text.append(target.about, ...parts.text);
     line.dataset.outcome = word;
-    line.replaceChildren(target.slot, text);
+    line.replaceChildren(target.slot, target.text);
     restore.push(() => {
       delete line.dataset.outcome;
       line.replaceChildren(...original);

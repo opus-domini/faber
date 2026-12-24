@@ -29,8 +29,7 @@ export type ReviewTargets = {
   judged: Map<number, LineTarget>;
 };
 
-// A criterion that waits stands with the limits, after its word.
-type LimitRow = { word: HTMLElement; criteria: string[]; evaluation: string; links: HTMLElement };
+type LimitRow = { evaluation: string; links: HTMLElement };
 type CriteriaRow = LineTarget & { criteria: string[]; findings: string[]; evaluation: string };
 
 type Restore = (() => void)[];
@@ -115,10 +114,10 @@ function mountVerdict(
   if (standing?.matches("ul")) {
     const proofs = [...standing.children].map((line) => {
       const [evaluation = ""] = withoutProof(line, restore);
-      const text = line.textContent;
-      return { criteria: criteriaIn(text), findings: findingsIn(text), evaluation };
+      // What a line is about ends at the colon. The reason after it stays text.
+      const [about = ""] = line.textContent.split(":");
+      return { criteria: criteriaIn(about), findings: findingsIn(about), evaluation };
     });
-    // Nothing here says why, so the whole line is what it is about.
     targets.criteria = mountLines(standing as HTMLElement, () => true, restore).map((line, i) => {
       line.about.replaceChildren();
       return { ...line, ...proofs[i]! };
@@ -136,20 +135,16 @@ function mountLimits(list: Element, targets: ReviewTargets, restore: Restore) {
   const rows: LimitRow[] = [];
   for (const line of list.children) {
     const [evaluation = ""] = withoutProof(line, restore);
-    const word = line.firstElementChild?.textContent;
     if (["Limit none stated", "Limit nenhum declarado"].includes(line.textContent)) {
       none = slotIn(line as HTMLElement, restore);
       continue;
     }
     const original = [...line.childNodes];
-    const parts = word === "Deferred" ? splitLine(line, restore) : undefined;
-    const criteria = criteriaIn(parts?.about.map((node) => node.textContent).join("") ?? "");
-    const { label, prose, links } = rowParts();
-    if (parts) prose.append(label);
-    prose.append(...(parts?.text ?? original.slice(1)));
+    const { prose, links } = rowParts();
+    prose.append(...original.slice(1));
     line.replaceChildren(prose, links);
     restore.push(() => line.replaceChildren(...original));
-    rows.push({ word: label, criteria, evaluation, links });
+    rows.push({ evaluation, links });
   }
   targets.limits = { title, none, rows };
 }

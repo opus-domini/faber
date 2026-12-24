@@ -49,6 +49,16 @@ describe("the code spans of a text", () => {
     ]);
   });
 
+  it("give the text of a link, but for one inside code", () => {
+    expect(
+      plain('Takes up [REC-01](research.md), [`keys.go`](../keys.go) (see [a\\]b](x "t")).'),
+    ).toBe("Takes up REC-01, keys.go (see a]b).");
+    expect(plain("`[x](y)` and \\[x](y) and ``a ` [x](y)``")).toBe(
+      "[x](y) and [x](y) and a ` [x](y)",
+    );
+    expect(plain("a list[0](n) and [open")).toBe("a list0 and [open");
+  });
+
   it("lose their marks where nothing can draw them", () => {
     expect(plain("Run `make ci-fast` **twice** on \\<main>")).toBe(
       "Run make ci-fast twice on <main>",

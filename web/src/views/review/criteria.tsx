@@ -66,7 +66,7 @@ function ResultRow({ chosen, result }: { chosen: Chosen; result: Result }) {
         </span>
         <span id={`${origin}-ids`} className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
           {runs.map((run) => (
-            <DeclarationPill key={run} id={run} size="sm" tone="grey" />
+            <DeclarationPill key={run} id={run} size="sm" />
           ))}
           {spec.records.review.findings
             .filter(({ id }) => findings.includes(id))

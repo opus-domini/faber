@@ -30,12 +30,10 @@ type Edit struct {
 	After    string   `json:"after"`
 	Appended string   `json:"appended"`
 	DryRun   bool     `json:"dry_run"`
+	// Dropped lists the lines of section 1 that the log does not support.
+	Dropped []string `json:"dropped,omitempty"`
 	// Warnings name what the edit leaves behind. None of them refuses it.
 	Warnings []string `json:"warnings,omitempty"`
-}
-
-func visibleLine(s string) bool {
-	return singleLine(s) && !markdown.EmptyInline(s) && !markdown.HasComment(s)
 }
 
 func singleLine(s string) bool {
@@ -51,7 +49,7 @@ func singleLine(s string) bool {
 }
 
 func (c Change) validate(d *Document) error {
-	if !d.Valid() && c.Expected != "" {
+	if !d.Replays() && c.Expected != "" {
 		return d.unusable()
 	}
 	return c.expects(d)
@@ -64,14 +62,14 @@ func (d *Document) unusable() error {
 		return fmt.Errorf("%s does not exist. Create it with `faber %s new`", d.Path, name)
 	}
 	if len(d.Issues) == 0 {
-		return fmt.Errorf("cannot edit %s (%s). Check its structure first", d.Path, d.State)
+		return fmt.Errorf("%s is %s and has no issue to show", d.Path, d.State)
 	}
-	return fmt.Errorf("cannot edit %s (%s). L%d: %s", d.Path, d.State, d.Issues[0].Line, d.Issues[0].Message)
+	return fmt.Errorf("%s does not pass its check (%s). L%d: %s", d.Path, d.State, d.Issues[0].Line, d.Issues[0].Message)
 }
 
 // broken tells whether a record is there and cannot be read as what it is.
 func (d *Document) broken() bool {
-	return !d.Valid() && d.State != markdown.Absent && d.State != markdown.Partial
+	return !d.Replays() && d.State != markdown.Absent && d.State != markdown.Partial
 }
 
 func (c Change) expects(d *Document) error {
@@ -82,22 +80,9 @@ func (c Change) expects(d *Document) error {
 		return d.unusable()
 	}
 	if d.Digest != c.Expected {
-		return fmt.Errorf("stale digest for %s. Nothing was recorded, because someone else wrote first. Read what changed before retrying", d.Path)
+		return fmt.Errorf("stale digest for %s. The record changed since that digest, so nothing was written. Read what changed, and take the new digest from faber status", d.Path)
 	}
 	return nil
-}
-
-// Include the selected line's own terminator, leaving any blank line
-// before the next passage intact.
-func (d *Document) afterLine(end int) int {
-	src := d.source
-	if end < len(src) && src[end] == '\r' {
-		end++
-	}
-	if end < len(src) && src[end] == '\n' {
-		end++
-	}
-	return end
 }
 
 // gap returns the line breaks that leave one blank line between source and a
@@ -194,4 +179,10 @@ func checkInputs(root *os.Root, inputs []*Document) error {
 		}
 	}
 	return nil
+}
+
+// inspectable tells whether a record can be read as what it is, even if
+// something is still missing.
+func inspectable(d *Document) bool {
+	return d.State == markdown.Recognized || d.State == markdown.Partial
 }

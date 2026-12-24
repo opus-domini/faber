@@ -10,8 +10,7 @@ import (
 
 func TestAuthorHelp(t *testing.T) {
 	for _, tc := range []struct{ command, argument string }{
-		{"preview prepare", "<path>"}, {"preview reconcile", "<path>"},
-		{"docs edit", "<path>"}, {"docs reconcile", "<path>"},
+		{"preview new", "<path>"}, {"docs edit", "<path>"}, {"docs reconcile", "<path>"},
 		{"adr edit", "<id>"}, {"adr reconcile", "<id>"},
 	} {
 		out := cliResult(t, 0, append(strings.Fields(tc.command), "--help")...)
@@ -19,11 +18,10 @@ func TestAuthorHelp(t *testing.T) {
 			t.Error("wrong destination in usage", tc.command, out)
 		}
 	}
-	for _, record := range []string{"requirements", "plan"} {
-		out := cliResult(t, 0, record, "edit", "--help")
-		want := "faber " + record + " reconcile <id> --from - --review <reference> --writer-status <exit> --receipt '<receipt>' --json"
-		if !strings.Contains(out, want) {
-			t.Error("example must pass the observed exit and receipt", record, out)
+	// The five records are edited as files, so no command writes their text.
+	for _, record := range []string{"requirements", "research", "plan"} {
+		if out := cliResult(t, 0, record, "--help"); strings.Contains(out, "\n  edit ") || strings.Contains(out, "\n  reconcile ") {
+			t.Error(record, "still offers an editor", out)
 		}
 	}
 }

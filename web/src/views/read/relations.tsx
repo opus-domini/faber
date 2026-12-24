@@ -27,9 +27,7 @@ const incoming = new Set<keyof Labels>([
   "choiceEffective",
   "choicePrior",
   "choiceReplacedBy",
-  "choiceAmendedBy",
   "choiceAffectedBy",
-  "choiceAuthorizes",
   "proof",
   "repairedBy",
   "correctedByEntry",
@@ -54,9 +52,7 @@ const choiceBacklinks: Record<string, keyof Labels> = {
   Answers: "choicePrior",
   Defers: "choicePrior",
   Supersedes: "choiceReplacedBy",
-  Changes: "choiceAmendedBy",
   Affects: "choiceAffectedBy",
-  "Authorized by": "choiceAuthorizes",
 };
 
 export function scopeRelationsOf(records: Records, id: string): Relation[] {

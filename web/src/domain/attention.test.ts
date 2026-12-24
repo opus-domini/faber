@@ -19,7 +19,7 @@ describe("what a spec leaves open", () => {
     const spec = copy(goldens.expire);
     const [question, decision] = spec.records.requirements.choices;
     decision!.state = "historical";
-    for (const state of ["open", "delegated", "deferred", "pending"]) {
+    for (const state of ["open", "delegated", "deferred"]) {
       question!.state = state;
       expect(waitingIn(spec).choices.map(({ choice }) => choice.id)).toEqual(["Q-01"]);
     }

@@ -86,7 +86,7 @@ Outside its tests, a package imports only from layers below it, or along an arro
 
 ## How records fit together
 
-The [Markdown records](adr/0005-executable-engineering-workflow.md) are the source for `faber status <id>`, record checks, guarded edits and the interface. `internal/markdown` identifies source lines and blocks. `internal/spec` inspects the five records together, ignoring declarations in fenced examples.
+The [Markdown records](adr/0005-executable-engineering-workflow.md) are the source for `faber status <id>`, record checks and the interface. `internal/markdown` identifies source lines and blocks. `internal/spec` inspects the five records together, ignoring declarations in fenced examples.
 
 | Record | What the inspection uses |
 |---|---|
@@ -100,21 +100,19 @@ With a recognized plan and no execution, all items start open. A valid execution
 
 The [execution writer](../reference/cli.md#faber-execution-record) updates the checklist and appends evidence in one file. The [review writer](../reference/cli.md#faber-review-record) computes the verdict and appends an evaluation the same way. Neither changes what is already recorded. These commands check the target digest, validate the proposed record and recheck the inputs before replacing the file.
 
-### Writing a pending draft
+### Writing a record
 
-[Guarded authoring](adr/0018-guard-record-authoring.md) extends the [requirements editor](adr/0017-guarded-requirements-authoring.md) to the records each role owns. The CLI advertises supported operations, selectors, limits, phases and refusal conditions without opening the project. A default is a recommendation for one operation. It confers no authority over project files.
+A person or an agent writes the research, the requirements and the plan in Markdown ([ADR 0025](adr/0025-write-the-records-in-markdown.md)). Faber has no editor for them. What an editor would protect is in the check: `internal/spec` parses one grammar for the five records, refuses a line that looks like an item and is none, and compares an approved record with the version that Git holds under its digest.
 
-A typed request carries the original intent as a separate scope. The domain resolves aliases and source ranges, applies the selected changes in memory and checks the result and its neighbors. The caller compares the proposal with the owner's words. The two can agree on the wrong change if the caller misunderstood the request.
+ADRs, sidebar links and mockups can change through a [reviewed edit](../reference/cli.md#reviewed-edits) ([ADR 0018](adr/0018-guard-record-authoring.md)). The request carries the original intent as a separate scope, and the reviewer compares the proposal with the owner's words. Publication builds the proposal again under the project lock and checks the operations, the dependencies, including files that were absent, and the staged bytes. Each replacement is atomic, and a document and its catalog have separate outcomes.
 
-A dry run reserves nothing. The caller retains the review reference separately from the exact proposal. Publication regenerates that proposal under the project lock. It checks the project, record, operations, selectors, dependencies including absences, file identity, permissions and staged bytes. Each replacement is atomic. A document and its catalog have separate outcomes. An outside editor can still race the final filesystem operation.
-
-The writer can exit before its receipt reaches the caller. [Reconciliation](../reference/cli.md#faber-requirements-reconcile) verifies the intact proposal and compares the receipt and each current effect in a single inspection. It cannot publish, infer authorship or establish that an earlier writer stopped. [Recover a lost reply](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) before considering any new proposal.
+The writer can exit before its receipt reaches the caller. [Reconciliation](../reference/cli.md#reconcile) compares the proposal and the receipt with the current files in a single inspection. It cannot publish, infer who wrote a file or establish that an earlier writer stopped.
 
 ### Approving a record
 
-[`faber approve`](../reference/cli.md#faber-approve) stays outside the edit protocol ([ADR 0019](adr/0019-approve-in-one-question.md)). `internal/spec` decides which record waits, builds the approval and compares two texts. `internal/workspace` reads the committed versions of the file. `internal/cli` recognises a terminal, asks and publishes. The question holds no lock. After the answer the command takes the project lock, inspects the spec again and writes only if the digests are the ones it showed.
+[`faber approve`](../reference/cli.md#faber-approve) is the only command that records a decision ([ADR 0019](adr/0019-approve-in-one-question.md)). `internal/spec` decides which record waits, builds the approval and compares two texts. `internal/workspace` reads the committed versions of the file. `internal/cli` recognises a terminal, asks and publishes. The question holds no lock. After the answer the command takes the project lock, inspects the spec again and writes only if the digests are the ones it showed.
 
-Each approval identifies the reviewed revision and the source of the decision. The approval of a plan also pins the approved requirements. Before execution, an edit or a sourced amendment of the requirements ends both approvals. An edit of the plan ends only its own. Starting execution freezes those records. The reader preserves unsupported records as source. Updating a harness leaves historical content and pins alone.
+Each approval identifies the reviewed revision and the source of the decision. The approval of a plan also pins the approved requirements. Before execution, an edit of the requirements ends both approvals. An edit of the plan ends only its own. Starting execution freezes those records. The reader preserves unsupported records as source. Updating a harness leaves historical content and pins alone.
 
 ## The interface
 
@@ -167,10 +165,8 @@ These tests cover the main contracts of the CLI, records, interface and portal.
 
 | Claim | Proof |
 |---|---|
-| Scoped edits bind the reviewed intent and recover interrupted writes | `TestAuthorProposal` and `TestAuthorPublication` (`internal/cli`) |
-| The installed skills exercise the operations the binary advertises | `TestInstalledSkillCommands` (`internal/cli`) |
-| New defaults require [evidence by risk](../reference/skills.md#how-an-operation-becomes-a-default) and acceptance of the exact operation | `TestOperationAdoption` (`internal/cli`) |
-| Neighbors and reserved IDs survive corrections and removals | `TestAuthorDependencies` (`internal/spec`) |
+| A reviewed edit publishes what was reviewed, and an interrupted one can be compared with the files | `TestAuthorPublication` (`internal/cli`) |
+| The check names what changed in an approved text and what cites it | `TestCheckNamesWhatChangedSinceTheApproval` (`internal/cli`) |
 | Dated records preserve task references, checked work and prior reviews | `TestPlanTrace`, `TestRecordGuardedBatch` and `TestReviewRecord` (`internal/cli`) |
 | Criteria own their scenarios and examples, and each step keeps its phase and source line | `TestCriterionTrace`, `TestCriterionBoundaries` and `TestCriterionOwnership` (`internal/spec`) |
 | The plan holds declarations, and the entries of an execution decide every mark | `TestPlanDeclaresGroupedWorkWithoutProgress`, `TestExecutionHistory` and `TestExecutionRefusesWhatTheHistoryDoesNotAllow` (`internal/spec`) |

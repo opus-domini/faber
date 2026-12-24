@@ -83,7 +83,7 @@ describe("the Overview", () => {
   it("counts what is left by kind of work", async () => {
     openSpec(at(goldens.expire), goldens.expire);
     await drawn();
-    expect(text("[data-purpose-line]")).toBe("requirements.md L16");
+    expect(text("[data-purpose-line]")).toBe("requirements.md L17");
     expect(
       [...document.querySelectorAll("[data-remaining]")].map((row) => row.textContent),
     ).toEqual(["Plan items2 open", "Final checks2 open"]);
@@ -93,11 +93,11 @@ describe("the Overview", () => {
     openSpec(at(goldens.rotate), goldens.rotate);
     await drawn();
     expect(text('[data-overview-record="research"] [data-counted]')).toBe(
-      "4 recommendations · 1 open point",
+      "5 recommendations · 2 open",
     );
     expect(text('[data-remaining="points"]')).toBe("Points of the research2 open");
     expect(one("#overview-remaining-points").getAttribute("href")).toBe(
-      at(goldens.rotate, "/read/research?line=25"),
+      at(goldens.rotate, "/read/research?line=26"),
     );
   });
 
@@ -121,7 +121,7 @@ describe("the Overview", () => {
     expect(
       [...document.querySelectorAll("[data-limits] li")].map((row) => row.textContent.trim()),
     ).toEqual(["One region, with now fixed.", "The mobile client was read and not run. EVAL-001"]);
-    expect(text("#overview-limits-line")).toBe("review.md L77");
+    expect(text("#overview-limits-line")).toBe("review.md L82");
     cleanup();
     const spec = copy(goldens.expire);
     spec.records.review.evaluations.forEach((evaluation) => (evaluation.limits = []));

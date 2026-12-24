@@ -24,7 +24,7 @@ const (
 
 func portalProject(t *testing.T) {
 	t.Helper()
-	draftProject(t, completeDraft)
+	draftProject(t)
 	cliResult(t, 0, "docs", "init")
 	cliResult(t, 0, "adr", "new", "name-time", "--title", "A clock")
 	putFile(t, testCatalog, readFile(t, testCatalog)+"\nTeam footer. [Another link](0001-name-time.md)\n")
@@ -47,14 +47,14 @@ func portalScope(role, path, grants string) string {
 
 type portalProposal struct {
 	authorPreview
-	raw, kind, verb, id string
+	raw, kind, id string
 }
 
-func portalPreview(t *testing.T, kind, verb, id, input, scope string) portalProposal {
+func portalPreview(t *testing.T, kind, id, input, scope string) portalProposal {
 	t.Helper()
 	before := projectTree(t)
-	raw := callEdit(t, 0, input, kind, verb, id, "--input", "-", "--scope", scope, "--dry-run", "--json")
-	p := portalProposal{raw: raw, kind: kind, verb: verb, id: id}
+	raw := callEdit(t, 0, input, kind, "edit", id, "--input", "-", "--scope", scope, "--dry-run", "--json")
+	p := portalProposal{raw: raw, kind: kind, id: id}
 	if err := json.Unmarshal([]byte(raw), &p.authorPreview); err != nil || p.Review == "" || p.Proposal.ID != id || !maps.Equal(before, projectTree(t)) {
 		t.Fatal(err, raw)
 	}
@@ -63,7 +63,7 @@ func portalPreview(t *testing.T, kind, verb, id, input, scope string) portalProp
 
 func (p portalProposal) apply(t *testing.T) string {
 	t.Helper()
-	raw := callEdit(t, 0, p.raw, p.kind, p.verb, p.id, "--from", "-", "--review", p.Review, "--json")
+	raw := callEdit(t, 0, p.raw, p.kind, "edit", p.id, "--from", "-", "--review", p.Review, "--json")
 	var r authorReceipt
 	if err := json.Unmarshal([]byte(raw), &r); err != nil || !r.OK || r.Review != p.Review || len(r.Files) != len(p.Proposal.Files) {
 		t.Fatal(err, raw)
@@ -179,7 +179,7 @@ func testCatalogGroup(t *testing.T) {
 			if err := os.Chown(testCatalog, -1, group); err != nil {
 				t.Fatal(err)
 			}
-			p := portalPreview(t, "adr", "edit", "0001", input, scope)
+			p := portalPreview(t, "adr", "0001", input, scope)
 			p.apply(t)
 			cliResult(t, 0, "adr", "new", "next-clock", "--json")
 			for _, path := range []string{testADR, testCatalog} {
@@ -215,7 +215,7 @@ func testCatalogMetadataScope(t *testing.T) {
 	}
 	putFile(t, testCatalog, catalog)
 	input := `[{"op":"set-field","field":"title","old":"A clock","new":"A second clock"},{"op":"catalog","old":"` + d.Row + `"}]`
-	p := portalPreview(t, "adr", "edit", "0001", input, strings.Replace(scope, `"exclude":[]`, `"exclude":["date","status"]`, 1))
+	p := portalPreview(t, "adr", "0001", input, strings.Replace(scope, `"exclude":[]`, `"exclude":["date","status"]`, 1))
 	p.apply(t)
 	assertFile(t, testCatalog, strings.Replace(catalog, "[A clock]", "[A second clock]", 1))
 }
@@ -245,7 +245,7 @@ func testCatalogDocumentOnlyRepair(t *testing.T) {
 	scope := strings.Replace(portalScope("docs", testADR, grants), `"exclude":[]`, `"exclude":["catalog"]`, 1)
 	propose := func() portalProposal {
 		t.Helper()
-		p := portalPreview(t, "adr", "edit", "0001", "["+fields+"]", scope)
+		p := portalPreview(t, "adr", "0001", "["+fields+"]", scope)
 		if len(p.Proposal.Files) != 1 || p.Proposal.Files[0].Path != testADR {
 			t.Fatal(p.Proposal.Files)
 		}
@@ -274,7 +274,7 @@ func testCatalogEntryRecovery(t *testing.T) {
 	d := decisionValues(t, "0001")
 	catalog := readFile(t, testCatalog)
 	putFile(t, testCatalog, strings.Replace(catalog, d.Row+"\n", "", 1))
-	p := portalPreview(t, "adr", "edit", "0001", `[{"op":"catalog","old":""}]`, portalScope("docs", testCatalog, testCatalogGrant))
+	p := portalPreview(t, "adr", "0001", `[{"op":"catalog","old":""}]`, portalScope("docs", testCatalog, testCatalogGrant))
 	receipt := p.apply(t)
 	putFile(t, testADR, strings.Replace(readFile(t, testADR), "A clock", "A different clock", 1))
 	r := p.reconcile(t, 1, "0", receipt)
@@ -347,9 +347,9 @@ func testDecisionVisibleContent(t *testing.T) {
 				}
 			})
 		}
-		portalPreview(t, "adr", "edit", "0001", strings.Replace(proposal, "Owner", "Decisão 7", 1), scope)
+		portalPreview(t, "adr", "0001", strings.Replace(proposal, "Owner", "Decisão 7", 1), scope)
 	}
-	p := portalPreview(t, "adr", "edit", "0001", raw, scope)
+	p := portalPreview(t, "adr", "0001", raw, scope)
 	p.apply(t)
 	if current := decisionValues(t, "0001"); current.Status != "Accepted" || !current.Matches {
 		t.Fatal(current)
@@ -404,7 +404,7 @@ func testCatalogInterrupted(t *testing.T) {
 	row := `{"op":"catalog","old":"` + first.Row + `"}`
 	input := `[{"op":"set-field","field":"title","old":"A clock","new":"A shared clock"},
 		{"op":"set-field","field":"status","old":"Proposed","new":"Accepted","source":"Design meeting 7"},` + row + "]"
-	p := portalPreview(t, "adr", "edit", "0001", input, grant)
+	p := portalPreview(t, "adr", "0001", input, grant)
 	if len(p.Proposal.Files) != 2 || p.Proposal.Files[0].Path != testADR || p.Proposal.Files[1].Path != testCatalog {
 		t.Fatal(p.Proposal.Files)
 	}
@@ -440,7 +440,7 @@ func testCatalogInterrupted(t *testing.T) {
 	if !maps.Equal(interrupted, projectTree(t)) {
 		t.Fatal("replay or unauthorized repair changed the partial publication")
 	}
-	repair := portalPreview(t, "adr", "edit", "0001", current, scope)
+	repair := portalPreview(t, "adr", "0001", current, scope)
 	if len(repair.Proposal.Files) != 1 || repair.Proposal.Files[0].Path != testCatalog {
 		t.Fatal("repair would rewrite the ADR")
 	}
@@ -479,7 +479,7 @@ func testUnlistedDecision(t *testing.T) {
 	if missing.Listed || missing.Row != "" || missing.Path != before.Path {
 		t.Fatal(missing)
 	}
-	p := portalPreview(t, "adr", "edit", "0001", `[{"op":"catalog","old":""}]`, portalScope("docs", testCatalog, testCatalogGrant))
+	p := portalPreview(t, "adr", "0001", `[{"op":"catalog","old":""}]`, portalScope("docs", testCatalog, testCatalogGrant))
 	p.apply(t)
 	assertFile(t, testCatalog, raw)
 	assertFile(t, testADR, created)
@@ -503,7 +503,7 @@ func testEarlierDecision(t *testing.T) {
 		}
 		cliResult(t, 1, "adr", "new", "next-time", "--dry-run")
 		grant := strings.Replace(testCatalogGrant, "0001", id, 1)
-		p := portalPreview(t, "adr", "edit", id, `[{"op":"catalog","old":""}]`, portalScope("docs", testCatalog, grant))
+		p := portalPreview(t, "adr", id, `[{"op":"catalog","old":""}]`, portalScope("docs", testCatalog, grant))
 		receipt := p.apply(t)
 		// Registration does not complete the draft.
 		report := p.reconcile(t, 1, "0", receipt)
@@ -552,7 +552,6 @@ func testDecisionSectionIdentity(t *testing.T) {
 			cliResult(t, 1, "adr", "check", "0001", "--json")
 			cliResult(t, 1, "adr", "show", "0001", "--index", "--json")
 			callEdit(t, 1, request, "adr", "edit", "0001", "--input", "-", "--scope", scope, "--dry-run", "--json")
-			callEdit(t, 1, challengeInput, "challenge", "handoff", testADR, "--field", "alternatives", "--input", "-", "--json")
 			if !maps.Equal(before, projectTree(t)) {
 				t.Fatal("an ambiguous section caused a write")
 			}
@@ -613,7 +612,7 @@ func testDecisionComparisons(t *testing.T) {
 	putFile(t, testADR, body)
 	scope := portalScope("docs", testADR, `{"op":"set-field","target":"context"}`)
 	input := `[{"op":"set-field","field":"context","old":"` + old + `","new":"` + value + `"}]`
-	p := portalPreview(t, "adr", "edit", "0001", input, scope)
+	p := portalPreview(t, "adr", "0001", input, scope)
 	receipt := p.apply(t)
 	p.reconcile(t, 0, "0", receipt)
 	assertFile(t, testADR, strings.Replace(body, old, value, 1))
@@ -669,7 +668,7 @@ func testDecisionRelationshipBatches(t *testing.T) {
 	refuse(testCatalog, row()+","+link, catalogGrant+","+linkGrant, "omit catalog")
 
 	// Reconcile a separately authorized relationship before the final decision.
-	p := portalPreview(t, "adr", "edit", adr.ID, "["+link+"]", portalScope("docs", testCatalog, linkGrant))
+	p := portalPreview(t, "adr", adr.ID, "["+link+"]", portalScope("docs", testCatalog, linkGrant))
 	receipt := p.apply(t)
 	p.reconcile(t, 0, "0", receipt)
 	checkStatus(unlink, unlinkGrant)
@@ -680,7 +679,7 @@ func testDecisionRelationshipBatches(t *testing.T) {
 	amendGrant := strings.Replace(linkGrant, "Extends", "Amends", 1)
 	input := "[" + unlink + "," + amend + "]"
 	callEdit(t, 64, input, "adr", "edit", adr.ID, "--input", "-", "--scope", portalScope("docs", testCatalog, amendGrant), "--dry-run", "--json")
-	change := portalPreview(t, "adr", "edit", adr.ID, input, portalScope("docs", testCatalog, unlinkGrant+","+amendGrant))
+	change := portalPreview(t, "adr", adr.ID, input, portalScope("docs", testCatalog, unlinkGrant+","+amendGrant))
 	saved := change.apply(t)
 	change.reconcile(t, 0, "0", saved)
 	if !strings.Contains(decisionValues(t, adr.ID).Row, "Amends [0001](0001-name-time.md)") {
@@ -688,7 +687,7 @@ func testDecisionRelationshipBatches(t *testing.T) {
 	}
 
 	linkedRow := decisionValues(t, adr.ID).Row
-	final := portalPreview(t, "adr", "edit", adr.ID, "["+status+","+row()+"]", portalScope("docs", adr.Path, statusGrant+","+catalogGrant))
+	final := portalPreview(t, "adr", adr.ID, "["+status+","+row()+"]", portalScope("docs", adr.Path, statusGrant+","+catalogGrant))
 	peer := readFile(t, testCatalog) + "\nTeam addition.\n"
 	partial := interruptCatalog(t, final, peer)
 	report := final.reconcile(t, 1, "1", partial)
@@ -697,7 +696,7 @@ func testDecisionRelationshipBatches(t *testing.T) {
 	}
 	assertFile(t, testCatalog, peer)
 	refuse(testCatalog, strings.Replace(amend, "link", "unlink", 1), strings.Replace(amendGrant, "link", "unlink", 1), "only on a Proposed ADR")
-	repair := portalPreview(t, "adr", "edit", adr.ID, "["+row()+"]", portalScope("docs", testCatalog, catalogGrant))
+	repair := portalPreview(t, "adr", adr.ID, "["+row()+"]", portalScope("docs", testCatalog, catalogGrant))
 	if len(repair.Proposal.Files) != 1 || repair.Proposal.Files[0].Path != testCatalog {
 		t.Fatal(repair.Proposal.Files)
 	}
@@ -718,7 +717,7 @@ func testDecisionRelations(t *testing.T) {
 	for _, bad := range []string{"DEC-01", "0002", "0003", "0001](evil)"} {
 		callEdit(t, 1, strings.Replace(input, "0001", bad, 1), "adr", "edit", "0002", "--input", "-", "--scope", scope, "--dry-run", "--json")
 	}
-	p := portalPreview(t, "adr", "edit", "0002", input, scope)
+	p := portalPreview(t, "adr", "0002", input, scope)
 	raw := p.apply(t)
 	if !strings.Contains(decisionValues(t, "0002").Row, "Extends [0001](0001-name-time.md)") {
 		t.Fatal("missing directed relationship")
@@ -727,7 +726,7 @@ func testDecisionRelations(t *testing.T) {
 	if r.Effects[0].Links[0].Status != "matches" || r.CheckOK {
 		t.Fatal("the requested link is present but the owning draft is incomplete", r)
 	}
-	unlink := portalPreview(t, "adr", "edit", "0002", strings.Replace(input, "link", "unlink", 1), strings.Replace(scope, "link", "unlink", 1))
+	unlink := portalPreview(t, "adr", "0002", strings.Replace(input, "link", "unlink", 1), strings.Replace(scope, "link", "unlink", 1))
 	unlink.apply(t)
 	assertFile(t, testCatalog, catalog)
 	if p.reconcile(t, 1, "0", raw).Effects[0].Links[0].Status != "missing" {
@@ -778,7 +777,7 @@ func testDecisionGroups(t *testing.T) {
 	apply := func(want, op string, targets ...authorLink) (portalProposal, string) {
 		t.Helper()
 		input, grant := groupRequest(t, op, targets...)
-		p := portalPreview(t, "adr", "edit", "0006", input, grant)
+		p := portalPreview(t, "adr", "0006", input, grant)
 		receipt := p.apply(t)
 		assertFile(t, testCatalog, withCell(want))
 		r := p.reconcile(t, 0, "0", receipt)
@@ -843,7 +842,7 @@ func testNavigationChange(t *testing.T) {
 	before := projectTree(t)
 	callEdit(t, 64, input, "docs", "edit", testSidebar, "--input", "-", "--scope", strings.Replace(scope, "Guide", "Team", 1), "--dry-run", "--json")
 	callEdit(t, 1, input, "docs", "edit", testCatalog, "--input", "-", "--scope", scope, "--dry-run", "--json")
-	p := portalPreview(t, "docs", "edit", testSidebar, input, scope)
+	p := portalPreview(t, "docs", testSidebar, input, scope)
 	receipt := p.apply(t)
 	p.reconcile(t, 0, "0", receipt)
 	assertFile(t, testSidebar, original+"- [Guide](/guide.md)\n")
@@ -892,7 +891,7 @@ func testNavigationLinks(t *testing.T) {
 		}
 	}
 	putFile(t, testSidebar, listed)
-	p := portalPreview(t, "docs", "edit", testSidebar, operations, portalScope("docs", testSidebar, grants))
+	p := portalPreview(t, "docs", testSidebar, operations, portalScope("docs", testSidebar, grants))
 	receipt := p.apply(t)
 	got := readFile(t, testSidebar)
 	putFile(t, testSidebar, got+"- [Guide](/README.md)\n")
@@ -931,13 +930,13 @@ func testNavigationGroups(t *testing.T) {
 	const replace = `[{"op":"set-link","name":"Guide","old":"/README.md","new":"/_404.md"}]`
 	const relink = `{"op":"set-link","target":"Guide","links":[{"relation":"Unlinks","id":"/README.md"},{"relation":"Links","id":"/_404.md"}]}`
 	putFile(t, testSidebar, original+parent)
-	move := portalPreview(t, "docs", "edit", testSidebar, replace, portalScope("docs", testSidebar, relink))
+	move := portalPreview(t, "docs", testSidebar, replace, portalScope("docs", testSidebar, relink))
 	move.apply(t)
 	assertFile(t, testSidebar, original+"- [Guide](/_404.md)\n  - [Child](/_404.md)\n")
 
 	const sibling = "  - [Sibling](/README.md)\n"
 	putFile(t, testSidebar, original+"  - [Guide](/README.md)\n"+sibling)
-	p := portalPreview(t, "docs", "edit", testSidebar, remove, scope)
+	p := portalPreview(t, "docs", testSidebar, remove, scope)
 	receipt := p.apply(t)
 	assertFile(t, testSidebar, original+sibling)
 	p.reconcile(t, 0, "0", receipt)
@@ -975,7 +974,7 @@ func testNavigationResources(t *testing.T) {
 	cliResult(t, 0, "docs", "check")
 	putFile(t, "docs/timers/README.md", "# Timers\n\n[Dial](../assets/timer.png)\n")
 	scope := portalScope("docs", testSidebar, grant)
-	p := portalPreview(t, "docs", "edit", testSidebar, input, scope)
+	p := portalPreview(t, "docs", testSidebar, input, scope)
 	want := map[string]bool{photo: true, "docs/chart.svg": true, "docs/assets/timer.png": true}
 	for _, dep := range p.Proposal.Dependencies {
 		if dep.Path == "docs/assets/unlinked.png" {
@@ -1019,7 +1018,7 @@ func testNavigationResources(t *testing.T) {
 		}
 	}
 	putFile(t, photo, "replacement")
-	p = portalPreview(t, "docs", "edit", testSidebar, input, scope)
+	p = portalPreview(t, "docs", testSidebar, input, scope)
 	receipt := p.apply(t)
 	cliResult(t, 0, "docs", "check")
 	p.reconcile(t, 0, "0", receipt)
@@ -1075,7 +1074,7 @@ func testDecisionCompletion(t *testing.T) {
 	for _, bad := range []string{`## 2. Inject`, `[unreviewed](evil.md)`, `<script>x</script>`, `- **Status:** Accepted`} {
 		callEdit(t, 1, "["+strings.Replace(fields, "Use local time.", bad, 1)+"]", "adr", "edit", "0001", "--input", "-", "--scope", portalScope("docs", testADR, grant), "--dry-run", "--json")
 	}
-	p := portalPreview(t, "adr", "edit", "0001", "["+fields+","+status+","+row+"]", portalScope("docs", testADR, grant+","+statusGrant+","+testCatalogGrant))
+	p := portalPreview(t, "adr", "0001", "["+fields+","+status+","+row+"]", portalScope("docs", testADR, grant+","+statusGrant+","+testCatalogGrant))
 	receipt := p.apply(t)
 	p.reconcile(t, 0, "0", receipt)
 	cliResult(t, 0, "adr", "check", "0001")

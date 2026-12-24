@@ -72,6 +72,7 @@ func layout(t *testing.T, project, got string, args []string) string {
 	}
 	got = strings.ReplaceAll(got, project, "<project>")
 	got = fullDigest.ReplaceAllString(got, "sha256:<digest>")
+	got = strings.ReplaceAll(got, " on "+today()+"\n", " on <date>\n")
 	return evidenceDate.ReplaceAllString(got, "- **Recorded** <date>")
 }
 
@@ -103,21 +104,23 @@ func TestReportLayout(t *testing.T) {
 `},
 		{"records, then the open items under their plan", 0, []string{"status", workflowSlug}, `Faber status · 2026-01/05-compare-expiry-clocks
   research.md      absent
-  requirements.md  recognized  sha256:<digest>
-  plan.md          recognized  sha256:<digest>
-    L56  [ ]  M01.TASK01   Confirm timeouts
-    L60  [ ]  M01.VAL01    Confirm timeouts
-    L61  [ ]  M01.VAL02    Confirm timeouts
-    L65  [ ]  M01.CLOSE01  Confirm timeouts
-    L77  [ ]  FINAL01      Verify all criteria against the final revision.
-    L78  [ ]  FINAL02      Recheck documentation and outstanding work for this phase.
-  execution.md     recognized  sha256:<digest>
+  requirements.md  recognized  sha256:<digest>  approved by Project owner on <date>
+  plan.md          recognized  sha256:<digest>  approved by Project owner on <date>
+    L42  [ ]  M01.TASK01   Confirm timeouts
+    L46  [ ]  M01.VAL01    Confirm timeouts
+    L47  [ ]  M01.VAL02    Confirm timeouts
+    L51  [ ]  M01.CLOSE01  Confirm timeouts
+    L57  [ ]  FINAL01      Verify all criteria against the final revision
+    L58  [ ]  FINAL02      Verify that the documentation and the open risks match the result
+  execution.md     recognized  sha256:<digest>  0 of 6
   review.md        absent
+  Stands   Open: M01.TASK01 and 5 more
+  Project  no commit
 `},
 		{"an edit preview reads like a diff", 0, append(slices.Clone(record), "--dry-run"), `Faber execution record · 2026-01/05-compare-expiry-clocks
   Would update  execution.md
-    L20  [x]  M01.TASK01
-    L21  [x]  M01.VAL01
+    L23  [x]  M01.TASK01
+    L24  [x]  M01.VAL01
     +    ### EV-001
     +
     +    **The deadline is refused**
@@ -143,7 +146,7 @@ Dry run. No files written.
   2026-12/13-compare-queue-libraries-first  research.md  requirements.md
 3 specs
 `},
-		{"a listing is only its rows", 0, []string{"research", "list"}, "2026-12/13-compare-queue-libraries-first\n"},
+
 		{"a removal preview", 0, []string{"work", "clean", "--dry-run"}, `Faber work clean · <project>
   Would remove  .work/tmp
 Dry run. No files removed.

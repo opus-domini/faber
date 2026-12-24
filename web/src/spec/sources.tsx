@@ -71,27 +71,6 @@ export function Sources({ spec }: { spec: Spec }) {
                     <dd data-lines="">{record.lines}</dd>
                   </>
                 )}
-                {record.retired.length > 0 && (
-                  <>
-                    <dt className="text-muted">{l.retired}</dt>
-                    <dd className="flex flex-wrap gap-x-3">
-                      {record.retired.map(({ id, line }) => (
-                        <Link
-                          key={id}
-                          to="/specs/$month/$day/read/$record"
-                          params={{ month, day, record: kind }}
-                          search={{ line, source: true }}
-                          onClick={close}
-                          className="inline-flex min-h-target items-center font-mono text-accent hover:underline desk:min-h-6"
-                          data-retired={id}
-                          translate="no"
-                        >
-                          {id} · L{line}
-                        </Link>
-                      ))}
-                    </dd>
-                  </>
-                )}
               </dl>
               {record.state !== "absent" &&
                 (record.diagnostics.length === 0 ? (

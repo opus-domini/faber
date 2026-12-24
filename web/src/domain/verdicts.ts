@@ -1,4 +1,4 @@
-import type { Decision, Evaluation, Event, Finding, Judgement, Result, Spec } from "../api.gen";
+import type { Decision, Evaluation, Event, Finding, Judgement, Spec } from "../api.gen";
 
 // evaluationOf finds an evaluation of the review by its ID.
 export function evaluationOf(spec: Spec, id: string): Evaluation | undefined {
@@ -27,11 +27,6 @@ export function limitsOf(spec: Spec, evaluation: Evaluation): Limit[] {
     limits.map((text) => ({ text, evaluation: id })),
   );
   return all.filter((limit, i) => all.findIndex(({ text }) => text === limit.text) === i);
-}
-
-// deferredAt are the results the evaluation puts off, each with its condition.
-export function deferredAt(evaluation: Evaluation): Result[] {
-  return evaluation.results.filter(({ word }) => word === "Deferred");
 }
 
 // FindingsAt are the findings an evaluation is about: those it raised, those

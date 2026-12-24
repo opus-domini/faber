@@ -27,8 +27,15 @@ function normalized(text: string) {
   return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
-function progress({ plan, items }: Summary) {
-  return plan && items.total > 0 ? items.marked / items.total : undefined;
+// marks counts the final checks too, so a plan is complete only when nothing
+// is left to do.
+export function marks({ items, final }: Summary) {
+  return { marked: items.marked + final.marked, total: items.total + final.total };
+}
+
+function progress(summary: Summary) {
+  const { marked, total } = marks(summary);
+  return summary.plan && total > 0 ? marked / total : undefined;
 }
 
 export function planState({ summary, records }: SpecRow) {
@@ -40,16 +47,16 @@ export function planState({ summary, records }: SpecRow) {
 }
 
 function matchesReview({ latest, verdict }: Summary, filter: ListSearch["review"]) {
-  const approved = latest >= 0 && verdict === "APPROVED";
+  const approved = latest >= 0 && verdict === "approved";
   switch (filter) {
     case "approved":
       return approved;
     case "not-approved":
       return !approved;
     case "changes":
-      return latest >= 0 && verdict === "CHANGES_REQUESTED";
+      return latest >= 0 && verdict === "changes requested";
     case "blocked":
-      return latest >= 0 && verdict === "BLOCKED";
+      return latest >= 0 && verdict === "blocked";
     case "unreviewed":
       return latest < 0;
     default:

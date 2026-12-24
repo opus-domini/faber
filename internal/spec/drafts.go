@@ -19,42 +19,6 @@ type Options struct {
 	Revision string
 }
 
-type layout struct {
-	title    string
-	sections []string
-}
-
-func form(kind string, compact, pt bool) layout {
-	switch kind {
-	case Requirements:
-		if compact && pt {
-			return layout{"Requisitos", []string{"Problema e escopo (incluindo fora de escopo)", "Requisitos (FR / NFR)", "Critérios de aceitação", "Consequências, riscos e questões em aberto"}}
-		}
-		if compact {
-			return layout{"Requirements", []string{"Problem and Scope (Including Out of Scope)", "Requirements (FR / NFR)", "Acceptance Criteria", "Impacts and Risks (Code, Docs, and Open Questions)"}}
-		}
-		if pt {
-			return layout{"Requisitos", []string{"Resumo e problema", "Contexto atual e evidências", "Objetivos", "Fora de escopo", "Requisitos funcionais", "Requisitos não funcionais e invariantes", "Critérios de aceitação", "Consequências esperadas", "Riscos e mitigação", "Decisões e questões em aberto"}}
-		}
-		return layout{"Requirements", []string{"Summary and Problem", "Current Context (Repository Evidence)", "Goals", "Out of Scope (Non-Goals)", "Functional Requirements", "Non-Functional Requirements and Invariants", "Acceptance Criteria", "Expected Impacts (Architecture, Contracts, CLI/API, Docs)", "Risks and Mitigations", "Decisions and Open Questions"}}
-	case Plan:
-		if pt {
-			return layout{"Plano de implementação", []string{"Resumo e objetivo", "Decisões e limites", "Estratégia e sequência", "Marcos de implementação", "Validação integrada final"}}
-		}
-		return layout{"Implementation plan", []string{"Summary and Goal", "Decisions and Boundaries", "Strategy and Order", "Milestones", "Final Validation"}}
-	case Execution:
-		return layout{title: executionForm(pt).title}
-	case Review:
-		return layout{title: reviewForm(pt).title}
-	case Research:
-		if pt {
-			return layout{"Pesquisa", []string{"Resposta", "Recomendações e pontos em aberto", "Fontes", "Evidências"}}
-		}
-		return layout{"Research", []string{"Answer", "Recommendations and Open Points", "Sources", "Evidence"}}
-	}
-	return layout{}
-}
-
 func (r Record) render(root *os.Root, opts Options) ([]byte, []*Document, error) {
 	pt := lang.Template(opts.Language) == "pt-BR"
 	// Pin the absence of later records through creation. A missing file
@@ -83,7 +47,7 @@ func (r Record) render(root *os.Root, opts Options) ([]byte, []*Document, error)
 	}
 	switch r.Kind {
 	case Review:
-		return r.reviewDraft(opts.Language, pt), inputs, nil
+		return report.reviewDraft(opts.Language, pt), inputs, nil
 	case Research:
 		return r.researchDraft(opts, pt), inputs, nil
 	}
@@ -103,29 +67,39 @@ func (r Record) render(root *os.Root, opts Options) ([]byte, []*Document, error)
 	case Plan:
 		fmt.Fprintf(&body, "\n%s\n%s\n", scopeLink, statusLine(GatePending))
 	}
-	r.writeSections(&body, f, scope, pt)
+	for i, h := range f.sections {
+		fmt.Fprintf(&body, "\n## %d. %s\n\n", i+1, h)
+		if r.Kind == Plan {
+			writePlan(&body, i+1, scope.Criteria, pt)
+		} else {
+			body.WriteString(requirementShapes(opts.Compact)[i])
+		}
+	}
 	return []byte(body.String()), inputs, nil
 }
 
-// title writes the first two lines of a record.
+// title writes the marker and the first heading of a record.
 func (r Record) title(language, name string) string {
-	return marker(r.Kind, language) + "\n# " + name + " — " + strings.ReplaceAll(r.ID[11:], "-", " ") + "\n"
+	return marker(r.Kind, language) + "\n\n# " + name + " — " + strings.ReplaceAll(r.ID[11:], "-", " ") + "\n"
 }
 
-func (r Record) writeSections(body *strings.Builder, f layout, scope *Document, pt bool) {
-	for i, h := range f.sections {
-		fmt.Fprintf(body, "\n## %d. %s\n", i+1, h)
-		if r.Kind == Requirements && i == len(f.sections)-1 {
-			if pt {
-				body.WriteString("\n### Questões\n\n### Decisões\n\n### Emendas\n")
-			} else {
-				body.WriteString("\n### Questions\n\n### Decisions\n\n### Amendments\n")
-			}
-		}
-		if r.Kind == Plan {
-			writePlan(body, i+1, scope.Criteria, pt)
-		}
+// requirementShapes shows the form of each item where the author writes it. The
+// check asks for every value that is still missing.
+func requirementShapes(compact bool) []string {
+	const (
+		prose  = "...\n"
+		goal   = "- G-01: ...\n"
+		beyond = "- NG-01: ...\n"
+		rule   = "- FR-01 (G-01): ...\n"
+		bound  = "- NFR-01 (G-01): ...\n"
+		proof  = "- AC-01 (FR-01): ...\n  - Given ...\n  - When ...\n  - Then ...\n"
+		effect = "- IMP-01 (FR-01): **...** — ...\n"
+		risk   = "- RISK-01: ...\n  - Mitigation (FR-01): ...\n"
+	)
+	if compact {
+		return []string{prose + "\n" + goal + "\n" + beyond, rule, proof, effect + "\n" + risk}
 	}
+	return []string{prose, prose, goal, beyond, rule, bound, proof, effect, risk, prose}
 }
 
 func (r Record) checkDraftStart(report Report) error {
@@ -160,7 +134,7 @@ func (r Record) checkDraftStart(report Report) error {
 }
 
 // Each milestone of a plan has these three groups, in this order.
-var milestoneKinds = []string{"TASK", "VAL", "CLOSE"}
+var milestoneKinds = []string{"TASK", validationKind, "CLOSE"}
 
 func milestoneHeadings(pt bool) [3]string {
 	if pt {
@@ -177,24 +151,24 @@ func writePlan(b *strings.Builder, section int, criteria []string, pt bool) {
 		return titles[0]
 	}
 	switch section {
+	case planSummary:
+		b.WriteString("...\n")
 	case planDecisions:
-		fmt.Fprintf(b, "\n%s\n\n%s\n", group(boundaryHeadings), group([]string{"### Decisions", "### Decisões"}))
+		b.WriteString(group(partHeadings) + "\n\n- **...** — ...\n")
 	case planStrategy:
-		fmt.Fprintf(b, "\n- **%s** ...\n\n%s\n", branchLabel, group(riskHeadings))
+		fmt.Fprintf(b, "- **%s** ...\n\n...\n\n%s\n\n- ...\n", branchLabel, group(riskHeadings))
 	case planMilestones:
 		labels := milestoneHeadings(pt)
-		fmt.Fprintf(b, "\n### M01: ...\n\n#### M01 %s\n\n- M01.TASK01: ...\n\n#### M01 %s\n\n", labels[0], labels[1])
+		fmt.Fprintf(b, "### M01: ...\n\n#### M01 %s\n\n- M01.TASK01: ...\n\n#### M01 %s\n\n", labels[0], labels[1])
 		for j, ac := range criteria {
 			fmt.Fprintf(b, "- M01.VAL%02d (%s): ...\n", j+1, ac)
 		}
 		fmt.Fprintf(b, "\n#### M01 %s\n\n- M01.CLOSE01: ...\n", labels[2])
 	case planFinal:
-		b.WriteString("\n### Local\n")
-		if pt {
-			b.WriteString("\n- FINAL01: Verificar todos os critérios na revisão final.\n- FINAL02: Conferir documentação e pendências da fase.\n")
-			return
-		}
-		b.WriteString("\n- FINAL01: Verify all criteria against the final revision.\n- FINAL02: Recheck documentation and outstanding work for this phase.\n")
+		b.WriteString("### Local\n\n" + group([]string{
+			"- FINAL01: Verify all criteria against the final revision\n- FINAL02: Verify that the documentation and the open risks match the result\n",
+			"- FINAL01: Verificar todos os critérios na revisão final\n- FINAL02: Verificar se a documentação e os riscos em aberto refletem o resultado\n",
+		}))
 	}
 }
 
@@ -202,7 +176,7 @@ func (r Report) readyToPlan() error {
 	if err := r.openBaseline(); err != nil {
 		return err
 	}
-	if research := r.Records[Research]; research == nil || research.State != markdown.Absent && !draftReadable(research) {
+	if research := r.Records[Research]; research == nil || research.State != markdown.Absent && !inspectable(research) {
 		return fmt.Errorf("cannot determine research.md dependencies. Check the record with `faber research check %s` before planning", r.ID)
 	}
 	return r.requireApproval(Requirements)

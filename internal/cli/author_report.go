@@ -2,7 +2,9 @@ package cli
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"io"
 	"slices"
 	"strings"
 	"unicode"
@@ -28,13 +30,6 @@ func authorWire(raw []byte) []byte {
 	return out.Bytes()
 }
 
-func authorAction(kind string) string {
-	if kind == previewRole {
-		return "preview prepare"
-	}
-	return kind + " edit"
-}
-
 func formatAuthorReply(v any, wire []byte, text bool, field string, limit int) ([]byte, error) {
 	if !text {
 		return wire, nil
@@ -43,14 +38,10 @@ func formatAuthorReply(v any, wire []byte, text bool, field string, limit int) (
 	switch r := v.(type) {
 	case authorPreview:
 		p := r.Proposal
-		printTitle(&out, authorAction(p.Kind), terminalText(p.ID))
+		printTitle(&out, p.Kind+" edit", terminalText(p.ID))
 		printRows(&out, rowIndent, [][]string{{"Origin", terminalText(p.Scope.Origin)}, {"Role", p.Scope.Role}, {"Destination", p.Scope.Destination}, {"Review", r.Review}})
 		for _, e := range p.Effects {
-			_, _ = fmt.Fprintf(&out, "  %s %s  %s", e.Op, terminalText(e.Target), terminalText(e.ID))
-			if len(e.Selector) > 0 {
-				_, _ = fmt.Fprintf(&out, "  %q", e.Selector)
-			}
-			out.WriteByte('\n')
+			_, _ = fmt.Fprintf(&out, "  %s %s  %s\n", e.Op, terminalText(e.Target), terminalText(e.ID))
 		}
 		if r.Archive != "" {
 			_, _ = fmt.Fprintln(&out, "Private proposal saved at", r.Archive)
@@ -59,7 +50,7 @@ func formatAuthorReply(v any, wire []byte, text bool, field string, limit int) (
 		}
 		out.WriteString("Review all changed text and links. Retain the reference separately and submit the complete JSON line.\n")
 	case authorReceipt:
-		printTitle(&out, authorAction(r.Kind), terminalText(r.ID))
+		printTitle(&out, r.Kind+" edit", terminalText(r.ID))
 		for _, f := range r.Files {
 			_, _ = fmt.Fprintf(&out, "  %s  %s\n", f.Status, f.Path)
 			if f.Reason != "" {
@@ -191,4 +182,16 @@ func boundedAuthorReply(v any, text bool, field string, limit int) ([]byte, erro
 		return nil, err
 	}
 	return formatAuthorReply(v, body, text, field, limit)
+}
+
+var errResponseDelivery = errors.New("response delivery failed")
+
+// No second envelope can repair a damaged stream. The write may already
+// have succeeded when the process learns the reader has disappeared.
+func deliverReply(w io.Writer, data []byte) error {
+	n, err := w.Write(data)
+	if err != nil || n != len(data) {
+		return errResponseDelivery
+	}
+	return nil
 }

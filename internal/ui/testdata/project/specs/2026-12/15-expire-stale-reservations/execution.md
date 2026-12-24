@@ -1,14 +1,17 @@
 <!-- faber:execution v8 en -->
+
 # Execution — expire stale reservations
 
-- **Plan** [plan.md](plan.md)
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
 
 <!-- faber:baseline
-     plan.md sha256:b18932675bbbdcd6b6bc67303f7b0334edf593b582d7b51849de7164a84c44fc
-     requirements.md sha256:383a46960c0185eb3687ce13d0c149d840c0ea10197657e57fa208f0c2aa4a2a -->
+     requirements.md sha256:e95f0bb6f6ba7987134328f43f6791af366182fa124cc6ccb78fb5ac6caa526e
+     plan.md sha256:9aa05ec893e6ba348df71a66adfa9795779539e8ff840153951c7117c260ec73 -->
 
 ## 1. Progress
+
+<!-- Faber computes this section from the plan and section 2. -->
 
 | Milestone | Done | Open |
 | --- | ---: | --- |
@@ -20,20 +23,20 @@
 
 ### M01: Release stale seats
 
-- [x] M01.TASK01 (IMP-01): Add the sweep. · [EV-001](#ev-001)
-- [x] M01.VAL01 (AC-01): Run `TestSweepReleases`. · [EV-003](#ev-003)
-- [x] M01.CLOSE01: Run the fast checks. · [EV-003](#ev-003)
+- [x] M01.TASK01 (IMP-01): Add the sweep · [EV-001](#ev-001)
+- [x] M01.VAL01 (AC-01): Run `TestSweepReleases` · [EV-003](#ev-003)
+- [x] M01.CLOSE01: Run the fast checks · [EV-003](#ev-003)
 
 ### M02: Keep confirmed seats
 
-- [x] M02.TASK01: Skip confirmed reservations. · [EV-004](#ev-004)
-- [ ] M02.VAL01 (AC-02): Run `TestSweepKeepsConfirmed`.
-- [ ] M02.CLOSE01: Run the fast checks.
+- [x] M02.TASK01: Skip confirmed reservations · [EV-004](#ev-004)
+- [ ] M02.VAL01 (AC-02): Run `TestSweepKeepsConfirmed`
+- [ ] M02.CLOSE01: Run the fast checks
 
 ### FINAL: Final Validation
 
-- [ ] FINAL01: Verify all criteria against the final revision.
-- [ ] FINAL02: Recheck documentation and outstanding work for this phase.
+- [ ] FINAL01: Verify all criteria against the final revision
+- [ ] FINAL02: Recheck documentation and outstanding work for this phase
 
 ## 2. Evidence
 

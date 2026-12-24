@@ -22,8 +22,6 @@ flowchart LR
 
 Continue in the lab, after a person [approved the two criteria](first-feature.md#approve-the-scope).
 
-When requirements delegate a question to the plan, you can record an authorized answer in a draft. Check the entry in the plan itself. The question stays delegated in requirements until the plan is structurally complete. Approval of that exact design is a separate step.
-
 ```bash
 faber plan new expire-stale-reservations
 ```
@@ -33,10 +31,6 @@ faber plan new expire-stale-reservations
 ## Write the milestones
 
 **Working with an agent?** In a real project, `faber-plan` traces the callers, names the test commands and proposes the milestones. It stops before implementation.
-
-Inspect `faber plan show <id> --index --json` to discover the plan's items and sections. For a known target, use `--item M01.VAL01` or `--section strategy` in place of `--index`.
-
-Check the [default for each operation](../reference/skills.md#draft-editing). For an authorized edit, use `complete` on a placeholder, `replace` on authored text and `add` to allocate a new declaration. For a new TASK, VAL or CLOSE, name its milestone as `parent`. For FINAL, name the phase. Keep the initial final checks or explicitly replace them. Verify that each resulting declaration appears under its intended heading.
 
 **Working by hand?** Keep the title and the list with the link to `requirements.md`. Replace the five numbered sections with this plan.
 
@@ -48,15 +42,14 @@ Check the [default for each operation](../reference/skills.md#draft-editing). Fo
 
 Enforce one strict deadline even when cleanup runs late.
 
-## 2. Decisions and Boundaries
+## 2. Decisions and Parts
 
-Compare the supplied instant to expiry. Reading the clock inside
-the rule would make the exact instant hard to reproduce.
+Compare the supplied instant to expiry. Reading the clock inside the rule would make the exact instant hard to reproduce.
 
-### Boundaries
+### Parts
 
 - **`expiry-check.sh`** — Holds the rule and its test.
-- **Checkout and API** — Ask the rule before accepting a reservation.
+- **Checkout and the API** — Ask the rule before accepting a reservation.
 - **Cleanup** — Keeps its schedule and decides nothing.
 
 ## 3. Strategy and Order
@@ -77,29 +70,29 @@ Test the isolated rule first, then connect its callers.
 
 #### M01 Tasks
 
-- M01.TASK01: Implement the isolated rule in expiry-check.sh.
-- M01.TASK02: Connect checkout and API to the rule.
+- M01.TASK01: Write the isolated rule in `expiry-check.sh`
+- M01.TASK02: Connect checkout and the API to the rule
 
 #### M01 Validations
 
-- M01.VAL01 (AC-01): Run sh expiry-check.sh and reject an inclusive rule.
-- M01.VAL02 (AC-02): Check both callers at all three times with a stale row.
+- M01.VAL01 (AC-01): Run `sh expiry-check.sh` and reject an inclusive rule
+- M01.VAL02 (AC-02): Check both callers at all three times with a stale row
 
 #### M01 Closure criteria
 
-- M01.CLOSE01: Review the diff and run the project's checks.
+- M01.CLOSE01: Review the diff and run the project's checks
 
 ## 5. Final Validation
 
 ### Local
 
-- FINAL01: Verify both criteria on the integrated revision.
-- FINAL02: Check published guidance against the observed cutoff.
+- FINAL01: Verify both criteria on the integrated revision
+- FINAL02: Check published guidance against the observed cutoff
 ```
 
 </details>
 
-The first three sections explain the design. **Boundaries** names each part and its role. **Branch** says where the work happens. **Open risks** lists what this plan does not remove, and the owner reads it again before approving. **Delivers** says what a milestone leaves working. Leave out a line that has nothing to add.
+The first three sections explain the design. **Parts** names each piece and its role. **Branch** says where the work happens. **Open risks** lists what this plan does not remove, and the owner reads it again before approving. **Delivers** says what a milestone leaves working. Leave **Delivers** out when the title already says it.
 
 Read the IDs as a sentence. `M01.VAL01 (AC-01)` is the first validation of milestone 1. Its job is to test `AC-01`.
 
@@ -118,21 +111,22 @@ faber plan check expire-stale-reservations
 
 ```text
 Faber plan check · 2026-12/13-expire-stale-reservations
-  plan.md  recognized  sha256:d6d13f7c…
-    L40  [ ]  M01.TASK01   Implement the isolated rule in expiry-check.sh.
-    L41  [ ]  M01.TASK02   Connect checkout and API to the rule.
-    L45  [ ]  M01.VAL01    Run sh expiry-check.sh and reject an inclusive rule.
-    L46  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
-    L50  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
-    L56  [ ]  FINAL01      Verify both criteria on the integrated revision.
-    L57  [ ]  FINAL02      Check published guidance against the observed cutoff.
+  plan.md  recognized  sha256:a9b7a5ae…
+    IMP-01  no task  Docs — Document the exact cutoff for both clients.
+    L40  [ ]  M01.TASK01   Write the isolated rule in `expiry-check.sh`
+    L41  [ ]  M01.TASK02   Connect checkout and the API to the rule
+    L45  [ ]  M01.VAL01    Run `sh expiry-check.sh` and reject an inclusive rule
+    L46  [ ]  M01.VAL02    Check both callers at all three times with a stale row
+    L50  [ ]  M01.CLOSE01  Review the diff and run the project's checks
+    L56  [ ]  FINAL01      Verify both criteria on the integrated revision
+    L57  [ ]  FINAL02      Check published guidance against the observed cutoff
 ```
 
 A recognized plan can have every item open. Group the declarations under the generated headings. Faber checks that every criterion has a validation and every validation names an existing criterion. It creates the checklist separately when execution starts.
 
 See it fail once. Change `(AC-02)` to `(AC-03)` and run the check again. It reports `unknown_ac` with the line number. Restore the reference.
 
-**What about the documentation impact?** The lab deliberately leaves `IMP-01` without a linked task. The final check mentions published guidance, but that wording creates no link. In a project that authorized a documentation task, a declaration such as `- M01.TASK03 (IMP-01): Document the cutoff.` would make the response explicit. Use `impacts` on a new TASK or `link` on an existing one. Inspect `record.items[].impacts` separately from `record.items[].criteria` in `faber plan check <id> --json`. Only VAL links to criteria.
+**What about the documentation impact?** The lab deliberately leaves `IMP-01` without a linked task. The final check mentions published guidance, but that wording creates no link. In a project that authorized a documentation task, an item such as `- M01.TASK03 (IMP-01): Document the cutoff` would make the response explicit. Until then the check of the plan and `faber approve` list the impact, so the owner approves with that in view. A task answers an impact, and only a validation proves a criterion.
 
 ## Approve the design
 
@@ -149,17 +143,19 @@ faber approve expire-stale-reservations
 ```text
 Faber approve · 2026-12/13-expire-stale-reservations
   Record    specs/2026-12/13-expire-stale-reservations/plan.md
-  Digest    sha256:d6d13f7cf522
+  Digest    sha256:a9b7a5ae8392
   Approval  none yet
   Declares  1 milestone, 5 items, 2 final checks
   Covers    the work of this plan, and no commit, push, pull request or release
 Open risks
   The lab has no callers, so their checks stay open.
+Impacts that no task answers
+  IMP-01  Docs — Document the exact cutoff for both clients.
 
 Faber records the decision. It does not verify the person.
 Record that Lab owner approves specs/2026-12/13-expire-stale-reservations/plan.md? [y/N] y
 Recorded in specs/2026-12/13-expire-stale-reservations/plan.md: approved by Lab owner on 2026-12-13
-Hint: Start the execution record with `faber execution new 2026-12/13-expire-stale-reservations`
+Hint: Commit plan.md, because the next approval compares with this text. Start the execution record with `faber execution new 2026-12/13-expire-stale-reservations`
 ```
 
 Before the question, the command repeats each open risk and says what the approval covers. A commit, a push, a pull request or a release always needs its own authorization.

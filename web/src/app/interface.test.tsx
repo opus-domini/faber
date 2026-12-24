@@ -51,7 +51,7 @@ describe("the list of specs", () => {
       "amber",
     ]);
     expect(first?.querySelector("[data-verdict]")?.getAttribute("data-verdict")).toBe(
-      "CHANGES_REQUESTED",
+      "changes requested",
     );
     expect(screen.queryByText("f0254f2")).toBeNull();
     fireEvent.click(within(first!).getByRole("button"));

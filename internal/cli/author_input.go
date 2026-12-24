@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"maps"
 	"slices"
 	"strings"
 	"unicode"
@@ -17,7 +16,6 @@ import (
 	"github.com/spf13/pflag"
 
 	"github.com/opus-domini/faber/internal/markdown"
-	"github.com/opus-domini/faber/internal/spec"
 )
 
 const (
@@ -73,8 +71,7 @@ func guardAuthorFlags(root *cobra.Command) {
 	}
 	wrap(root.PersistentFlags().Lookup("dir"))
 	for _, group := range root.Commands() {
-		_, record := recordHelp[group.Name()]
-		if record || group.Name() == previewRole || group.Name() == docsRole || group.Name() == challengeRole {
+		if group.Name() == adrKind || group.Name() == docsRole {
 			for _, cmd := range group.Commands() {
 				cmd.Flags().VisitAll(wrap)
 			}
@@ -89,18 +86,15 @@ const authorHelp = `Fix the scope before preparing input. Use --scope with a JSO
   destination  exact project-relative path
   required     one grant per required effect
   permitted    optional additional grants, each usable once
-  exclude      excluded operations, targets, IDs (even in selectors) or paths. Use [] for none.
+  exclude      excluded operations, targets, IDs or paths. Use [] for none.
 
-Each grant names op and target. Include path for another file, selector
-for every nested key, and links for all affected relations in order.
-Each link has relation and id. Use @name for a newly allocated ID
-when the operation accepts aliases. The generated list in version --json
-names effects to grant separately. Never put them in the input array.
+Each grant names op and target. Include path for another file, and links
+for all affected relations in order. Each link has relation and id.
 
 Use --input - with --dry-run to write nothing. Use --save instead for a new
 private archive in a prepared workspace.
-Compare the entire proposal with the original request, including
-selectors, generated IDs and links. Keep the review reference separately.
+Compare the entire proposal with the original request, including the
+generated IDs and links. Keep the review reference separately.
 Apply the complete JSON with --from and --review
 only after authorization. Never reconstruct it from the two digests.
 The entire writer response with type "receipt" is the --receipt value.
@@ -115,7 +109,7 @@ and recovery each allow 4 MiB. The receipt allows 64 KiB. Check version
 --json for the installed limits and supported operations.`
 
 func (d authorDomain) operand() string {
-	if d.Kind == docsRole || d.Kind == previewRole {
+	if d.Kind == docsRole {
 		return "<path>"
 	}
 	return "<id>"
@@ -219,18 +213,12 @@ func parseAuthorScope(raw string) (authorScope, error) {
 	return scope, nil
 }
 
-func (d authorDomain) checkScope(id string, scope authorScope) error {
+func (d authorDomain) checkScope(scope authorScope) error {
 	if d.Role == "" || scope.Role != d.Role {
 		return inputError("scope.role", "This command requires the "+d.Role+" role. A role declaration cannot establish authority.")
 	}
 	if !authorLabel(scope.Origin) || markdown.EmptyInline(scope.Origin) || !authorPath(scope.Destination) || len(scope.Required) == 0 || scope.Exclude == nil {
 		return inputError("scope", "Supply an origin, role, project-relative destination, required effects and an explicit exclude list.")
-	}
-	if slices.Contains(recordKinds, d.Kind) {
-		record := spec.Record{ID: id, Kind: d.Kind}
-		if !record.Valid() || scope.Destination != record.Path() {
-			return inputError("scope.destination", "Supply the exact dated ID and corresponding record path.")
-		}
 	}
 	return scope.validatePermissions()
 }
@@ -240,13 +228,6 @@ func (scope authorScope) validatePermissions() error {
 		for _, p := range list {
 			if !authorLabel(p.Op) || !authorLabel(p.Target) || p.Path != "" && !authorPath(p.Path) {
 				return inputError("scope.required", "Name the exact operation, target and any additional destination.")
-			}
-			if scope.Role == spec.Requirements && p.Op == textOperation {
-				if p.Exact == nil || *p.Exact == "" {
-					return inputError("scope.exact", "Copy the authorized replacement into exact on each replace-text grant before preparing new.")
-				}
-			} else if p.Exact != nil {
-				return inputError("scope.exact", "Use exact only on requirements replace-text grants.")
 			}
 		}
 	}
@@ -269,10 +250,7 @@ func authorPath(s string) bool {
 // Match a multiset. Two requests for the same family require two grants.
 // Optional grants never count toward a required effect.
 func (s authorScope) authorize(files []authorFile, effects []authorEffect) error {
-	allowed, err := s.resolvePermissions(effects)
-	if err != nil {
-		return err
-	}
+	allowed := slices.Concat(s.Required, s.Permitted)
 	used := make([]bool, len(allowed))
 	paths := map[string]bool{}
 	for _, file := range files {
@@ -305,57 +283,10 @@ func (s authorScope) authorize(files []authorFile, effects []authorEffect) error
 	return nil
 }
 
-// A request can refer to a generated subject without predicting its ID.
-// Resolve aliases from the reviewed allocation, never from the input alone.
-func (s authorScope) resolvePermissions(effects []authorEffect) ([]authorPermission, error) {
-	aliases := map[string]string{}
-	for _, e := range effects {
-		if e.As != "" {
-			if e.ID == "" || aliases[e.As] != "" {
-				return nil, inputError("scope", "Expected a unique local name for each generated ID.")
-			}
-			aliases[e.As] = e.ID
-		}
-	}
-	allowed := slices.Concat(s.Required, s.Permitted)
-	for i, p := range allowed {
-		if alias, ok := strings.CutPrefix(p.Target, "@"); ok && p.Op == addResponseOp {
-			if aliases[alias] == "" {
-				return nil, inputError("scope", "Unknown local name for a risk.")
-			}
-			allowed[i].Target = aliases[alias]
-		}
-		if alias, ok := strings.CutPrefix(p.Selector["parent"], "@"); ok {
-			if aliases[alias] == "" {
-				return nil, inputError("scope", "Unknown local name in an authorized parent.")
-			}
-			allowed[i].Selector = maps.Clone(p.Selector)
-			allowed[i].Selector["parent"] = aliases[alias]
-		}
-		allowed[i].Links = slices.Clone(p.Links)
-		for j, l := range p.Links {
-			if alias, ok := strings.CutPrefix(l.ID, "@"); ok {
-				if aliases[alias] == "" {
-					return nil, inputError("scope", "Unknown local name in an authorized link.")
-				}
-				allowed[i].Links[j].ID = aliases[alias]
-			}
-		}
-	}
-	return allowed, nil
-}
-
 func (s authorScope) excluded(e authorEffect) bool {
 	for _, name := range s.Exclude {
-		if name == e.Op || name == e.Target || name == e.ID || name == e.Path || e.As != "" && name == "@"+e.As || e.changesCatalogField(name) {
+		if name == e.Op || name == e.Target || name == e.ID || name == e.Path || e.changesCatalogField(name) {
 			return true
-		}
-		// Only address-bearing selectors are IDs. A literal table cell
-		// or response text can happen to contain the same string.
-		for _, key := range []string{"parent", "name", "before", "after", "item"} {
-			if e.Selector[key] == name {
-				return true
-			}
 		}
 		if slices.ContainsFunc(e.Links, func(link authorLink) bool { return link.ID == name || link.Relation == name }) {
 			return true
@@ -365,27 +296,16 @@ func (s authorScope) excluded(e authorEffect) bool {
 }
 
 func (s authorScope) permission(allowed []authorPermission, used []bool, e authorEffect) (int, error) {
-	textMismatch := false
 	for i, p := range allowed {
 		path := p.Path
 		if path == "" {
 			path = s.Destination
 		}
 		if used[i] || p.Op != e.Op || p.Target != e.Target || path != e.Path ||
-			!maps.Equal(p.Selector, e.Selector) || !slices.Equal(p.Links, e.Links) {
+			!slices.Equal(p.Links, e.Links) {
 			continue
-		}
-		if p.Exact != nil {
-			change, ok := e.Details.(spec.RequirementChange)
-			if !ok || change.New != *p.Exact {
-				textMismatch = true
-				continue
-			}
 		}
 		return i, nil
 	}
-	if textMismatch {
-		return -1, inputError("scope.exact", "The replacement for "+e.Target+" differs from the authorized text. Compare new with the original wording, including punctuation and spaces.")
-	}
-	return -1, inputError("scope", "An operation, target, selector, link or destination differs from the authorized effects.")
+	return -1, inputError("scope", "An operation, target, link or destination differs from the authorized effects.")
 }

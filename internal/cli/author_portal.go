@@ -5,7 +5,6 @@ import (
 	"errors"
 	"maps"
 	"os"
-	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -15,7 +14,6 @@ import (
 const (
 	portalTitleKey  = "title"
 	portalFieldKey  = "field"
-	portalPathKey   = "path"
 	portalSourceKey = "source"
 	portalOldKey    = "old"
 	portalNewKey    = "new"
@@ -25,9 +23,7 @@ const (
 	linkOp          = "link"
 	unlinkOp        = "unlink"
 	sidebarOp       = "set-link"
-	previewRole     = "preview"
-	challengeRole   = "challenge"
-	handoffOp       = "handoff"
+	createOp        = "create"
 )
 
 // All portal operations use exact string members. Presence matters even for
@@ -53,17 +49,6 @@ func portalKeys(op map[string]string, keys ...string) bool {
 		}
 	}
 	return true
-}
-
-func singlePortalOp(input []byte, op, key string) (string, error) {
-	edits, err := portalInput(input)
-	if err != nil {
-		return "", err
-	}
-	if len(edits) != 1 || edits[0]["op"] != op || !portalKeys(edits[0], key) || strings.TrimSpace(edits[0][key]) == "" {
-		return "", inputError("input", "Supply only one "+op+" operation with "+key+".")
-	}
-	return edits[0][key], nil
 }
 
 func decisionDomain() authorDomain {

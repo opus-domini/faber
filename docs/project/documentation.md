@@ -175,7 +175,7 @@ Navigation verified.
 
 It reports sidebar links that lead nowhere and pages that nothing links to. It does not check anchors or links inside a page. Use your own link checker for those.
 
-For an explicitly authorized navigation edit on a Faber portal, `faber docs edit docs/_sidebar.md` supports `set-link`. Name the exact label in `name` and the paths in `old` and `new`. An empty old path adds a link. An empty new path removes it. Grant `Unlinks` for the old path before `Links` for the new one. Check the [proposed effects](../workflow/harness.md), publish once and reconcile with `faber docs reconcile docs/_sidebar.md`. Check navigation again and open the affected page in the portal.
+For an explicitly authorized navigation edit on a Faber portal, `faber docs edit docs/_sidebar.md` supports `set-link`. Name the exact label in `name` and the paths in `old` and `new`. An empty old path adds a link. An empty new path removes it. Grant `Unlinks` for the old path before `Links` for the new one. It is a [reviewed edit](../reference/cli.md#reviewed-edits): read the proposal, publish it once and reconcile with `faber docs reconcile docs/_sidebar.md`. Check navigation again and open the affected page in the portal.
 
 ## Give a decision a permanent address
 
@@ -204,7 +204,7 @@ Faber adr check · 0001
 
 Fill in the four sections and check again. The team decides whether to accept or reject the proposal. Record that decision and keep the catalog in sync.
 
-Use `faber adr show 0001 --index --json` to inspect the path, catalog, fields, exact row, `listed` and `matches_catalog`. Check the [default for the requested field](../reference/skills.md#draft-editing). For an authorized edit, use `adr edit 0001` and `adr reconcile 0001` with the `docs` role. Inspect the consequences for each path independently.
+Edit the page by hand like any other. To change it and its row in one [reviewed edit](../reference/cli.md#reviewed-edits), use `adr edit 0001` and `adr reconcile 0001` with the `docs` role. `faber adr show 0001 --index --json` gives the path, the catalog, the exact row, `listed` and `matches_catalog`.
 
 - `set-field` edits a named field of a **Proposed** ADR. Changing `status` to `Accepted` or `Rejected` requires a complete record and the explicit decision's `source`.
 - If the resulting title, date or status differs from the row, include one `catalog` operation and grant for the owning ID at the catalog path. Supply the exact prior row or the empty string for a missing row. If the row already matches the intended result, edit only the ADR.

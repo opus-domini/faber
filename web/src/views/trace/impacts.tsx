@@ -169,12 +169,7 @@ function Choices({ impact, record }: { impact: Impact; record: "requirements" | 
   return data.records[record].choices.map((choice) => {
     const relation = choice.links.find((link) => link.id === impact.id);
     if (!relation) return null;
-    const label =
-      relation.relation === "Changes"
-        ? l.choiceAmendedBy
-        : choice.state === "superseded"
-          ? l.choicePrior
-          : l.choiceAffectedBy;
+    const label = choice.state === "superseded" ? l.choicePrior : l.choiceAffectedBy;
     return (
       <div key={choice.id} className="space-y-1 text-sm" data-impact-choice={choice.id}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

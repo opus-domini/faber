@@ -21,7 +21,8 @@ import (
 
 // The spec these tests decide on. It has two goals, two FRs, one NFR and three
 // criteria, and nothing in it is open.
-const holdScope = `<!-- faber:requirements v7 en -->
+const holdScope = `<!-- faber:requirements v8 en -->
+
 # Requirements — hold one room
 
 - **Track** standard
@@ -96,7 +97,7 @@ const (
 **Who can end a hold?**
 
 - **For** Owner
-- Affects FR-02
+- **Affects** FR-02
 
 **Impact** The desk needs a button.
 
@@ -108,26 +109,9 @@ const (
 **Where does the lock live?**
 
 - **Delegated to** Plan
-- Affects FR-01
+- **Affects** FR-01
 
 **Impact** Two services write.
-`
-	pendingAmendment = `
-#### AMD-01
-
-**Refuse for a day**
-
-- Changes FR-02
-- **Changed** 2026-12-13
-- **Confirmation** Pending
-
-**Before** Show the holder.
-
-**After** Show the holder and the hour.
-
-**Why** The desk plans the day.
-
-**Impact** AC-03 needs the hour.
 `
 )
 
@@ -199,13 +183,21 @@ func approveNow(t *testing.T, kind string) approvalReport {
 const holdPlan = `
 Use one lock for every hold.
 
-## 2. Decisions and Boundaries
+## 2. Decisions and Parts
 
 The booking service owns the lock.
+
+### Parts
+
+- **Booking service** — Takes the lock before it writes.
 
 ## 3. Strategy and Order
 
 Add the lock before the name.
+
+### Open risks
+
+- None known.
 
 ## 4. Milestones
 
@@ -217,7 +209,7 @@ Add the lock before the name.
 
 #### M01 Validations
 
-- M01.VAL01 (AC-01, AC-02): Ask twice for one room.
+- M01.VAL01 (AC-01, AC-02): Ask twice for one room
 
 #### M01 Closure criteria
 
@@ -250,17 +242,17 @@ func openPlan(t *testing.T) {
 	t.Helper()
 	cliResult(t, 0, "plan", "new", workflowID)
 	const summary = "## 1. Summary and Goal\n"
-	header, _, ok := strings.Cut(readFile(t, planDraftFile), summary)
+	header, _, ok := strings.Cut(readFile(t, planFile), summary)
 	if !ok {
 		t.Fatal("the plan has another form")
 	}
-	putFile(t, planDraftFile, header+summary+holdPlan)
+	putFile(t, planFile, header+summary+holdPlan)
 	cliResult(t, 0, "plan", "check", workflowID)
 }
 
 func approvalOf(t *testing.T, kind string) spec.Approval {
 	t.Helper()
-	f := readDraftFocus(t, kind, "--index")
+	f := readFocus(t, kind, "--index")
 	if f.Approval == nil {
 		t.Fatal("no approval", f)
 	}
@@ -314,7 +306,7 @@ func TestApprovalBlock(t *testing.T) {
 	sealedAs(t, scopeFile, "# Requirements — hold one room\n\n- **Track** standard\n"+decision+"     reviewed "+scope.Digest+"\n     bound ")
 	openPlan(t)
 	plan := approveNow(t, spec.Plan)
-	sealedAs(t, planDraftFile, "\n\n- **Requirements** [requirements.md](requirements.md)\n"+decision+"     reviewed "+plan.Digest+"\n     scope "+scope.After+"\n     bound ")
+	sealedAs(t, planFile, "\n\n- **Requirements** [requirements.md](requirements.md)\n"+decision+"     reviewed "+plan.Digest+"\n     scope "+scope.After+"\n     bound ")
 	// The next approval keeps one line about this one.
 	_, seal, _ := strings.Cut(readFile(t, scopeFile), "bound ")
 	seal, _, _ = strings.Cut(seal, " -->")
@@ -322,40 +314,6 @@ func TestApprovalBlock(t *testing.T) {
 	scope = approveNow(t, spec.Requirements)
 	sealedAs(t, scopeFile, decision+"     earlier "+seal+" "+today()+" Ana Lima, PR 12\n     reviewed "+scope.Digest+"\n     bound ")
 	cliResult(t, 0, "check")
-}
-
-func TestApproveOperationIsGone(t *testing.T) {
-	approveProject(t, holdScope)
-	var v versionOutput
-	if err := json.Unmarshal([]byte(cliResult(t, 0, "version", "--json")), &v); err != nil {
-		t.Fatal(err)
-	}
-	for _, op := range v.Authoring.Operations {
-		if op.Action == "approve" {
-			t.Fatalf("%+v still offers an approval", op)
-		}
-	}
-	send := func(kind, request string) string {
-		t.Helper()
-		return inspectDraftEdit(t, kind, request, `{"op":"approve","target":"`+kind+`"}`, 64)
-	}
-	old := func(kind string) string {
-		return `{"op":"approve","digest":"` + digest(readFile(t, workflowDir+kind+".md")) + `","actor":"Ana Lima","date":"2026-12-19","source":"PR 12"}`
-	}
-	const goal = `{"op":"add","kind":"G","text":"Another goal."}`
-	for _, request := range []string{"[" + old(spec.Requirements) + "]", "[" + goal + "," + old(spec.Requirements) + "]", `[{"op":"approve"}]`} {
-		contains(t, send(spec.Requirements, request), "`faber approve "+workflowID+"`")
-	}
-	approveNow(t, spec.Requirements)
-	openPlan(t)
-	contains(t, send(spec.Plan, "["+old(spec.Plan)+"]"), "`faber approve "+workflowID+"`")
-	for _, kind := range []string{spec.Requirements, spec.Plan} {
-		help := cliResult(t, 0, kind, "edit", "--help")
-		contains(t, help, "faber approve")
-		if strings.Contains(help, "  approve  ") || strings.Contains(help, "Grant approve") {
-			t.Fatal(help)
-		}
-	}
 }
 
 func TestApproveIsTheCommand(t *testing.T) {
@@ -410,12 +368,6 @@ func TestApproveIgnoresAWrongDate(t *testing.T) {
 func TestApproveFromEveryState(t *testing.T) {
 	scope := func(t *testing.T) { t.Helper(); approveProject(t, holdScope); approveNow(t, spec.Requirements) }
 	both := func(t *testing.T) { t.Helper(); scope(t); openPlan(t); approveNow(t, spec.Plan) }
-	amend := func(t *testing.T) {
-		t.Helper()
-		scope(t)
-		publishDraftEdit(t, spec.Requirements, `[{"op":"amend","actor":"Engineer","source":"Planning session","date":"2026-12-19","title":"Name the hour","changes":["FR-02"],"before":"Show the holder.","after":"Show the holder and the hour.","why":"The desk plans the day.","impact":"Repeat AC-03."}]`,
-			`{"op":"amend","target":"AMD","links":[{"relation":"Changes","id":"FR-02"}]},{"op":"invalidate","target":"requirements"}`, true)
-	}
 	for _, tc := range []struct {
 		name, kind, from string
 		start            func(*testing.T)
@@ -439,23 +391,13 @@ func TestApproveFromEveryState(t *testing.T) {
 		{name: "scope with one word changed", kind: spec.Requirements, from: spec.GateReopened, earlier: 1, screen: "reopened, because the file changed after it",
 			start: func(t *testing.T) { scope(t); replaceOnce(t, scopeFile, "Read one clock.", "Read one shared clock.") }},
 		{name: "plan with one word changed", kind: spec.Plan, from: spec.GateReopened, earlier: 1, screen: "reopened, because the file changed after it",
-			start: func(t *testing.T) { both(t); replaceOnce(t, planDraftFile, "Send the name.", "Send the full name.") }},
+			start: func(t *testing.T) { both(t); replaceOnce(t, planFile, "Send the name.", "Send the full name.") }},
 		{name: "plan for an earlier scope", kind: spec.Plan, from: spec.GateReopened, earlier: 1, screen: "reopened, because the scope changed after it",
 			start: func(t *testing.T) {
 				both(t)
 				replaceOnce(t, scopeFile, "Read one clock.", "Read one shared clock.")
 				approveNow(t, spec.Requirements)
 			}},
-		{name: "confirmed amendment", kind: spec.Requirements, from: spec.GateReopened, earlier: 1, screen: "reopened, because AMD-01 was confirmed",
-			start: func(t *testing.T) {
-				amend(t)
-				publishDraftEdit(t, spec.Requirements, `[{"op":"confirm","id":"AMD-01","actor":"Owner","date":"2026-12-19","source":"Recorded confirmation"},{"op":"replace-text","id":"FR-02","old":"Show the holder.","new":"Show the holder and the hour."}]`,
-					`{"op":"confirm","target":"AMD-01"},{"op":"replace-text","target":"FR-02","exact":"Show the holder and the hour."}`, true)
-			},
-			kept: []string{"- FR-02 (G-02): Show the holder and the hour.\n", "**Confirmed by** Owner"}},
-		{name: "unconfirmed amendment", kind: spec.Requirements, from: spec.GateProposed, earlier: 1, screen: "on hold since AMD-01 was proposed",
-			start: amend,
-			kept:  []string{"- FR-02 (G-02): Show the holder.\n", "- **Confirmation** Pending"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			tc.start(t)
@@ -466,9 +408,6 @@ func TestApproveFromEveryState(t *testing.T) {
 			before := readFile(t, path)
 			shown := cliResult(t, 0, "approve", workflowID, "--dry-run")
 			contains(t, shown, "  Approval ", tc.screen+"\n")
-			if tc.from == spec.GateProposed {
-				contains(t, shown, "Amendments without a confirmation\n  AMD-01  Name the hour\n")
-			}
 			approveNow(t, tc.kind)
 			body := readFile(t, path)
 			if got := strings.Count(body, "     earlier sha256:"); got != tc.earlier || strings.Count(body, "\n- **Status** approved\n") != 1 {
@@ -501,7 +440,7 @@ func TestApproveFromEveryState(t *testing.T) {
 		both(t)
 		replaceOnce(t, scopeFile, "Read one clock.", "Read one shared clock.")
 		contains(t, cliResult(t, 0, approval(t, spec.Requirements, "Ana Lima", "PR 12")...), "Recorded in "+scopeFile, "Decide on the plan with `faber approve "+workflowID+"`")
-		contains(t, cliResult(t, 0, approval(t, spec.Plan, "Ana Lima", "PR 12")...), "Recorded in "+planDraftFile, "`faber execution new "+workflowID+"`")
+		contains(t, cliResult(t, 0, approval(t, spec.Plan, "Ana Lima", "PR 12")...), "Recorded in "+planFile, "`faber execution new "+workflowID+"`")
 	})
 }
 
@@ -538,7 +477,7 @@ func TestApprovalStates(t *testing.T) {
 		cliResult(t, 1, "execution", "new", workflowID)
 		replaceOnce(t, scopeFile, rule, drop)
 		is(t, spec.GateApproved, spec.GateApproved)
-		replaceOnce(t, planDraftFile, "Send the name.", "Send the full name.")
+		replaceOnce(t, planFile, "Send the name.", "Send the full name.")
 		is(t, spec.GateApproved, spec.GateReopened)
 	})
 	t.Run("a new approval closes what was reopened", func(t *testing.T) {
@@ -548,29 +487,6 @@ func TestApprovalStates(t *testing.T) {
 		is(t, spec.GateApproved, spec.GateReopened)
 		approveNow(t, spec.Plan)
 		is(t, spec.GateApproved, spec.GateApproved)
-	})
-	t.Run("the editor changes a reopened plan and refuses an approved one", func(t *testing.T) {
-		both(t)
-		const edit, grant = `[{"op":"replace","id":"M01.TASK01","old":"Take one lock.","text":"Take a lock."}]`, `{"op":"replace","target":"M01.TASK01"}`
-		if out := inspectDraftEdit(t, spec.Plan, strings.Replace(edit, "one lock", "the lock", 1), grant, 1); !strings.Contains(out, "the approval of plan.md is approved, so plan edit is closed") {
-			t.Fatal(out)
-		}
-		replaceOnce(t, planDraftFile, "Take the lock.", "Take one lock.")
-		publishDraftEdit(t, spec.Plan, edit, grant, true)
-		is(t, spec.GateApproved, spec.GateReopened)
-		approveNow(t, spec.Plan)
-	})
-	t.Run("an edit under an amendment names no amendment", func(t *testing.T) {
-		approveProject(t, holdScope)
-		approveNow(t, spec.Requirements)
-		publishDraftEdit(t, spec.Requirements, `[{"op":"amend","actor":"Engineer","source":"Planning session","date":"2026-12-19","title":"Name the hour","changes":["FR-02"],"before":"Show the holder.","after":"Show the holder and the hour.","why":"The desk plans the day.","impact":"Repeat AC-03."}]`,
-			`{"op":"amend","target":"AMD","links":[{"relation":"Changes","id":"FR-02"}]},{"op":"invalidate","target":"requirements"}`, true)
-		is(t, spec.GateProposed, "")
-		replaceOnce(t, scopeFile, drop, rule)
-		if g := approvalOf(t, spec.Requirements); g.State != spec.GateReopened || g.Amendment != "" {
-			t.Fatal(g)
-		}
-		contains(t, cliResult(t, 0, "approve", workflowID, "--dry-run"), "reopened, because the file changed after it\n")
 	})
 	t.Run("nothing reopens once the work began", func(t *testing.T) {
 		both(t)
@@ -615,17 +531,17 @@ func TestApproveRefusals(t *testing.T) {
 		}, []string{"requirements.md is not ready", "Complete the scenario with When and Then", "`faber requirements check " + workflowID + "`"}},
 		{"two decisions in the header", func(t *testing.T) {
 			approveProject(t, strings.Replace(holdScope, "- **Status** pending\n", "- **Status** pending\n- **Status** pending\n", 1))
-		}, []string{"requirements.md is not ready for a decision. L6: Repeated field Status", "`faber requirements check " + workflowID + "`"}},
+		}, []string{"requirements.md is not ready for a decision. L7: Repeated field Status", "`faber requirements check " + workflowID + "`"}},
 		{"another decision below the first", func(t *testing.T) {
 			approveProject(t, strings.Replace(holdScope, "- **Status** pending\n", "- **Status** pending\n\n- **Decided by** Ana Lima\n", 1))
-		}, []string{"requirements.md is not ready for a decision. L7: Keep Decided by at the top, with the other fields", "`faber requirements check " + workflowID + "`"}},
+		}, []string{"requirements.md is not ready for a decision. L8: Keep Decided by at the top, with the other fields", "`faber requirements check " + workflowID + "`"}},
 		{"decision by hand", func(t *testing.T) {
 			approveProject(t, strings.Replace(holdScope, "- **Status** pending\n", "- **Status** approved by Ana Lima\n", 1))
-		}, []string{"requirements.md is not ready for a decision. L5: Expected - **Status** pending. Only `faber approve` records a decision", "`faber requirements check " + workflowID + "`"}},
+		}, []string{"requirements.md is not ready for a decision. L6: Expected - **Status** pending. Only `faber approve` records a decision", "`faber requirements check " + workflowID + "`"}},
 		{"an approved scope with another decision", func(t *testing.T) {
 			committedScope(t, holdScope)
 			replaceOnce(t, scopeFile, "- **Status** approved\n", "- **Status** rejected\n")
-		}, []string{"requirements.md is not ready for a decision. L5: Expected - **Status** pending"}},
+		}, []string{"requirements.md is not ready for a decision. L6: Expected - **Status** pending"}},
 		{"no status", func(t *testing.T) {
 			approveProject(t, strings.Replace(holdScope, "- **Status** pending\n", "", 1))
 		}, []string{"requirements.md is not ready for a decision. L1: Add - **Status** pending to the list under the title"}},
@@ -838,7 +754,7 @@ func TestApproveNeverReusesAnotherDecision(t *testing.T) {
 		args := approval(t, spec.Requirements, "Ana Lima", "Comment on the scope")
 		cliResult(t, 0, args...)
 		openPlan(t)
-		refused(t, args, "the decision that waits is on plan.md", digest(readFile(t, planDraftFile)), "Nothing was recorded")
+		refused(t, args, "the decision that waits is on plan.md", digest(readFile(t, planFile)), "Nothing was recorded")
 	})
 	t.Run("start of the digest", func(t *testing.T) {
 		approveProject(t, holdScope)
@@ -873,26 +789,11 @@ func TestApproveNamesTheProjectElsewhere(t *testing.T) {
 	t.Chdir(t.TempDir())
 	want := "`faber -C '" + project + "' approve " + workflowID + "`"
 	contains(t, cliError(t, "-C", project, "plan", "new", workflowID), want)
-	var out, diag strings.Builder
-	args := []string{"-C", project, "requirements", "edit", workflowID, "--input", "-", "--json",
-		"--scope", `{"origin":"Test","role":"requirements","destination":"` + scopeFile + `","required":[{"op":"approve","target":"requirements"}],"exclude":["create"]}`, "--dry-run"}
-	code := execute(t.Context(), strings.NewReader(`[{"op":"approve"}]`), &out, &diag, args, defaultDeps())
-	var failure struct{ Error struct{ Message string } }
-	if err := json.Unmarshal([]byte(out.String()), &failure); err != nil || code != 64 {
-		t.Fatal(code, err, out.String(), diag.String())
-	}
-	contains(t, failure.Error.Message, want)
 	next := "`faber -C '" + project + "' plan new " + workflowID + "`"
-	contains(t, cliResult(t, 0, append([]string{"-C", project}, "approve", workflowID, "--expect", digest(holdScope), "--by", "Ana Lima", "--source", "PR 12")...), "Hint: Create the plan with "+next)
+	contains(t, cliResult(t, 0, append([]string{"-C", project}, "approve", workflowID, "--expect", digest(holdScope), "--by", "Ana Lima", "--source", "PR 12")...), "Hint: Commit requirements.md", "Create the plan with "+next)
 	contains(t, cliError(t, "-C", project, "approve", workflowID), next)
 	cliResult(t, 0, "-C", project, "plan", "new", workflowID)
 	replaceOnce(t, filepath.Join(project, scopeFile), "Read one clock.", "Read one shared clock.")
-	contains(t, cliResult(t, 0, "-C", project, "plan", "show", workflowID, "--index"), "The person who decides runs "+want)
-	var focus draftFocus
-	if err := json.Unmarshal([]byte(cliResult(t, 0, "-C", project, "plan", "show", workflowID, "--index", "--json")), &focus); err != nil || len(focus.Reasons) == 0 {
-		t.Fatal(err, focus)
-	}
-	contains(t, focus.Reasons[0], want)
 }
 
 // printedCommand is the call that Faber prints when it cannot ask.
@@ -1008,7 +909,7 @@ func TestApproveAPlanWithItsScope(t *testing.T) {
 	approveProject(t, holdScope)
 	approveNow(t, spec.Requirements)
 	openPlan(t)
-	plan, scope := readFile(t, planDraftFile), digest(readFile(t, scopeFile))
+	plan, scope := readFile(t, planFile), digest(readFile(t, scopeFile))
 	command := commandIn(t, cliFailure(t, "approve", workflowID))
 	command = strings.NewReplacer(personPlaceholder, "Ana Lima", sourcePlaceholder, "PR 12").Replace(command)
 	contains(t, command, "--expect "+digest(plan), "--requirements "+scope)
@@ -1021,7 +922,7 @@ func TestApproveAPlanWithItsScope(t *testing.T) {
 	if code, out = inShell(t, command); code != 1 || !strings.Contains(out, "requirements.md") || !strings.Contains(out, digest(readFile(t, scopeFile))) {
 		t.Fatal(code, out)
 	}
-	assertFile(t, planDraftFile, plan)
+	assertFile(t, planFile, plan)
 }
 
 // cliFailure runs a command that must stop with exit 64 and returns what it
@@ -1036,14 +937,13 @@ func cliFailure(t *testing.T, args ...string) string {
 }
 
 func TestApproveShowsTheDecision(t *testing.T) {
-	scope := strings.Replace(holdScope, "- AC-03 (FR-02): Show the holder\n", "- AC-03 (FR-01): Show the holder\n", 1) + openQuestion + pendingAmendment
+	scope := strings.Replace(holdScope, "- AC-03 (FR-02): Show the holder\n", "- AC-03 (FR-01): Show the holder\n", 1) + openQuestion
 	approveProject(t, scope)
 	before := projectTree(t)
 	want := []string{"Faber approve · " + workflowID + "\n",
 		"  Record    " + scopeFile + "\n", "  Digest    " + digest(scope)[:len("sha256:")+12] + "\n", "  Approval  none yet\n",
 		"  Declares  2 G, 1 NG, 2 FR, 1 NFR, 3 AC, 1 IMP, 1 RISK\n",
 		"Questions without an answer\n  Q-01  Who can end a hold?\n",
-		"Amendments without a confirmation\n  AMD-01  Refuse for a day\n",
 		"Rules without a criterion\n  FR-02\n"}
 	shown := cliResult(t, 0, "approve", workflowID, "--dry-run")
 	contains(t, shown, append(want, dryRunResult)...)
@@ -1058,31 +958,28 @@ func TestApproveShowsTheDecision(t *testing.T) {
 	if raw := cliResult(t, 0, "approve", workflowID, "--dry-run", "--json"); !strings.Contains(raw, `"comparisons": []`) {
 		t.Fatal("a list without entries is still a list", raw)
 	}
-	if !r.DryRun || r.After != "" || len(r.Open) != 1 || r.Open[0].ID != "Q-01" || len(r.Unconfirmed) != 1 || len(r.Uncovered) != 1 || r.Uncovered[0].ID != "FR-02" || len(r.Comparisons) != 0 {
+	if !r.DryRun || r.After != "" || len(r.Open) != 1 || r.Open[0].ID != "Q-01" || len(r.Uncovered) != 1 || r.Uncovered[0].ID != "FR-02" || len(r.Comparisons) != 0 {
 		t.Fatalf("%+v", r)
 	}
 
-	approveProject(t, holdScope+pendingAmendment)
-	without(t, cliResult(t, 0, "approve", workflowID, "--dry-run"), "Open points")
 	const putOff = `
 #### DEC-01
 
 **Wait for the pilot**
 
-- Defers [Q-01](#q-01)
-- Affects FR-02
+- **Defers** [Q-01](#q-01)
+- **Affects** FR-02
 - **Decided by** Owner
 - **Date** 2026-12-13
+- **Source** Planning
 
 The desk has no numbers.
 
 **Revisit when** The pilot ends.
 `
-	history := strings.Replace(pendingAmendment, "- **Changed** 2026-12-13\n- **Confirmation** Pending", "- **Origin** Historical\n- **Recorded** 2026-12-13\n- **Confirmation** Unrecorded", 1)
-	approveProject(t, holdScope+openQuestion+putOff+history)
-	without(t, showsChanges(t, "Questions without an answer\n  Q-01  Who can end a hold? — revisit when The pilot ends.\n",
-		"Amendments without a confirmation\n  AMD-01  Refuse for a day — confirmation unrecorded\n"), "Open points", "DEC-01")
-	old := strings.Replace(openQuestion, "- **For** Owner", "- **Origin** Historical\n- **Outcome** Unrecorded", 1)
+	approveProject(t, holdScope+openQuestion+putOff)
+	without(t, showsChanges(t, "Questions without an answer\n  Q-01  Who can end a hold? — revisit when The pilot ends.\n"), "Open points", "DEC-01")
+	old := strings.Replace(openQuestion, "- **For** Owner", "- **Origin** historical\n- **Outcome** unrecorded", 1)
 	approveProject(t, holdScope+old)
 	showsChanges(t, "  Q-01  Who can end a hold? — outcome unrecorded\n")
 
@@ -1094,19 +991,20 @@ The desk has no numbers.
 	approveProject(t, scope+delegatedQuestion)
 	approveNow(t, spec.Requirements)
 	openPlan(t)
-	want = []string{"  Record    " + planDraftFile + "\n", "  Digest    " + digest(readFile(t, planDraftFile))[:len("sha256:")+12] + "\n",
+	want = []string{"  Record    " + planFile + "\n", "  Digest    " + digest(readFile(t, planFile))[:len("sha256:")+12] + "\n",
 		"  Declares  2 milestones, 6 items, 3 final checks\n", "Questions without an answer\n", "  Q-01  Who can end a hold?\n", "  Q-02  Where does the lock live?\n",
-		"Amendments without a confirmation\n  AMD-01  Refuse for a day\n", "Rules without a criterion\n  FR-02\n"}
+		"Rules without a criterion\n  FR-02\n"}
 	contains(t, cliResult(t, 0, "approve", workflowID, "--dry-run"), want...)
 	seenAtATerminal(t, want)
-	replaceOnce(t, planDraftFile, "\n## 3.", `
+	replaceOnce(t, planFile, "\n## 3.", `
 #### DEC-01
 
 **Keep the lock in the booking service**
 
-- Answers [Q-02](requirements.md#q-02)
-- Affects FR-01
+- **Answers** [Q-02](requirements.md#q-02)
+- **Affects** FR-01
 - **Decided by** Designer
+- **Source** Planning
 - **Date** 2026-12-13
 
 One service writes.
@@ -1118,7 +1016,7 @@ One service writes.
 		t.Fatal("the plan answers Q-02", shown)
 	}
 	// A question that the plan puts off has no answer yet.
-	replaceOnce(t, planDraftFile, "- Answers [Q-02]", "- Defers [Q-02]", "One service writes.\n", "One service writes.\n\n**Revisit when** A second service\nwrites holds.\n")
+	replaceOnce(t, planFile, "- **Answers** [Q-02]", "- **Defers** [Q-02]", "One service writes.\n", "One service writes.\n\n**Revisit when** A second service\nwrites holds.\n")
 	showsChanges(t, "  Q-02  Where does the lock live? — revisit when A second service writes holds.\n")
 	// The names and the lists of the reply are a contract with the skills.
 	var reply map[string]any
@@ -1126,7 +1024,7 @@ One service writes.
 	if err := json.Unmarshal([]byte(cliResult(t, 0, append(approval(t, spec.Plan, "Ana Lima", "PR 12"), "--json")...)), &reply); err != nil {
 		t.Fatal(err)
 	}
-	if reply["requirements"] != current || reply["after"] != digest(readFile(t, planDraftFile)) {
+	if reply["requirements"] != current || reply["after"] != digest(readFile(t, planFile)) {
 		t.Fatal(reply)
 	}
 	approveProject(t, holdScope)
@@ -1134,7 +1032,7 @@ One service writes.
 	if err := json.Unmarshal([]byte(cliResult(t, 0, append(approval(t, spec.Requirements, "Ana Lima", "PR 12"), "--json")...)), &reply); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"open", "unconfirmed", "uncovered", "comparisons"} {
+	for _, name := range []string{"open", "uncovered", "comparisons"} {
 		if list, ok := reply[name].([]any); !ok || len(list) != 0 {
 			t.Fatalf("%s is no list without entries: %v", name, reply[name])
 		}
@@ -1195,7 +1093,7 @@ func TestApproveShowsChanges(t *testing.T) {
 		if err := json.Unmarshal([]byte(cliResult(t, 0, "approve", workflowID, "--dry-run", "--json")), &r); err != nil {
 			t.Fatal(err)
 		}
-		if got, want := slices.Sorted(maps.Keys(r)), []string{"approval", "comparisons", "counts", "digest", "dry_run", "id", "kind", "open", "path", "unanswered", "unconfirmed", "uncovered"}; !slices.Equal(got, want) {
+		if got, want := slices.Sorted(maps.Keys(r)), []string{"approval", "comparisons", "counts", "digest", "dry_run", "id", "kind", "open", "path", "unanswered", "uncovered"}; !slices.Equal(got, want) {
 			t.Fatalf("got  %v\nwant %v", got, want)
 		}
 		comparison := r["comparisons"].([]any)[0].(map[string]any)
@@ -1258,9 +1156,9 @@ func TestApproveShowsChanges(t *testing.T) {
 	})
 	t.Run("a rule that stops being one", func(t *testing.T) {
 		committedScope(t, strings.Replace(holdScope, "Show the holder.\n", "Show the holder.\n- FR-03 (G-02): Keep the hold for a day.\n", 1))
-		replaceOnce(t, scopeFile, "- FR-03", "  - FR-03")
+		replaceOnce(t, scopeFile, "- FR-03 (G-02): Keep", "  - Keep")
 		cliResult(t, 0, "requirements", "check", workflowID)
-		showsChanges(t, "  FR-03\n    - - FR-03 (G-02): Keep the hold for a day.\n", "  FR-02\n    +   - FR-03 (G-02): Keep the hold for a day.\n")
+		showsChanges(t, "  FR-03\n    - - FR-03 (G-02): Keep the hold for a day.\n", "  FR-02\n    +   - Keep the hold for a day.\n")
 	})
 	t.Run("scope under a plan", func(t *testing.T) {
 		committedScope(t, holdScope)
@@ -1275,17 +1173,17 @@ func TestApproveShowsChanges(t *testing.T) {
 		without(t, showsChanges(t, append([]string{"plan.md has not changed since Ana Lima approved it on " + today() + "\n"}, rule...)...), ownLines...)
 
 		// Neither the scope nor the person comes from a line that someone edited.
-		plan := readFile(t, planDraftFile)
+		plan := readFile(t, planFile)
 		_, scope, _ := strings.Cut(plan, "     scope ")
 		scope, _, _ = strings.Cut(scope, "\n")
-		replaceOnce(t, planDraftFile, "     scope "+scope, "     scope "+digest(readFile(t, scopeFile)), "- **Decided by** Ana Lima", "- **Decided by** Bob")
+		replaceOnce(t, planFile, "     scope "+scope, "     scope "+digest(readFile(t, scopeFile)), "- **Decided by** Ana Lima", "- **Decided by** Bob")
 		without(t, showsChanges(t, append([]string{"Changes in plan.md since Ana Lima approved it on " + today() + "\n", "    - - **Decided by** Ana Lima\n    + - **Decided by** Bob\n", "    -      scope " + scope}, rule...)...), "Nothing proves")
 
 		// A damaged comment names no scope, whatever is left in it.
 		head, tail, _ := strings.Cut(plan, "     bound ")
 		_, tail, _ = strings.Cut(tail, " -->")
 		for _, line := range []string{"     scope " + scope, "     scope " + digest(readFile(t, scopeFile))} {
-			putFile(t, planDraftFile, strings.Replace(head, "     scope "+scope, line, 1)+"-->"+tail)
+			putFile(t, planFile, strings.Replace(head, "     scope "+scope, line, 1)+"-->"+tail)
 			showsChanges(t, "An edit damaged or removed the last approval. What changed in plan.md since then is unknown, so read the whole record\n", unknownScope)
 		}
 	})
@@ -1297,7 +1195,7 @@ func TestApproveShowsChanges(t *testing.T) {
 		openPlan(t)
 		approveNow(t, spec.Plan)
 		commitAll(t)
-		replaceOnce(t, planDraftFile, digest(readFile(t, scopeFile)), first)
+		replaceOnce(t, planFile, digest(readFile(t, scopeFile)), first)
 		without(t, showsChanges(t, "reopened, because the file changed after it", "Changes in plan.md since Ana Lima approved it", "    +      scope "+first+"\n"), "earlier scope", "requirements.md")
 	})
 	t.Run("scope under a plan that nobody committed", func(t *testing.T) {
@@ -1319,11 +1217,11 @@ func TestApproveShowsChanges(t *testing.T) {
 		approveProject(t, holdScope)
 		approveNow(t, spec.Requirements)
 		openPlan(t)
-		const target = "- Affects X\x1b[2K\n"
-		replaceOnce(t, planDraftFile, "\n## 3.", "\n#### DEC-01\n\n**Keep one lock**\n\n"+target+target+"- **Decided by** Designer\n- **Date** 2026-12-13\n\nOne service writes.\n\n## 3.")
+		const target = "- **Affects** X\x1b[2K\n"
+		replaceOnce(t, planFile, "\n## 3.", "\n#### DEC-01\n\n**Keep one lock**\n\n"+target+target+"- **Decided by** Designer\n- **Source** Planning\n- **Date** 2026-12-13\n\nOne service writes.\n\n## 3.")
 		replaceOnce(t, scopeFile, "Read one clock.", "Read one shared clock.")
 		shown := cliResult(t, 0, approval(t, spec.Requirements, "Ana Lima", "PR 12")...)
-		contains(t, shown, "Hint: plan.md is not ready for a decision", "X\\x1b[2K")
+		contains(t, shown, "plan.md is not ready for a decision", "X\\x1b[2K")
 		without(t, shown, "\x1b")
 	})
 	t.Run("a refusal that writes to the terminal", func(t *testing.T) {
@@ -1396,7 +1294,7 @@ func TestApproveSaysWhatItCannotCompare(t *testing.T) {
 		approveNow(t, spec.Requirements)
 		showsChanges(t, "plan.md has not changed since Ana Lima approved it on "+today()+"\n",
 			missing+" under this path. What changed since the scope that this plan was approved for is unknown, so read the whole record\n")
-		replaceOnce(t, planDraftFile, "Take the lock.", "Take one lock.")
+		replaceOnce(t, planFile, "Take the lock.", "Take one lock.")
 		showsChanges(t, "Git does not have the approved text of plan.md under this path. What changed since the last approval",
 			missing+" under this path. What changed since the scope that plan.md names now is unknown, so read the whole record\n")
 	})
@@ -1414,16 +1312,16 @@ func TestApproveSaysWhatItCannotCompare(t *testing.T) {
 			gitRun(t, "commit", "-qm", "approve the scope")
 			scopes = append(scopes, digest(readFile(t, scopeFile)))
 		}
-		plan := readFile(t, planDraftFile)
+		plan := readFile(t, planFile)
 		for i, want := range [][]string{
 			{namedScope, "  FR-01\n", "    + - FR-01 (G-01, G-02): Allow a second hold on a room.\n", "  NFR-01\n"},
 			// Without the doubt this short list would hide the change of FR-01.
 			{namedScope, "  NFR-01\n"},
 			{unknownScope},
 		} {
-			putFile(t, planDraftFile, strings.Replace(plan, scopes[0], scopes[i], 1))
+			putFile(t, planFile, strings.Replace(plan, scopes[0], scopes[i], 1))
 			if i == 0 {
-				replaceOnce(t, planDraftFile, "Take the lock.", "Take one lock.")
+				replaceOnce(t, planFile, "Take the lock.", "Take one lock.")
 			}
 			showsChanges(t, append([]string{missingPlan}, want...)...)
 			var r approvalReport
@@ -1449,10 +1347,10 @@ func TestApproveSaysWhatItCannotCompare(t *testing.T) {
 		openPlan(t)
 		approveNow(t, spec.Plan)
 		commitAll(t)
-		plan := readFile(t, planDraftFile)
+		plan := readFile(t, planFile)
 		head, rest, _ := strings.Cut(plan, "- **Status** approved\n")
 		_, rest, _ = strings.Cut(rest, " -->")
-		putFile(t, planDraftFile, head+"- **Status** pending"+rest)
+		putFile(t, planFile, head+"- **Status** pending"+rest)
 		commitAll(t)
 		replaceOnce(t, scopeFile, "Refuse a second hold", "Allow a second hold")
 		approveNow(t, spec.Requirements)
@@ -1526,7 +1424,6 @@ func TestApproveAfterAnEditOfTheApproval(t *testing.T) {
 			moved := block(t)
 			replaceOnce(t, scopeFile, moved, pending, "## 1. Summary and Problem\n", "## 1. Summary and Problem\n\n"+moved+"\n")
 		}},
-		{"comment removed", func(t *testing.T) { replaceOnce(t, scopeFile, note(t), "") }},
 		{"comment without its marks", func(t *testing.T) {
 			replaceOnce(t, scopeFile, note(t), strings.NewReplacer("<!-- ", "", " -->", "").Replace(note(t)))
 		}},
@@ -1534,7 +1431,6 @@ func TestApproveAfterAnEditOfTheApproval(t *testing.T) {
 		{"comment below other words", func(t *testing.T) {
 			replaceOnce(t, scopeFile, note(t), "The clause on refunds is gone.\n\n"+note(t))
 		}},
-		{"comment of an amendment", func(t *testing.T) { replaceOnce(t, scopeFile, "faber:approval", "faber:amendment") }},
 		{"comment in capitals", func(t *testing.T) { replaceOnce(t, scopeFile, "faber:approval", "FABER:APPROVAL") }},
 		{"comment with another space", func(t *testing.T) { replaceOnce(t, scopeFile, "<!-- faber:approval", "<!--  faber:approval") }},
 		{"a line inside the comment", func(t *testing.T) { replaceOnce(t, scopeFile, seal(t), "     by Bob\n"+seal(t)) }},
@@ -1567,29 +1463,27 @@ func TestApproveAfterAnEditOfTheApproval(t *testing.T) {
 			showsChanges(t, "damaged, because an edit changed its lines", "An edit damaged or removed the last approval")
 		})
 	}
-	t.Run("only a status is left, without Git", func(t *testing.T) {
+	t.Run("only a status is left", func(t *testing.T) {
 		approveProject(t, holdScope)
 		approveNow(t, spec.Requirements)
 		replaceOnce(t, scopeFile, block(t), status, "Refuse a second hold", "Allow a second hold")
-		showsChanges(t, "damaged, because an edit changed its lines", "An edit damaged or removed the last approval")
-		// Only an approval leads to these values.
-		for _, now := range []string{"- **Status** reopened", "- **Status** amendment proposed\n- **Amendment** [AMD-01](#amd-01)"} {
-			body := readFile(t, scopeFile)
-			replaceOnce(t, scopeFile, status, now)
-			showsChanges(t, "damaged, because an edit changed its lines", "An edit damaged or removed the last approval")
-			putFile(t, scopeFile, body)
-		}
+		// Neither the check nor the person who decides takes the word of the file.
+		const refused = "Nobody approved this text with Faber"
+		contains(t, cliResult(t, 1, "requirements", "check", workflowID), refused)
+		contains(t, cliError(t, "approve", workflowID), refused)
+		replaceOnce(t, scopeFile, status, "- **Status** reopened")
+		contains(t, cliError(t, "approve", workflowID), "Expected - **Status** pending. Only `faber approve` records a decision")
 	})
 	t.Run("half of the approval of a plan, without Git", func(t *testing.T) {
 		approveProject(t, holdScope)
 		approveNow(t, spec.Requirements)
 		openPlan(t)
 		approveNow(t, spec.Plan)
-		replaceOnce(t, planDraftFile, status, pending)
+		replaceOnce(t, planFile, status, pending)
 		for _, label := range []string{"     reviewed ", "     bound "} {
-			_, value, _ := strings.Cut(readFile(t, planDraftFile), label)
+			_, value, _ := strings.Cut(readFile(t, planFile), label)
 			value, _, _ = strings.Cut(value, "\n")
-			replaceOnce(t, planDraftFile, "\n"+label+strings.TrimSuffix(value, " -->"), "")
+			replaceOnce(t, planFile, "\n"+label+strings.TrimSuffix(value, " -->"), "")
 		}
 		replaceOnce(t, scopeFile, "Refuse a second hold", "Allow a second hold")
 		approveNow(t, spec.Requirements)
@@ -1598,10 +1492,10 @@ func TestApproveAfterAnEditOfTheApproval(t *testing.T) {
 		// What is left of it in a commit still counts once the file has nothing.
 		gitRun(t, "init", "-q")
 		commitAll(t)
-		head, rest, _ := strings.Cut(readFile(t, planDraftFile), "\n- **Decided by** ")
+		head, rest, _ := strings.Cut(readFile(t, planFile), "\n- **Decided by** ")
 		_, rest, _ = strings.Cut(rest, " -->")
-		putFile(t, planDraftFile, head+rest)
-		without(t, readFile(t, planDraftFile), "sha256:")
+		putFile(t, planFile, head+rest)
+		without(t, readFile(t, planFile), "sha256:")
 		showsChanges(t, "damaged, because an edit changed its lines", "An edit damaged or removed the last approval", unknownScope)
 	})
 	// Words that only start like the lines of an approval are no trace of one,
@@ -1673,45 +1567,4 @@ func TestApproveAfterAnEditOfTheApproval(t *testing.T) {
 		replaceOnce(t, scopeFile, first, "")
 		showsChanges(t, "Changes in requirements.md since Bob approved it", "  Header\n    - "+first)
 	})
-}
-
-// An amendment writes to the header too. The comparison still starts from the
-// text that a person approved, and shows what the amendment brings.
-func TestApproveAfterAnAmendment(t *testing.T) {
-	committedScope(t, holdScope)
-	openPlan(t)
-	approveNow(t, spec.Plan)
-	commitAll(t)
-	publishDraftEdit(t, spec.Requirements, `[{"op":"amend","actor":"Engineer","source":"Planning session","date":"2026-12-19","title":"Name the hour","changes":["FR-02"],"before":"Show the holder.","after":"Show the holder and the hour.","why":"The desk plans the day.","impact":"Repeat AC-03."}]`,
-		`{"op":"amend","target":"AMD","links":[{"relation":"Changes","id":"FR-02"}]},{"op":"invalidate","target":"requirements"},{"op":"invalidate","target":"plan"}`, true)
-	commitAll(t)
-	added := []string{"Changes in requirements.md since Ana Lima approved it on " + today() + "\n", "  AMD-01\n    + #### AMD-01\n", "    + **After** Show the holder and the hour.\n"}
-	without(t, showsChanges(t, append([]string{"Amendments without a confirmation\n  AMD-01  Name the hour\n"}, added...)...), ownLines...)
-	publishDraftEdit(t, spec.Requirements, `[{"op":"confirm","id":"AMD-01","actor":"Owner","date":"2026-12-19","source":"Recorded confirmation"},{"op":"replace-text","id":"FR-02","old":"Show the holder.","new":"Show the holder and the hour."}]`,
-		`{"op":"confirm","target":"AMD-01"},{"op":"replace-text","target":"FR-02","exact":"Show the holder and the hour."}`, true)
-	commitAll(t)
-	// The end of the comment of the amendment hides nothing that follows it.
-	proposed := readFile(t, scopeFile)
-	_, last, _ := strings.Cut(proposed, "     bound ")
-	last, _, _ = strings.Cut(last, "\n")
-	replaceOnce(t, scopeFile, last+"\n", last+" The refund clause is out of scope.\n")
-	showsChanges(t, added[0]+"  Header\n    +  The refund clause is out of scope.\n")
-	putFile(t, scopeFile, proposed)
-	want := []string{added[0], "  FR-02\n    - - FR-02 (G-02): Show the holder.\n    + - FR-02 (G-02): Show the holder and the hour.\n", added[1], added[2]}
-	without(t, showsChanges(t, append([]string{"reopened, because AMD-01 was confirmed\n", "  Open points  none\n"}, want...)...), append(ownLines, "without a confirmation")...)
-	amended := readFile(t, scopeFile)
-	// Without the line of the approval, the amendment still tells that the record
-	// had one.
-	_, earlier, _ := strings.Cut(amended, "     earlier ")
-	earlier, _, _ = strings.Cut(earlier, "\n")
-	contains(t, earlier, "sha256:", " "+today()+" Ana Lima, PR 12")
-	replaceOnce(t, scopeFile, "     earlier "+earlier+"\n", "")
-	showsChanges(t, "An edit damaged or removed the last approval")
-	putFile(t, scopeFile, amended)
-	approveNow(t, spec.Requirements)
-	if body := readFile(t, scopeFile); strings.Count(body, "     earlier "+earlier+"\n") != 1 || strings.Count(body, "     earlier ") != 1 || strings.Contains(body, "**Amendment**") {
-		t.Fatal(body)
-	}
-	want[0] = "Changes in requirements.md since the scope that this plan was approved for\n"
-	without(t, showsChanges(t, want...), ownLines...)
 }

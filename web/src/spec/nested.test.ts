@@ -106,7 +106,7 @@ describe("what an entry of the execution says", () => {
       expect(said.get(event.id)!.html !== "", event.id).toBe(event.text !== "");
     }
     // The text of a record stays text.
-    expect(said.get("EV-002")!.lines.get(53)).toBe(
+    expect(said.get("EV-002")!.lines.get(56)).toBe(
       "<p>The sweep read the clock twice; see &lt;script&gt;alert(1)&lt;/script&gt;.</p>",
     );
   });

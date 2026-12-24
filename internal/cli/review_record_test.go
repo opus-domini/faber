@@ -12,13 +12,13 @@ import (
 
 const (
 	reviewFile       = workflowDir + "review.md"
-	requestedChanges = `[{"op":"title","text":"The deadline itself is accepted"},{"op":"verdict","text":"CHANGES_REQUESTED"},
+	requestedChanges = `[{"op":"title","text":"The deadline itself is accepted"},{"op":"verdict","text":"changes requested"},
 {"op":"limit","text":"One time zone."},
-{"op":"finding","ids":["REV-001"],"severity":"MAJOR","title":"Deadline accepted","where":"expiry.sh:3","text":"The request passed at noon.","fix":"Compare the hour."},
+{"op":"finding","ids":["REV-001"],"severity":"major","title":"Deadline accepted","where":"expiry.sh:3","text":"The request passed at noon.","fix":"Compare the hour."},
 {"op":"fail","ids":["AC-01"],"findings":["REV-001"],"text":"The request at noon was accepted."},
 {"op":"pass","ids":["AC-02"],"text":"The late request was refused."},
 {"op":"checks","text":"I asked at noon."}]`
-	approvedRepair = `[{"op":"title","text":"The deadline itself is refused"},{"op":"verdict","text":"APPROVED"},
+	approvedRepair = `[{"op":"title","text":"The deadline itself is refused"},{"op":"verdict","text":"approved"},
 {"op":"resolve","ids":["REV-001"],"text":"The request at noon is refused."},
 {"op":"pass","ids":["AC-01"],"text":"Three requests around noon."},
 {"op":"carry","ids":["AC-02"],"text":"The day comparison did not change."},
@@ -82,21 +82,22 @@ func TestReviewRecord(t *testing.T) {
 		t.Fatal("the preview is not what was recorded", first, second)
 	}
 	cliResult(t, 0, "review", "check", workflowID)
-	evaluate(t, 1, strings.Replace(approvedRepair, `"APPROVED"`, `"BLOCKED"`, 1))
+	evaluate(t, 1, strings.Replace(approvedRepair, `"approved"`, `"blocked"`, 1))
 	evaluate(t, 1, strings.Replace(approvedRepair, `{"op":"resolve","ids":["REV-001"],"text":"The request at noon is refused."},`, "", 1))
 	evaluate(t, 0, approvedRepair)
-	var f spec.ReviewFocus
-	if err := json.Unmarshal([]byte(cliResult(t, 0, "review", "show", workflowID, "--index", "--json")), &f); err != nil ||
-		len(f.Evaluations) != 2 || f.Evaluations[1].Verdict != "APPROVED" || f.NextFinding != "REV-002" || f.Criteria[1].Evaluation != "EVAL-001" {
-		t.Fatalf("%+v %v", f, err)
+	at := map[string]spec.Part{}
+	for _, p := range readFocus(t, "review", "--index").Items {
+		at[p.ID] = p
+	}
+	if len(at) != 5 || at["EVAL-002"].State != "approved" || at["REV-001"].State != "Resolved" || at["REV-001"].In != "EVAL-002" || at["AC-02"].In != "EVAL-001" {
+		t.Fatalf("%+v", at)
 	}
 	// A person reads the same in columns.
-	index := cliResult(t, 0, "review", "show", workflowID, "--index")
+	index := strings.Join(strings.Fields(cliResult(t, 0, "review", "show", workflowID, "--index")), " ")
 	for _, want := range []string{
-		"Faber review show · " + workflowID + "\n  " + reviewFile + "  recognized  sha256:",
-		"EVAL-001  " + today() + "  CHANGES_REQUESTED  The deadline itself is accepted\n",
-		"REV-001  MAJOR  Resolved  EVAL-002  Deadline accepted\n",
-		"AC-02  Passed  EVAL-001\n", "  Next finding  REV-002\n",
+		"EVAL-001 changes requested The deadline itself is accepted",
+		"REV-001 major Resolved EVAL-002 Deadline accepted",
+		"AC-02 Passed EVAL-001 ",
 	} {
 		if !strings.Contains(index, want) {
 			t.Errorf("no %q in\n%s", want, index)

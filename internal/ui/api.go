@@ -117,11 +117,10 @@ type Document struct {
 	Impacts     []Impact                     `json:"impacts"`
 	NoImpacts   *spec.Rule                   `json:"no_impacts"`
 	ImpactPlan  string                       `json:"impact_plan"`
-	Retired     []spec.RuleLocation          `json:"retired"`
 	ScopeLinks  map[string][]spec.ChoiceLink `json:"scope_links"`
 	Choices     []spec.Choice                `json:"choices"`
 	Criteria    []spec.Criterion             `json:"criteria"`
-	Boundaries  []spec.Boundary              `json:"boundaries"`
+	Parts       []spec.PlanPart              `json:"parts"`
 	Branch      *spec.Rule                   `json:"branch"`
 	Milestones  []Milestone                  `json:"milestones"`
 	Items       []Item                       `json:"items"`
@@ -374,9 +373,9 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 	r := Document{
 		Kind: kind, Path: d.Path, State: d.State, Digest: d.Digest, Diagnostics: []Diagnostic{},
 		Title: d.Title(), Lines: lineCount(source), Source: string(source), InvalidUTF8: !utf8.Valid(source),
-		Impacts: []Impact{}, Retired: append([]spec.RuleLocation{}, d.Retired...),
-		Scope: []spec.ScopeItem{}, ScopeLinks: map[string][]spec.ChoiceLink{},
-		Rules: map[string]spec.Rule{}, Choices: []spec.Choice{}, Criteria: []spec.Criterion{}, Boundaries: []spec.Boundary{}, Milestones: []Milestone{}, Items: []Item{}, Final: []Item{},
+		Impacts: []Impact{},
+		Scope:   []spec.ScopeItem{}, ScopeLinks: map[string][]spec.ChoiceLink{},
+		Rules: map[string]spec.Rule{}, Choices: []spec.Choice{}, Criteria: []spec.Criterion{}, Parts: []spec.PlanPart{}, Milestones: []Milestone{}, Items: []Item{}, Final: []Item{},
 		Recommendations: []Recommendation{}, References: append([]spec.Source{}, d.References...),
 		Events: []Event{}, Limits: []spec.Standing{}, Evaluations: []Evaluation{}, Findings: []Finding{}, Judgements: []Judgement{},
 	}
@@ -387,12 +386,12 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 		return r, nil
 	}
 	declarations := make(map[int]string)
-	if d.Valid() {
+	if d.Replays() {
 		if kind == spec.Requirements {
 			r.describeRequirements(d, declarations)
 		}
 		r.Choices = append(r.Choices, d.Choices...)
-		r.Boundaries = append(r.Boundaries, d.Boundaries...)
+		r.Parts = append(r.Parts, d.Parts...)
 		r.Branch = d.Branch
 		for _, m := range d.Milestones {
 			r.Milestones = append(r.Milestones, Milestone{ID: m.ID, Text: m.Text, Line: m.Line, Delivers: m.Delivers})
@@ -416,8 +415,6 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 		for _, e := range d.Evidence {
 			r.Events = append(r.Events, event(e))
 		}
-	}
-	if d.Valid() {
 		if err := r.describeReview(d, source); err != nil {
 			return Document{}, err
 		}

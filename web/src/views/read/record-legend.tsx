@@ -3,7 +3,7 @@ import { Icon } from "../../components/icons";
 import { useLabels, type Labels } from "../../i18n/labels";
 import { DeclarationPill } from "../../spec/marks";
 
-const scope = ["G", "NG", "FR", "NFR", "AC", "IMP", "RISK", "Q", "DEC", "AMD"] as const;
+const scope = ["G", "NG", "FR", "NFR", "AC", "IMP", "RISK", "Q", "DEC"] as const;
 const work = ["TASK", "VAL", "CLOSE", "FINAL", "EV", "EVAL", "REV", "REC", "REF"] as const;
 const families = [...scope, ...work];
 

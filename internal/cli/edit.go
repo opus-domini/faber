@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -15,8 +16,9 @@ import (
 )
 
 const recordHelpText = `Append one entry of evidence to execution.md and compute its first section
-again: the marks, what is open and which entry each item stands on. Supply
-one JSON array on stdin. An entry can cover several milestones.
+again: the marks, what is open and which entry each item stands on. A line
+that someone wrote there goes away, and the reply shows it. Supply one JSON
+array on stdin. An entry can cover several milestones.
 
   title    the result in one line, up to 100 characters. Required
   done     ids of tasks. Text is optional
@@ -36,8 +38,8 @@ with anything else that reopens, and links the entries that this one
 repairs. Text is Markdown and never executed.
 
 Take the digest for --expect from faber status. Recording is refused if the
-plan or the requirements changed. After a lost reply, read the last entry
-with faber execution show. Send again only what is not there.`
+plan or the requirements changed. After a lost reply, send the same call
+again. It is refused if the first one was recorded.`
 
 func newExecutionRecordCmd() *cobra.Command {
 	var change spec.Change
@@ -94,14 +96,15 @@ func readEntry[T any](cmd *cobra.Command, input, known string) ([]T, error) {
 
 const reviewRecordHelpText = `Append one whole evaluation to review.md and compute its first section again:
 the verdict, what nobody checked, the findings and which evaluation each
-criterion stands on. Supply one JSON array on stdin.
+criterion stands on. A line that someone wrote there goes away, and the reply
+shows it. Supply one JSON array on stdin.
 
   title    the result in one line, up to 100 characters. Required
-  verdict  APPROVED, CHANGES_REQUESTED or BLOCKED, in text. Required
+  verdict  approved, changes requested or blocked, in text. Required
   limit    one thing that this evaluation does not cover. Repeat for others
   text     an opening paragraph
-  finding  a new problem: ids with the next number, severity, title, where,
-           text with the proof, and fix
+  finding  a new problem: ids with the next number, severity (blocker, major,
+           minor or suggestion), title, where, text with the proof, and fix
   resolve  ids of earlier findings, and how you checked the repair
   partial  the same, when part of the problem is still there
   open     the same, when nothing changed. A finding that you leave out also
@@ -109,24 +112,25 @@ criterion stands on. Supply one JSON array on stdin.
   pass     ids of criteria that you checked now, and what you saw
   carry    ids of criteria that passed before, and why that result still
            holds. Faber names the evaluation that checked each one
-  fail     ids of criteria, findings with the open BLOCKER or MAJOR to repair,
+  fail     ids of criteria, findings with the open blocker or major to repair,
            and what you saw
-  missing  ids of criteria without proof, findings with the open BLOCKER or
-           MAJOR that asks for it, and what is missing
+  missing  ids of criteria without proof, findings with the open blocker or
+           major that asks for it, and what is missing
   defer    ids of criteria, the later phase and its condition
   checks   how you checked: commands, results and what they prove. Required
 
-Every criterion needs one result. An open BLOCKER asks for BLOCKED. An open
-MAJOR, a failed criterion or a missing proof excludes APPROVED.
-CHANGES_REQUESTED needs an open MAJOR or two open MINOR findings.
+Every criterion needs one result. An open blocker asks for blocked. An open
+major, a failed criterion or a missing proof excludes approved. Changes
+requested needs an open major or two open minor findings. A deferred
+criterion excludes nothing, and the first section names it.
 
 Texts are Markdown and never executed. Name EV-003, EVAL-001 or REV-002 in
 plain words and Faber links them. Take project from
 faber status <id> --summary --json before you start to read, and hand it back
 with --read. The evaluation covers what you read, even if the project changed
 since, and the reply says so. Take the digest for --expect from the same
-command. After a lost reply, read faber review show <id> --index. Send again
-only if the evaluation is not there.`
+command. After a lost reply, send the same call again. It is refused if the
+first one was recorded.`
 
 func newReviewRecordCmd() *cobra.Command {
 	var change spec.Change
@@ -138,8 +142,8 @@ func newReviewRecordCmd() *cobra.Command {
 		Example: `  faber status expire-stale-reservations --summary --json
   faber review record expire-stale-reservations --expect sha256:41d0... --read "37a1ee3 sha256:eb5b... after EV-004" --input - --dry-run
 
-  [{"op":"title","text":"A request at the deadline is still accepted"},{"op":"verdict","text":"BLOCKED"},{"op":"finding","ids":["REV-001"],"severity":"BLOCKER","title":"The deadline itself is accepted","where":"` + "`expiry.sh:3`" + `","text":"A request at noon returns 0. AC-01 asks for a refusal.","fix":"Compare the hour too."},{"op":"fail","ids":["AC-01"],"findings":["REV-001"],"text":"The request at noon was accepted."},{"op":"checks","text":"I ran ` + "`sh expiry-check.sh`" + ` at 11:59, 12:00 and 12:01."}]
-  [{"op":"title","text":"The deadline itself is refused"},{"op":"verdict","text":"APPROVED"},{"op":"resolve","ids":["REV-001"],"text":"The request at noon returns 1. EV-005 repairs it."},{"op":"pass","ids":["AC-01"],"text":"Three requests around the deadline gave the expected answer."},{"op":"checks","text":"I ran ` + "`sh expiry-check.sh`" + ` again."}]`,
+  [{"op":"title","text":"A request at the deadline is still accepted"},{"op":"verdict","text":"blocked"},{"op":"finding","ids":["REV-001"],"severity":"blocker","title":"The deadline itself is accepted","where":"` + "`expiry.sh:3`" + `","text":"A request at noon returns 0. AC-01 asks for a refusal.","fix":"Compare the hour too."},{"op":"fail","ids":["AC-01"],"findings":["REV-001"],"text":"The request at noon was accepted."},{"op":"checks","text":"I ran ` + "`sh expiry-check.sh`" + ` at 11:59, 12:00 and 12:01."}]
+  [{"op":"title","text":"The deadline itself is refused"},{"op":"verdict","text":"approved"},{"op":"resolve","ids":["REV-001"],"text":"The request at noon returns 1. EV-005 repairs it."},{"op":"pass","ids":["AC-01"],"text":"Three requests around the deadline gave the expected answer."},{"op":"checks","text":"I ran ` + "`sh expiry-check.sh`" + ` again."}]`,
 		Args: oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			edits, err := readEntry[spec.ReviewEdit](cmd, input, "Use only op, ids, findings, severity, title, where, text and fix. The two lists hold strings.")
@@ -206,6 +210,7 @@ func runEdit(cmd *cobra.Command, query string, preview bool, apply func(*os.Root
 		file := strings.TrimPrefix(edit.Path, "specs/"+r.ID+"/")
 		if !preview {
 			printRows(out, rowIndent, [][]string{{"Updated", file, edit.After}})
+			printRows(out, detailIndent, droppedLines(edit))
 			printEditWarnings(out, edit)
 			return nil
 		}
@@ -221,14 +226,25 @@ func runEdit(cmd *cobra.Command, query string, preview bool, apply func(*os.Root
 
 func printEditWarnings(out io.Writer, edit spec.Edit) {
 	var rows [][]string
+	if len(edit.Dropped) > 0 {
+		rows = append(rows, []string{"Warning", "The lines after - were in section 1 and Faber did not write them"})
+	}
 	for _, warning := range edit.Warnings {
 		rows = append(rows, []string{"Warning", warning})
 	}
 	printRows(out, rowIndent, rows)
 }
 
-// editLines shows an edit the way a diff would: each checkbox at its line with the mark it
-// gets, then every appended line behind a plus sign.
+func droppedLines(edit spec.Edit) [][]string {
+	var rows [][]string
+	for _, line := range edit.Dropped {
+		rows = append(rows, []string{"-", terminalText(line)})
+	}
+	return rows
+}
+
+// editLines shows an edit the way a diff would: the lines that section 1 loses, each
+// checkbox at its line with the mark it gets, then every appended line behind a plus sign.
 func editLines(edit spec.Edit) []string {
 	widest := 0
 	for _, u := range edit.Updates {
@@ -250,5 +266,5 @@ func editLines(edit spec.Edit) []string {
 	for line := range strings.SplitSeq(strings.Trim(edit.Appended, "\r\n"), "\n") {
 		appended = append(appended, []string{added, strings.TrimRight(line, "\r")})
 	}
-	return append(alignRows(detailIndent, boxes), alignRows(detailIndent, appended)...)
+	return slices.Concat(alignRows(detailIndent, droppedLines(edit)), alignRows(detailIndent, boxes), alignRows(detailIndent, appended))
 }

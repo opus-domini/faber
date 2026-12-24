@@ -24,7 +24,7 @@ Before a team handoff, choose **Clear filters** and check the whole project.
 
 | Question | What to check |
 |---|---|
-| Which plans have all milestone items marked but lack an approving review? | Choose **Complete** and **Not approved**. This includes unreviewed specs. In **Overview**, check **Final checks** separately. [Scope and design approvals](../workflow/lifecycle.md) precede execution and are independent of these filters. |
+| Which plans have every item and final check marked but lack an approving review? | Choose **Complete** and **Not approved**. This includes unreviewed specs. [Scope and design approvals](../workflow/lifecycle.md) precede execution and are independent of these filters. |
 | Which changes did a reviewer hold? | Choose **All plans** and **Changes requested** or **Blocked**. Expand the row to see the revision. Open the spec to see what is open. |
 
 ## Check the reservation rule
@@ -56,7 +56,7 @@ The lab has a complete plan with no task citing `IMP-01`. Expect **No planned re
 | **Invalid plan** or **Unable to inspect the plan** | Inspect the diagnostics and source where available. The response is unknown. |
 | **No impacts** | Read the author's reason and follow its line to the requirements. |
 
-Without a usable plan, **Trace** remains available for recognized requirements with active impacts. If the author declared no impacts, look for the reason in **Read**. A retired ID stays reserved. If the requirements are invalid or in an unsupported format, inspect the source and diagnostics in **Read**. No interactive impact trace can be inferred.
+Without a usable plan, **Trace** remains available for recognized requirements with active impacts. If the author declared no impacts, look for the reason in **Read**. If the requirements are invalid or in an unsupported format, inspect the source and diagnostics in **Read**. No interactive impact trace can be inferred.
 
 ## Follow a risk to its check
 
@@ -76,7 +76,7 @@ A point to fix, adopt or settle that no item cites is amber, and **What is left*
 
 Open `requirements.md` in **Read**. **Status** gives the [state of the approval](../workflow/lifecycle.md#check-the-revision-before-advancing): before execution, an edit turns **Approved** into **Reopened**. When there is outstanding work on a choice, **Needs attention** lists its ID and state and links to the passage. A proposed default may still be open. A deferral shows the condition for returning to it. Draft questions of uncertain outcome stay in the document, outside current work.
 
-Hover or focus a linked ID for its title. Follow the effective decision, even when it lives in `plan.md`. Follow an affected requirement to its acceptance criteria and use **Trace** for the validations and evidence. Back returns to the original link. The ID on the left opens the exact declaration in **Source**. For an amendment, compare the date of the change with the date of confirmation. A resolved finding alone says nothing about scope approval.
+Hover or focus a linked ID for its title. Follow the effective decision, even when it lives in `plan.md`. Follow an affected requirement to its acceptance criteria and use **Trace** for the validations and evidence. Back returns to the original link. The ID on the left opens the exact declaration in **Source**. A resolved finding alone says nothing about scope approval.
 
 The server reads the directory it started with. Check the branch in the header when working in several checkouts. `faber -C <directory> ui --port 0` opens a separate listener for that checkout.
 
@@ -84,7 +84,7 @@ The server reads the directory it started with. Check the branch in the header w
 
 The lab ends before integration. The [service example](../workflow/review.md#record-a-verdict) illustrates two later evaluations on a project with both callers.
 
-**Review** opens on the latest evaluation. Select `EVAL-001`. Under its verdict, **Not covered** says what the reviewer did not check. On revision `845afea`, `AC-01` passed and `AC-02` failed. Open `REV-001` to see how checkout accepted a stale row. Each evaluation keeps the verdict for its own revision. Find the latest in **Overview** or in the desktop header.
+**Review** opens on the latest evaluation. Select `EVAL-001`. Under its verdict, **Limits** says what the reviewer did not check. On revision `845afea`, `AC-01` passed and `AC-02` failed. Open `REV-001` to see how checkout accepted a stale row. Each evaluation keeps the verdict for its own revision. Find the latest in **Overview** or in the desktop header.
 
 ![Review shows EVAL-001, which blocked the change, and the finding that EVAL-002 resolved.](../assets/ui/reservation-review.png)
 

@@ -79,9 +79,10 @@ A stored reservation may remain visible after expiry.
 
 **Reject the deadline itself in both clients**
 
-- Affects FR-01, AC-01, RISK-01
-- **Decided by** Owner
+- **Affects** FR-01, AC-01, RISK-01
+- **Decided by** Lab owner
 - **Date** 2026-12-13
+- **Source** The request that opened this lab
 
 An inclusive comparison would give the same seat to two callers. Confirm that both consumers use the same time source before implementation.
 ```
@@ -97,9 +98,7 @@ An inclusive comparison would give the same seat to two callers. Confirm that bo
 | `AC-02` | Only observing both callers can prove it. |
 | `DEC-01` | Records why the same cutoff applies to both clients. |
 
-This example uses direct Markdown editing. Inspect the draft with `faber requirements show <id> --index --json`. A fresh draft has no numbered declarations. Once they exist, select a declaration with `--item FR-01` or prose with `--section scope` in place of `--index`. For a [reviewed edit](../reference/cli.md#faber-requirements-edit), check the [default for each operation](../reference/skills.md#draft-editing), exact values, protection and links before authorizing changes. A saved partial draft still needs work.
-
-In compact requirements, keep `IMP-01` and any other [expected impacts](../project/specs.md#trace-an-expected-impact) before the first risk or choice group. Supply an explicit reason with `- No impacts: Only a private test fixture changes.` only if there really are none.
+The [form is the same in every record](../project/specs.md#one-form-for-the-five): an item opens with its ID, a label is bold and has no colon, or plain with one under an item, and a heading has a blank line on each side. If a change has no [expected impact](../project/specs.md#trace-an-expected-impact), write one reason in its place, as in `- **No impacts** Only a private test fixture changes.`
 
 ## Check the structure
 
@@ -109,7 +108,7 @@ faber requirements check expire-stale-reservations
 
 ```text
 Faber requirements check · 2026-12/13-expire-stale-reservations
-  requirements.md  recognized  sha256:db7c9433…
+  requirements.md  recognized  sha256:bcae33c2…
 ```
 
 `recognized` means every section has content and every ID is unique and in its place. The digest identifies these exact bytes.
@@ -140,7 +139,7 @@ faber approve expire-stale-reservations
 ```text
 Faber approve · 2026-12/13-expire-stale-reservations
   Record       specs/2026-12/13-expire-stale-reservations/requirements.md
-  Digest       sha256:db7c9433e2f8
+  Digest       sha256:bcae33c2517e
   Approval     none yet
   Declares     1 G, 1 NG, 1 FR, 1 NFR, 2 AC, 1 IMP, 1 RISK
   Open points  none
@@ -148,12 +147,12 @@ Faber approve · 2026-12/13-expire-stale-reservations
 Faber records the decision. It does not verify the person.
 Record that Lab owner approves specs/2026-12/13-expire-stale-reservations/requirements.md? [y/N] y
 Recorded in specs/2026-12/13-expire-stale-reservations/requirements.md: approved by Lab owner on 2026-12-13
-Hint: Create the plan with `faber plan new 2026-12/13-expire-stale-reservations`
+Hint: Commit requirements.md, because the next approval compares with this text. Create the plan with `faber plan new 2026-12/13-expire-stale-reservations`
 ```
 
 Read the name in the question. It comes from `git config user.name`. If it is not yours, answer `n` and run the command again with `--by "Your name"`. Only `y` or `yes` records the decision.
 
-**Open points** lists the questions without an answer, including the ones put off until later, the amendments without a confirmation and the rules without a criterion. They do not block the decision. They are there so that you decide with them in view.
+**Open points** lists the questions without an answer, including the ones put off until later, and the rules without a criterion. They do not block the decision. They are there so that you decide with them in view.
 
 The decision covers the exact text on the screen. If you edit the requirements afterwards, the approval no longer holds and `faber plan new` refuses. Run `faber approve` again. If the approved text is committed in Git, it then shows what changed since.
 

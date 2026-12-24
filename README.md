@@ -72,7 +72,7 @@ flowchart TB
 |---|---|
 | **Skills** | Eight Markdown instruction files in `.agents/skills/`. They tell an agent how to do each step and where to stop for a human decision. |
 | **Specs** | A spec is one directory per change, `specs/YYYY-MM/DD-slug/`. It holds `requirements.md`, `plan.md`, `execution.md`, `review.md` and an optional `research.md`. |
-| **CLI** | `faber` checks the records, asks for the decisions that wait and guards reviewed edits. It reports which items still need evidence. |
+| **CLI** | `faber` checks the records, asks for the decisions that wait and computes the progress from the evidence. It reports which items are still open. |
 | **Browser UI** | `faber ui` reads the same records. Filter specs, follow a milestone or trace an acceptance criterion back to its evidence. |
 
 The steps scale with the change. A typo takes the [fast track](https://opus-domini.github.io/faber/#/workflow/lifecycle?id=proportionality-tracks) and skips the records.
@@ -87,7 +87,7 @@ One static binary for Linux and macOS, on amd64 and arm64. The installer verifie
 
 ## Quick start
 
-First run `faber version --json`. Check that the installed binary advertises the commands and operations you need. Then adopt a repository. Installation leaves application code alone.
+Adopt a repository. Faber leaves application code alone.
 
 ```console
 $ cd your-project
@@ -107,15 +107,19 @@ $ faber spec new expire-stale-reservations --compact
 
 $ faber requirements check expire-stale-reservations
 Faber requirements check · 2026-12/13-expire-stale-reservations
-  requirements.md  partial  sha256:4fb580aa…
-    L1   incomplete  Complete at least one AC declaration
-    L1   incomplete  Complete at least one FR declaration
-    L1   incomplete  Complete at least one NFR declaration
-    L7   incomplete  Complete the empty section
-    L9   incomplete  Complete the empty section
-    L11  incomplete  Complete the empty section
-    L13  incomplete  Complete the final section
-    L13  incomplete  Complete an expected impact or give a reason with - No impacts: ...
+  requirements.md  partial  sha256:0039d0c2…
+    L10  incomplete  Complete this line, or remove it
+    L12  incomplete  Complete G-01
+    L14  incomplete  Complete NG-01
+    L18  incomplete  Complete FR-01
+    L22  incomplete  Complete AC-01
+    L23  incomplete  Complete the Given step
+    L24  incomplete  Complete the When step
+    L25  incomplete  Complete the Then step
+    L29  incomplete  Complete the area of IMP-01
+    L29  incomplete  Complete IMP-01
+    L31  incomplete  Complete RISK-01
+    L32  incomplete  Complete Mitigation text
 ```
 
 Write the draft in Markdown or give the task to an agent.
@@ -130,15 +134,17 @@ After the isolated test passes, a different session can see what still needs wor
 $ faber status expire-stale-reservations
 Faber status · 2026-12/13-expire-stale-reservations
   research.md      absent
-  requirements.md  recognized  sha256:13c36012…
-  plan.md          recognized  sha256:d6d13f7c…
-    L49  [ ]  M01.TASK02   Connect checkout and API to the rule.
-    L54  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
-    L58  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
-    L64  [ ]  FINAL01      Verify both criteria on the integrated revision.
-    L65  [ ]  FINAL02      Check published guidance against the observed cutoff.
-  execution.md     recognized  sha256:cc29ebbc…
+  requirements.md  recognized  sha256:d7775b73…  approved by Lab owner on 2026-12-13
+  plan.md          recognized  sha256:4e90da8a…  approved by Lab owner on 2026-12-13
+    L49  [ ]  M01.TASK02   Connect checkout and the API to the rule
+    L54  [ ]  M01.VAL02    Check both callers at all three times with a stale row
+    L58  [ ]  M01.CLOSE01  Review the diff and run the project's checks
+    L64  [ ]  FINAL01      Verify both criteria on the integrated revision
+    L65  [ ]  FINAL02      Check published guidance against the observed cutoff
+  execution.md     recognized  sha256:6635e593…  2 of 7, 1 limit
   review.md        absent
+  Stands   Open: M01.TASK02 and 4 more
+  Project  no commit after EV-001
 ```
 
 The [tutorial](https://opus-domini.github.io/faber/#/getting-started/quickstart) takes this example from an empty directory to recorded evidence in about fifteen minutes.
@@ -155,7 +161,7 @@ The [UI walkthrough](https://opus-domini.github.io/faber/#/guides/spec-ui) conti
 
 `faber init` installs these in `.agents/skills/`. Each one names an activity, lists what the agent may edit and says where it must stop.
 
-Check `authoring.operations` in `faber version --json` for the requested action, subject and selectors. For authorized edits, skills use the CLI when `default: true`. An operation marked `default: false` needs explicit opt-in for that task. Check [each operation in a batch](docs/reference/skills.md#draft-editing). Stop if the installed version lacks the operation. Handwritten drafts follow the same approval gates.
+An agent writes the research, the requirements and the plan in Markdown, as you would. Faber writes `execution.md` and `review.md` from the results it receives, so their progress and verdict always follow from the evidence.
 
 | Skill | Use it to | Writes |
 |---|---|---|

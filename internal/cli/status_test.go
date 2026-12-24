@@ -35,7 +35,7 @@ func TestSessionStatus(t *testing.T) {
 	}
 	evaluate(t, 0, requestedChanges)
 	got := read()
-	if got.Latest == nil || got.Latest.Verdict != "CHANGES_REQUESTED" || got.Latest.ID != "EVAL-001" || !slices.Equal(got.Latest.Open, []string{"REV-001"}) || got.NextFinding != "REV-002" ||
+	if got.Latest == nil || got.Latest.Verdict != "changes requested" || got.Latest.ID != "EVAL-001" || !slices.Equal(got.Latest.Open, []string{"REV-001"}) || got.NextFinding != "REV-002" ||
 		got.Records[spec.Review].Digest != digest(cliResult(t, 0, "review", "show", workflowID)) ||
 		slices.Contains(got.OpenItems, "M01.TASK01") || !slices.Contains(got.OpenItems, "M01.VAL01") {
 		t.Fatal(got)
@@ -47,7 +47,7 @@ func TestSessionStatus(t *testing.T) {
 }
 
 func TestUncoveredRequirements(t *testing.T) {
-	draftProject(t, completeDraft)
+	draftProject(t)
 	for _, args := range [][]string{{"status", workflowID}, {"requirements", "check", workflowID}} {
 		text := cliResult(t, 0, args...)
 		if strings.Count(text, "No declared AC link") != 2 || !strings.Contains(text, "FR-02") || !strings.Contains(text, "FR-03") {
@@ -56,7 +56,7 @@ func TestUncoveredRequirements(t *testing.T) {
 	}
 	var result struct{ Record spec.Document }
 	raw := cliResult(t, 0, "requirements", "check", workflowID, "--json")
-	want := []spec.RuleLocation{{ID: "FR-02", Line: 14}, {ID: "FR-03", Line: 15}}
+	want := []spec.RuleLocation{{ID: "FR-02", Line: 15}, {ID: "FR-03", Line: 16}}
 	if err := json.Unmarshal([]byte(raw), &result); err != nil || !slices.Equal(result.Record.UncoveredRules, want) {
 		t.Fatal(raw, err)
 	}

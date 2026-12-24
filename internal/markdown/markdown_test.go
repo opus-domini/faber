@@ -11,7 +11,7 @@ import (
 
 func check(body string) markdown.Report {
 	r := markdown.Report{State: markdown.Recognized}
-	r.CheckSections(markdown.Parse([]byte("## 1. First\n\n"+body+"\n\n## 2. Last\n\nDone.\n")), 2)
+	r.CheckSections(markdown.Parse([]byte("## 1. First\n\n"+body+"\n\n## 2. Last\n\nDone.\n")), []string{"First", ""})
 	return r
 }
 
@@ -255,4 +255,35 @@ func FuzzParse(f *testing.F) {
 			}
 		}
 	})
+}
+
+func TestUnclosed(t *testing.T) {
+	for _, tc := range []struct {
+		name, text string
+		line       int
+	}{
+		{"closed", "```go\nx\n\n```\n", 0},
+		{"closed and empty", "```\n```", 0},
+		{"a shorter mark inside", "````\n```\n````\n", 0},
+		{"open to the end", "a\n\n```go\nx\n", 3},
+		{"another mark", "~~~\n```\n", 1},
+		{"with carriage returns", "a\r\n\r\n```\r\nx\r\n", 3},
+		{"closed in an item", "- a\n\n  ```\n  x\n  ```\n\nb\n", 0},
+		{"closed at the margin", "- a\n\n  ```\n  x\n```\n\nb\n", 3},
+		{"two that balance", "- a\n  ```sh\n  x\n```\n- b\n  ```sh\n  y\n```\n- c\n", 2},
+		{"two that balance around code at the margin", "- a\n  ```sh\nx\n```\n- b\n  ```sh\ny\n```\n- c\n", 2},
+		{"ends with its item", "- a\n  ```\n  x\n- b\n", 2},
+		{"with blank lines", "- a\n\n  ```\n\n  x\n\n  ```\n\n- b\n", 0},
+		{"with tabs", "- a\n\n\t```\n\tx\n\t```\n", 0},
+		{"an indented block", "a\n\n    ```\n    x\n", 0},
+		{"in a nested item", "- a\n  - b\n\n    ```\n    x\n  ```\n\nc\n", 4},
+		{"closed in a quotation", "> ```\n> x\n> ```\n", 0},
+		{"open comment", "a\n\n<!-- b\n\nc\n", 3},
+		{"closed comment", "<!-- a\n\nb -->\n", 0},
+		{"comment in code", "```\n<!-- a\n```\n", 0},
+	} {
+		if got := markdown.Unclosed([]byte(tc.text)); got != tc.line {
+			t.Errorf("%s: line %d, want %d", tc.name, got, tc.line)
+		}
+	}
 }

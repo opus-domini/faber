@@ -5,13 +5,12 @@ import { ClampToggle, moreButton, useClamp } from "../components/clamp";
 import { Inline } from "../components/inline";
 import { historyOf } from "../domain/checklist";
 import { aboutItem, wordsOf } from "../domain/entries";
-import { shortRevision } from "../domain/facts";
 import { count, useLabels } from "../i18n/labels";
 import { useNavigation } from "../navigation/place";
 import { useSpec } from "./context";
 import { EntryLines, EntryText } from "./entry-lines";
 import { LineLink } from "./line-link";
-import { DeclarationPill } from "./marks";
+import { DeclarationPill, Reviewed } from "./marks";
 
 // EntryHistory shows the entries that name an item. The one that says where
 // the item stands is whole, with what came after it. The earlier ones wait
@@ -91,7 +90,7 @@ function EntryCard({ item, entry, brief }: { item: Item; entry: Event; brief: bo
           >
             <DeclarationPill id={entry.id} size="sm" />
           </Link>
-          <EntryDate entry={entry} />
+          <Reviewed evaluation={entry} />
           <LineLink id={`${origin}-read`} params={params} record="execution" line={entry.line} />
         </div>
         <p className="mt-1 font-semibold break-words" data-written="" data-entry-title="">
@@ -113,26 +112,5 @@ function EntryCard({ item, entry, brief }: { item: Item; entry: Event; brief: bo
         {clamp.offered && <ClampToggle clamp={clamp} more={l.showWholeEntry} less={l.showLess} />}
       </div>
     </li>
-  );
-}
-
-// EntryDate says when an entry was recorded and the commit the project held.
-export function EntryDate({ entry }: { entry: Event }) {
-  return (
-    <>
-      <span className="text-muted" translate="no">
-        {entry.date}
-      </span>
-      {entry.revision && (
-        <code
-          className="min-w-0 flex-[1_1_8rem] truncate text-xs text-muted"
-          title={entry.revision}
-          translate="no"
-          data-revision={entry.revision}
-        >
-          {shortRevision(entry.revision)}
-        </code>
-      )}
-    </>
   );
 }

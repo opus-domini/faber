@@ -142,16 +142,16 @@ describe("the detail of an item", () => {
       history.now.map((entry) => entry.line),
       history.earlier.map((entry) => entry.line),
     ];
-    expect(at(historyOf(item, entries))).toEqual([[55], [48, 40]]);
+    expect(at(historyOf(item, entries))).toEqual([[58], [51, 43]]);
     // What came after that entry stands with it.
-    expect(at(historyOf({ ...item, entry: "EV-002" }, entries))).toEqual([[48, 55], [40]]);
+    expect(at(historyOf({ ...item, entry: "EV-002" }, entries))).toEqual([[51, 58], [43]]);
     // An entry the view keeps stands with the one of now, in record order.
     expect(at(historyOf(item, entries, (entry) => entry.id === "EV-002"))).toEqual([
-      [48, 55],
-      [40],
+      [51, 58],
+      [43],
     ]);
     // Where no entry settled the item, the last one is the one of now.
-    expect(at(historyOf({ ...item, entry: "" }, entries))).toEqual([[55], [48, 40]]);
+    expect(at(historyOf({ ...item, entry: "" }, entries))).toEqual([[58], [51, 43]]);
     expect(at(historyOf(item, []))).toEqual([[], []]);
   });
 

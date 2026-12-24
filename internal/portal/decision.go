@@ -53,7 +53,7 @@ var decisionField = regexp.MustCompile(`^\s*(?:[-+*]|\d+[.)])\s+\*\*(Status|Date
 func (d Decision) Check(data []byte) markdown.Report {
 	report := markdown.Report{Path: d.Path, State: markdown.Recognized, Digest: manifest.HashContent(data)}
 	lines := markdown.Parse(data)
-	report.CheckSections(lines, len(decisionSections))
+	report.CheckSections(lines, make([]string, len(decisionSections)))
 	var heading bool
 	section := 0
 	for _, l := range lines {

@@ -95,10 +95,10 @@ func TestReviewSaysWhereEverythingStands(t *testing.T) {
 	if d := p.document(spec.Review); d.State != markdown.Partial || d.NextFinding() != "REV-001" {
 		t.Fatal(d.State, issues(d))
 	}
-	first := p.evaluate("BLOCKED",
+	first := p.evaluate("blocked",
 		say("title", "Two timers release the same seat"),
 		say("limit", "Nobody ran a slow network."),
-		raise("REV-001", "BLOCKER", "Double release"), raise("REV-002", "MINOR", "Rename `held`"),
+		raise("REV-001", "blocker", "Double release"), raise("REV-002", "minor", "Rename `held`"),
 		judge("pass", "AC-03", "AC-01"), broken("fail", "REV-001", "AC-02"), broken("missing", "REV-001", "AC-04"),
 		say("defer", "Phase 2, with a schedule.", "AC-05"),
 	)
@@ -107,13 +107,13 @@ func TestReviewSaysWhereEverythingStands(t *testing.T) {
 		t.Fatalf("%+v", first)
 	}
 	p.check()
-	p.evaluate("CHANGES_REQUESTED",
+	p.evaluate("changes requested",
 		say("title", "One timer wins, but the lock leaks"),
 		say("resolve", "The race no longer happens, see EV-001.", "REV-001"), say("partial", "Renamed in one file of two.", "REV-002"),
-		raise("REV-003", "MAJOR", "The lock leaks"),
+		raise("REV-003", "major", "The lock leaks"),
 		judge("pass", "AC-02", "AC-04"), judge("carry", "AC-01", "AC-03"), say("defer", "Phase 2, with a schedule.", "AC-05"),
 	)
-	p.evaluate("APPROVED",
+	p.evaluate("approved",
 		say("title", "The lock is released"),
 		say("limit", "Nobody measured the cost of the lock."),
 		say("text", "Only the repair of REV-003 was read."),
@@ -123,34 +123,35 @@ func TestReviewSaysWhereEverythingStands(t *testing.T) {
 	body = p.read(spec.Review)
 	want := strings.ReplaceAll(`## 1. Verdict
 
+<!-- Faber computes this section from section 2. -->
+
 **The lock is released**
 
-- **Verdict** APPROVED · [EVAL-003](#eval-003)
+- **Verdict** approved · [EVAL-003](#eval-003)
 - **Reviewed** TODAY on abc1234
-- **Limit** Nobody measured the cost of the lock. · [EVAL-003](#eval-003)
+- **Limit** Nobody measured the cost of the lock.
 - **Limit** Nobody ran a slow network. · [EVAL-001](#eval-001)
-- **Deferred** AC-05: Phase 2, with a schedule. · [EVAL-003](#eval-003)
 
 ### Findings
 
-- [ ] [REV-002](#rev-002) [MINOR]: Rename `+"`held`"+` · resolved in part in [EVAL-002](#eval-002)
-- [x] [REV-001](#rev-001) [BLOCKER]: Double release · resolved in [EVAL-002](#eval-002)
-- [x] [REV-003](#rev-003) [MAJOR]: The lock leaks · resolved in [EVAL-003](#eval-003)
+- [ ] [REV-002](#rev-002) (minor): Rename `+"`held`"+` · resolved in part in [EVAL-002](#eval-002)
+- [x] [REV-001](#rev-001) (blocker): Double release · resolved in [EVAL-002](#eval-002)
+- [x] [REV-003](#rev-003) (major): The lock leaks · resolved in [EVAL-003](#eval-003)
 
 ### Criteria
 
-- **Deferred** AC-05 · [EVAL-003](#eval-003)
+- **Deferred** AC-05: Phase 2, with a schedule.
 - **Passed** AC-01, AC-03 · [EVAL-001](#eval-001)
 - **Passed** AC-02 · [EVAL-002](#eval-002)
-- **Passed** AC-04 · [EVAL-003](#eval-003)
+- **Passed** AC-04
 
 ### History
 
 | Evaluation | Reviewed | Verdict | Open |
 | --- | --- | --- | ---: |
-| [EVAL-003](#eval-003) The lock is released | TODAY on abc1234 | APPROVED | 1 |
-| [EVAL-002](#eval-002) One timer wins, but the lock leaks | TODAY on abc1234 | CHANGES_REQUESTED | 2 |
-| [EVAL-001](#eval-001) Two timers release the same seat | TODAY on abc1234 | BLOCKED | 2 |
+| [EVAL-003](#eval-003) The lock is released | TODAY on abc1234 | approved | 1 |
+| [EVAL-002](#eval-002) One timer wins, but the lock leaks | TODAY on abc1234 | changes requested | 2 |
+| [EVAL-001](#eval-001) Two timers release the same seat | TODAY on abc1234 | blocked | 2 |
 
 ## 2. Evaluations
 
@@ -183,7 +184,8 @@ func TestReviewSaysWhereEverythingStands(t *testing.T) {
 	if f.Word != "Partial" || f.Evaluation != "EVAL-002" || f.Raised != "EVAL-001" || f.Where != "`expire.go:7`" || f.Text != "Two timers both won." || f.Fix != "Compare and set." || d.NextFinding() != "REV-004" {
 		t.Fatalf("%+v", f)
 	}
-	// Any line that a person changes in section 1 is named with what it should be.
+	// Any line that a person changes in section 1 is named, and the evaluations
+	// still say what they said.
 	from := strings.Index(body, "## 1. Verdict")
 	head, rest := body[:from], body[from:strings.Index(body, "\n## 2.")]
 	for i, line := range strings.Split(rest, "\n") {
@@ -193,7 +195,7 @@ func TestReviewSaysWhereEverythingStands(t *testing.T) {
 		p.write(spec.Review, head+strings.Replace(rest, line, line+" Really.", 1)+body[from+len(rest):])
 		d := p.document(spec.Review)
 		at := strings.Count(head, "\n") + i + 1
-		if d.Valid() || len(d.Issues) != 1 || d.Issues[0].Line != at || !strings.Contains(d.Issues[0].Message, "Section 1 disagrees with the evaluations. Expected ") {
+		if d.State != markdown.Partial || len(d.Issues) != 1 || d.Issues[0].Line != at || d.Issues[0].Code != "computed" || len(d.Evaluations) != 3 {
 			t.Fatalf("line %d %q: %+v", at, line, d.Issues)
 		}
 	}
@@ -201,27 +203,27 @@ func TestReviewSaysWhereEverythingStands(t *testing.T) {
 
 // The verdict is the word of the reviewer, and Faber holds it to the findings.
 func TestVerdictHasToMatchTheFindings(t *testing.T) {
-	major, minor := raise("REV-001", "MAJOR", "Lock leaks"), raise("REV-001", "MINOR", "Rename")
+	major, minor := raise("REV-001", "major", "Lock leaks"), raise("REV-001", "minor", "Rename")
 	pass := judge("pass", "AC-01", "AC-02")
 	for name, c := range map[string]struct {
 		verdict string
 		edits   []spec.ReviewEdit
 		want    string
 	}{
-		"clean":                         {"APPROVED", []spec.ReviewEdit{pass}, ""},
-		"a small finding":               {"APPROVED", []spec.ReviewEdit{minor, pass}, ""},
-		"a suggestion asks for nothing": {"CHANGES_REQUESTED", []spec.ReviewEdit{raise("REV-001", "SUGGESTION", "Rename"), pass}, "needs an open MAJOR or two open MINOR findings"},
-		"one small finding":             {"CHANGES_REQUESTED", []spec.ReviewEdit{minor, pass}, "needs an open MAJOR or two open MINOR findings"},
-		"two small findings":            {"CHANGES_REQUESTED", []spec.ReviewEdit{minor, raise("REV-002", "MINOR", "Typo"), pass}, ""},
-		"approved with a major":         {"APPROVED", []spec.ReviewEdit{major, pass}, "REV-001 is an open MAJOR, and that excludes APPROVED"},
-		"blocked without a blocker":     {"BLOCKED", []spec.ReviewEdit{major, pass}, "BLOCKED needs an open BLOCKER"},
-		"a blocker that does not block": {"CHANGES_REQUESTED", []spec.ReviewEdit{raise("REV-001", "BLOCKER", "Race"), pass}, "asks for the verdict BLOCKED"},
-		"approved with a failure":       {"APPROVED", []spec.ReviewEdit{minor, broken("fail", "REV-001", "AC-01"), judge("pass", "AC-02")}, "AC-01 failed, and that excludes APPROVED"},
-		"approved without proof":        {"APPROVED", []spec.ReviewEdit{minor, broken("missing", "REV-001", "AC-01"), judge("pass", "AC-02")}, "AC-01 has no proof, and that excludes APPROVED"},
-		"a failure without a repair":    {"CHANGES_REQUESTED", []spec.ReviewEdit{minor, raise("REV-002", "MAJOR", "Leak"), broken("fail", "REV-001", "AC-01"), judge("pass", "AC-02")}, "Failed AC-01: name an open BLOCKER or MAJOR finding that says what to repair. REV-001 is a MINOR"},
-		"deferred work":                 {"APPROVED", []spec.ReviewEdit{judge("pass", "AC-01"), judge("defer", "AC-02")}, ""},
-		"a word of its own":             {"PENDING", []spec.ReviewEdit{pass}, "the verdict is APPROVED, CHANGES_REQUESTED, BLOCKED"},
-		"no word":                       {"Unrecorded", []spec.ReviewEdit{pass}, "the verdict is APPROVED, CHANGES_REQUESTED, BLOCKED"},
+		"clean":                         {"approved", []spec.ReviewEdit{pass}, ""},
+		"a small finding":               {"approved", []spec.ReviewEdit{minor, pass}, ""},
+		"a suggestion asks for nothing": {"changes requested", []spec.ReviewEdit{raise("REV-001", "suggestion", "Rename"), pass}, "needs an open major or two open minor findings"},
+		"one small finding":             {"changes requested", []spec.ReviewEdit{minor, pass}, "needs an open major or two open minor findings"},
+		"two small findings":            {"changes requested", []spec.ReviewEdit{minor, raise("REV-002", "minor", "Typo"), pass}, ""},
+		"approved with a major":         {"approved", []spec.ReviewEdit{major, pass}, "with REV-001 open as major, the verdict cannot be approved"},
+		"blocked without a blocker":     {"blocked", []spec.ReviewEdit{major, pass}, "blocked needs an open blocker"},
+		"a blocker that does not block": {"changes requested", []spec.ReviewEdit{raise("REV-001", "blocker", "Race"), pass}, "with REV-001 open as blocker, the verdict is blocked"},
+		"approved with a failure":       {"approved", []spec.ReviewEdit{minor, broken("fail", "REV-001", "AC-01"), judge("pass", "AC-02")}, "AC-01 failed, so the verdict cannot be approved"},
+		"approved without proof":        {"approved", []spec.ReviewEdit{minor, broken("missing", "REV-001", "AC-01"), judge("pass", "AC-02")}, "AC-01 has no proof, so the verdict cannot be approved"},
+		"a failure without a repair":    {"changes requested", []spec.ReviewEdit{minor, raise("REV-002", "major", "Leak"), broken("fail", "REV-001", "AC-01"), judge("pass", "AC-02")}, "Failed AC-01: name an open blocker or major finding that says what to repair. REV-001 is a minor"},
+		"deferred work":                 {"approved", []spec.ReviewEdit{judge("pass", "AC-01"), judge("defer", "AC-02")}, ""},
+		"a word of its own":             {"PENDING", []spec.ReviewEdit{pass}, "the verdict is approved, changes requested, blocked"},
+		"no word":                       {"unrecorded", []spec.ReviewEdit{pass}, "the verdict is approved, changes requested, blocked"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			p := reviewing(t, 2)
@@ -236,14 +238,14 @@ func TestVerdictHasToMatchTheFindings(t *testing.T) {
 
 func TestReviewRefusesWhatIsNotAnEvaluation(t *testing.T) {
 	p := reviewing(t, 3)
-	p.evaluate("CHANGES_REQUESTED", raise("REV-001", "MAJOR", "Lock leaks"), raise("REV-002", "MINOR", "Rename"),
+	p.evaluate("changes requested", raise("REV-001", "major", "Lock leaks"), raise("REV-002", "minor", "Rename"),
 		judge("pass", "AC-01"), judge("defer", "AC-02"), broken("fail", "REV-001", "AC-03"))
-	p.evaluate("APPROVED", judge("resolve", "REV-001"), judge("carry", "AC-01"), judge("pass", "AC-02", "AC-03"))
+	p.evaluate("approved", judge("resolve", "REV-001"), judge("carry", "AC-01"), judge("pass", "AC-02", "AC-03"))
 	before := p.read(spec.Review)
 	all := judge("pass", "AC-01", "AC-02", "AC-03")
 	long := strings.Repeat("a", 101)
 	with := func(change func(*spec.ReviewEdit)) spec.ReviewEdit {
-		f := raise("REV-003", "MINOR", "Typo")
+		f := raise("REV-003", "minor", "Typo")
 		change(&f)
 		return f
 	}
@@ -269,16 +271,16 @@ func TestReviewRefusesWhatIsNotAnEvaluation(t *testing.T) {
 		"an unknown finding":           {[]spec.ReviewEdit{all, judge("resolve", "REV-009")}, "no earlier evaluation raised REV-009"},
 		"a finding already resolved":   {[]spec.ReviewEdit{all, judge("open", "REV-001")}, "REV-001 was resolved in EVAL-002 and takes no other word. If the problem is back, raise a new finding"},
 		"two words about a finding":    {[]spec.ReviewEdit{all, judge("open", "REV-002"), judge("partial", "REV-002")}, "say one thing about REV-002"},
-		"a new finding resolved":       {[]spec.ReviewEdit{all, raise("REV-003", "MINOR", "Typo"), judge("resolve", "REV-003")}, "no earlier evaluation raised REV-003"},
+		"a new finding resolved":       {[]spec.ReviewEdit{all, raise("REV-003", "minor", "Typo"), judge("resolve", "REV-003")}, "no earlier evaluation raised REV-003"},
 		"a failure of nothing":         {[]spec.ReviewEdit{judge("pass", "AC-01", "AC-02"), broken("fail", "REV-009", "AC-03")}, "there is no REV-009"},
-		"a number that skips":          {[]spec.ReviewEdit{all, raise("REV-004", "MINOR", "Typo")}, "the next finding is REV-003"},
-		"a severity of its own":        {[]spec.ReviewEdit{all, raise("REV-003", "HIGH", "Typo")}, "the severity is BLOCKER, MAJOR, MINOR, SUGGESTION"},
+		"a number that skips":          {[]spec.ReviewEdit{all, raise("REV-004", "minor", "Typo")}, "the next finding is REV-003"},
+		"a severity of its own":        {[]spec.ReviewEdit{all, raise("REV-003", "HIGH", "Typo")}, "the severity is blocker, major, minor, suggestion"},
 		"a finding without a place":    {[]spec.ReviewEdit{all, with(func(f *spec.ReviewEdit) { f.Where = "" })}, "finding needs ids, severity, title, where, text, fix"},
 		"a long finding title":         {[]spec.ReviewEdit{all, with(func(f *spec.ReviewEdit) { f.Title = long })}, "the title has 101 characters"},
 		"a fix on two lines":           {[]spec.ReviewEdit{all, with(func(f *spec.ReviewEdit) { f.Fix = "One.\nTwo." })}, "write fix on one line"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if _, err := p.tryEvaluate("APPROVED", c.edits...); err == nil || !strings.Contains(err.Error(), c.want) || p.read(spec.Review) != before {
+			if _, err := p.tryEvaluate("approved", c.edits...); err == nil || !strings.Contains(err.Error(), c.want) || p.read(spec.Review) != before {
 				t.Fatalf("want %q, got %v", c.want, err)
 			}
 		})
@@ -299,11 +301,11 @@ func TestReviewRefusesWhatIsNotAnEvaluation(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 	}
-	closed := []spec.ReviewEdit{raise("REV-003", "MAJOR", "Leak"), judge("pass", "AC-01", "AC-02"), broken("fail", "REV-001", "AC-03")}
-	if _, err := p.tryEvaluate("CHANGES_REQUESTED", closed...); err == nil || !strings.Contains(err.Error(), "that says what to repair. REV-001 is resolved") {
+	closed := []spec.ReviewEdit{raise("REV-003", "major", "Leak"), judge("pass", "AC-01", "AC-02"), broken("fail", "REV-001", "AC-03")}
+	if _, err := p.tryEvaluate("changes requested", closed...); err == nil || !strings.Contains(err.Error(), "that says what to repair. REV-001 is resolved") {
 		t.Fatal(err)
 	}
-	if _, err := p.evaluateAt(spec.Snapshot{After: "EV-009"}, now, "APPROVED", all); err == nil || !strings.Contains(err.Error(), "execution.md has no EV-009") {
+	if _, err := p.evaluateAt(spec.Snapshot{After: "EV-009"}, now, "approved", all); err == nil || !strings.Contains(err.Error(), "execution.md has no EV-009") {
 		t.Fatal(err)
 	}
 }
@@ -313,30 +315,30 @@ func TestReviewRefusesWhatIsNotAnEvaluation(t *testing.T) {
 func TestCarriedResultNeedsALivingCheck(t *testing.T) {
 	p := reviewing(t, 2)
 	p.check()
-	if _, err := p.tryEvaluate("APPROVED", judge("carry", "AC-01"), judge("pass", "AC-02")); err == nil || !strings.Contains(err.Error(), "AC-01 has no earlier result to carry") {
+	if _, err := p.tryEvaluate("approved", judge("carry", "AC-01"), judge("pass", "AC-02")); err == nil || !strings.Contains(err.Error(), "AC-01 has no earlier result to carry") {
 		t.Fatal(err)
 	}
-	p.evaluate("APPROVED", judge("pass", "AC-01"), judge("defer", "AC-02"))
-	if _, err := p.tryEvaluate("APPROVED", judge("carry", "AC-01", "AC-02")); err == nil || !strings.Contains(err.Error(), "AC-02 did not pass in EVAL-001") {
+	p.evaluate("approved", judge("pass", "AC-01"), judge("defer", "AC-02"))
+	if _, err := p.tryEvaluate("approved", judge("carry", "AC-01", "AC-02")); err == nil || !strings.Contains(err.Error(), "AC-02 did not pass in EVAL-001") {
 		t.Fatal(err)
 	}
 	p.record(entry("Two clients still race", "reopen", "Both won.", "M01.VAL01")...)
-	if _, err := p.tryEvaluate("APPROVED", judge("carry", "AC-01"), judge("pass", "AC-02")); err == nil || !strings.Contains(err.Error(), "M01.VAL01 is a check of it. EV-002 says that it failed or was reopened, and EVAL-001 had read no further than EV-001") {
+	if _, err := p.tryEvaluate("approved", judge("carry", "AC-01"), judge("pass", "AC-02")); err == nil || !strings.Contains(err.Error(), "M01.VAL01 is a check of it. EV-002 says that it failed or was reopened, and EVAL-001 had read no further than EV-001") {
 		t.Fatal(err)
 	}
 	// The same is true for an evaluation from before the first entry.
 	early := reviewing(t, 2)
-	early.evaluate("APPROVED", judge("pass", "AC-01", "AC-02"))
+	early.evaluate("approved", judge("pass", "AC-01", "AC-02"))
 	early.record(append(entry("Two clients race", "done", "", "M01.TASK01"), op("fail", "Both won.", "M01.VAL01"))...)
-	if _, err := early.tryEvaluate("APPROVED", judge("carry", "AC-01"), judge("pass", "AC-02")); err == nil || !strings.Contains(err.Error(), "EV-001 says that it failed") {
+	if _, err := early.tryEvaluate("approved", judge("carry", "AC-01"), judge("pass", "AC-02")); err == nil || !strings.Contains(err.Error(), "EV-001 says that it failed") {
 		t.Fatal(err)
 	}
 	// Checked again, it carries from there, although the plan still has to pass.
-	p.evaluate("APPROVED", judge("pass", "AC-01", "AC-02"))
-	if body := p.read(spec.Review); !strings.Contains(body, "- **Limit** none stated · [EVAL-002](#eval-002)\n") {
+	p.evaluate("approved", judge("pass", "AC-01", "AC-02"))
+	if body := p.read(spec.Review); !strings.Contains(body, "- **Limit** none stated\n") {
 		t.Fatal(body)
 	}
-	p.evaluate("APPROVED", judge("carry", "AC-01", "AC-02"))
+	p.evaluate("approved", judge("carry", "AC-01", "AC-02"))
 	if last := p.document(spec.Review).Evaluations[2]; len(last.Results) != 1 || last.Results[0].From != "EVAL-002" {
 		t.Fatalf("%+v", last.Results)
 	}
@@ -357,12 +359,12 @@ func TestCarriedResultWithoutWhatWasRead(t *testing.T) {
 		"a failure of the same day":    {today, today, "fail", false},
 		"a reopening of a later day":   {"2026-12-01", "2026-12-02", "reopen", false},
 		"a failure of an earlier day":  {"2026-12-02", "2026-12-01", "fail", true},
-		"a review that kept no date":   {"Unrecorded", "2026-12-01", "reopen", false},
+		"a review that kept no date":   {"unrecorded", "2026-12-01", "reopen", false},
 		"a check that passed that day": {today, today, "", true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			p := reviewing(t, 1)
-			p.evaluate("APPROVED", judge("pass", "AC-01"))
+			p.evaluate("approved", judge("pass", "AC-01"))
 			p.write(spec.Review, strings.NewReplacer("\n<!-- faber:reviewed content "+content+" -->\n", "", today, c.reviewed).Replace(p.read(spec.Review)))
 			if c.op != "fail" {
 				p.check()
@@ -371,7 +373,7 @@ func TestCarriedResultWithoutWhatWasRead(t *testing.T) {
 				p.record(entry("Two clients race", c.op, "Both won.", "M01.VAL01")...)
 			}
 			p.write(spec.Execution, strings.ReplaceAll(p.read(spec.Execution), today, c.recorded))
-			_, err := p.tryEvaluate("APPROVED", judge("carry", "AC-01"))
+			_, err := p.tryEvaluate("approved", judge("carry", "AC-01"))
 			if c.carried && err != nil || !c.carried && (err == nil || !strings.Contains(err.Error(), "says that it failed or was reopened")) {
 				t.Fatal(err)
 			}
@@ -384,15 +386,15 @@ func TestCarriedResultWithoutWhatWasRead(t *testing.T) {
 func TestReviewBesideABrokenExecution(t *testing.T) {
 	p := reviewing(t, 1)
 	p.check()
-	p.evaluate("APPROVED", judge("pass", "AC-01"))
-	p.write(spec.Execution, strings.Replace(p.read(spec.Execution), "## 1. Progress\n", "## 1. Progress\n\nAll done.\n", 1))
+	p.evaluate("approved", judge("pass", "AC-01"))
+	p.write(spec.Execution, strings.Replace(p.read(spec.Execution), "### EV-001", "### EV-004", 1))
 	now := spec.Snapshot{Revision: "abc1234", Content: content}
 	read := now
 	read.After = "EV-001"
-	if _, err := p.evaluateAt(read, now, "APPROVED", judge("carry", "AC-01")); err == nil || !strings.Contains(err.Error(), "execution.md is invalid, so nothing shows whether a check of it failed since") {
+	if _, err := p.evaluateAt(read, now, "approved", judge("carry", "AC-01")); err == nil || !strings.Contains(err.Error(), "execution.md is invalid, so nothing shows whether a check of it failed since") {
 		t.Fatal(err)
 	}
-	edit, err := p.evaluateAt(read, now, "APPROVED", judge("pass", "AC-01"))
+	edit, err := p.evaluateAt(read, now, "approved", judge("pass", "AC-01"))
 	if err != nil || !slices.Equal(edit.Warnings, []string{"execution.md is invalid, so Faber cannot tell what was recorded since you read it"}) {
 		t.Fatal(err, edit.Warnings)
 	}
@@ -401,7 +403,7 @@ func TestReviewBesideABrokenExecution(t *testing.T) {
 // What a broken review concludes was never computed, so nobody gets to read it.
 func TestBrokenReviewConcludesNothing(t *testing.T) {
 	p := reviewing(t, 1)
-	p.evaluate("CHANGES_REQUESTED", raise("REV-001", "MAJOR", "Race"), judge("pass", "AC-01"))
+	p.evaluate("changes requested", raise("REV-001", "major", "Race"), judge("pass", "AC-01"))
 	repair := entry("One timer wins", "observe", "The timers take a lock.", "M01.VAL01")
 	repair[1].Findings = []string{"REV-001"}
 	p.record(repair...)
@@ -420,10 +422,10 @@ func TestBrokenReviewConcludesNothing(t *testing.T) {
 	p.write(spec.Review, strings.Replace(body, "faber:review v8", "faber:review v7", 1))
 	p.readable()
 	repair[1].Findings = []string{"REV-001"}
-	if _, err := p.tryRecord(repair...); err == nil || !strings.Contains(err.Error(), "cannot read the findings of review.md. Unsupported format. Expected <!-- faber:review v8 en -->.") {
+	if _, err := p.tryRecord(repair...); err == nil || !strings.Contains(err.Error(), "cannot read the findings of review.md. This is not the current format, which opens with <!-- faber:review v8 en -->.") {
 		t.Fatal(err)
 	}
-	if _, err := p.tryEvaluate("APPROVED", judge("pass", "AC-01")); err == nil || !strings.Contains(err.Error(), "(unrecognized). L1: Unsupported format. Expected <!-- faber:review v8 en -->.") {
+	if _, err := p.tryEvaluate("approved", judge("pass", "AC-01")); err == nil || !strings.Contains(err.Error(), "(unrecognized). L1: This is not the current format, which opens with <!-- faber:review v8 en -->.") {
 		t.Fatal(err)
 	}
 	if err := p.root.Remove(p.path(spec.Review)); err != nil {
@@ -439,7 +441,7 @@ func TestBrokenReviewConcludesNothing(t *testing.T) {
 func TestReviewLinksToItsRecords(t *testing.T) {
 	p := reviewing(t, 1)
 	p.check()
-	edit := p.evaluate("CHANGES_REQUESTED", raise("REV-001", "MAJOR", "Race"), judge("pass", "AC-01"),
+	edit := p.evaluate("changes requested", raise("REV-001", "major", "Race"), judge("pass", "AC-01"),
 		say("text", "REV-001, and (EV-001). See https://ci.example/runs/REV-001/log, docs/EV-001.md and pre-EV-001."))
 	if want := "[REV-001](#rev-001), and ([EV-001](execution.md#ev-001)). See https://ci.example/runs/REV-001/log, docs/EV-001.md and pre-EV-001.\n"; !strings.Contains(edit.Appended, want) {
 		t.Fatal(edit.Appended)
@@ -447,13 +449,13 @@ func TestReviewLinksToItsRecords(t *testing.T) {
 	for text, want := range map[string]string{
 		"As [REV-009](#rev-009) says.": "refusing invalid result: Expected a finding that this evaluation or an earlier one raises, got REV-009 at #rev-009",
 		"As [REV-001](#rev-002) says.": "got REV-001 at #rev-002",
-		"As [EV-001](#ev-001) says.":   "Expected an earlier evaluation or recorded evidence, got EV-001",
+		"As [EV-001](#ev-001) says.":   "Expected an earlier evaluation or evidence that EVAL-002 could have read, linked as [EV-001](execution.md#ev-001), got #ev-001",
 	} {
-		if _, err := p.tryEvaluate("CHANGES_REQUESTED", judge("open", "REV-001"), judge("pass", "AC-01"), say("text", text)); err == nil || !strings.Contains(err.Error(), want) {
+		if _, err := p.tryEvaluate("changes requested", judge("open", "REV-001"), judge("pass", "AC-01"), say("text", text)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v", text, err)
 		}
 	}
-	p.evaluate("CHANGES_REQUESTED", judge("open", "REV-001"), judge("pass", "AC-01"), say("text", "As [REV-009](../18-another/review.md#rev-009) says."))
+	p.evaluate("changes requested", judge("open", "REV-001"), judge("pass", "AC-01"), say("text", "As [REV-009](../18-another/review.md#rev-009) says."))
 
 	// An entry that the reviewer read is proof, whatever day another clock gave it.
 	body := p.read(spec.Execution)
@@ -461,16 +463,16 @@ func TestReviewLinksToItsRecords(t *testing.T) {
 	if d := p.document(spec.Review); !d.Valid() {
 		t.Fatal(issues(d))
 	}
-	if edit := p.evaluate("CHANGES_REQUESTED", judge("open", "REV-001"), say("pass", "Seen in EV-001.", "AC-01")); len(edit.Warnings) != 0 {
+	if edit := p.evaluate("changes requested", judge("open", "REV-001"), say("pass", "Seen in EV-001.", "AC-01")); len(edit.Warnings) != 0 {
 		t.Fatal(edit.Warnings)
 	}
 	read := spec.Snapshot{Revision: "abc1234", Content: content}
-	if edit, err := p.evaluateAt(read, read, "CHANGES_REQUESTED", judge("open", "REV-001"), say("pass", "Seen in EV-001.", "AC-01")); err != nil || !strings.Contains(strings.Join(edit.Warnings, "\n"), "EV-001 is not in this spec") {
+	if edit, err := p.evaluateAt(read, read, "changes requested", judge("open", "REV-001"), say("pass", "Seen in EV-001.", "AC-01")); err != nil || !strings.Contains(strings.Join(edit.Warnings, "\n"), "EV-001 is not in this spec") {
 		t.Fatal(err, edit.Warnings)
 	}
 	// Once the entry breaks its record, no claim can rest on it.
 	p.write(spec.Execution, strings.Replace(p.read(spec.Execution), "- **Done** M01.TASK01", "- **Done** M01.TASK01 (REV-009)", 1))
-	if d := p.document(spec.Review); d.State != markdown.Invalid || !strings.Contains(strings.Join(issues(d), "\n"), "Expected an earlier evaluation or recorded evidence, got EV-001") {
+	if d := p.document(spec.Review); d.State != markdown.Invalid || !strings.Contains(strings.Join(issues(d), "\n"), "Cannot resolve EV-001 or any other evidence until execution.md passes its check") {
 		t.Fatal(d.State, issues(d))
 	}
 }
@@ -479,23 +481,23 @@ func TestReviewLinksToItsRecords(t *testing.T) {
 func TestArchivedEntryProvesNothing(t *testing.T) {
 	p := reviewing(t, 1)
 	p.record(entry("One timer wins", "done", "Moved from the plan.", "M01.TASK01")...)
-	p.evaluate("APPROVED", say("pass", "Seen in EV-001.", "AC-01"))
+	p.evaluate("approved", say("pass", "Seen in EV-001.", "AC-01"))
 	p.write(spec.Execution, strings.Replace(p.read(spec.Execution), "- **Done** M01.TASK01", "- **Archived** M01.TASK01", 1))
 	p.readable()
-	if d := p.document(spec.Review); !strings.Contains(strings.Join(issues(d), "\n"), "Expected an earlier evaluation or recorded evidence, got EV-001") {
+	if d := p.document(spec.Review); !strings.Contains(strings.Join(issues(d), "\n"), "Expected an earlier evaluation or evidence that EVAL-001 could have read") {
 		t.Fatal(issues(d))
 	}
 }
 
 func TestReviewReportsWhatTheReviewerDidNotSay(t *testing.T) {
 	p := reviewing(t, 1)
-	p.evaluate("CHANGES_REQUESTED", raise("REV-001", "MAJOR", "Lock leaks"), raise("REV-002", "MINOR", "Rename"), judge("pass", "AC-01"))
+	p.evaluate("changes requested", raise("REV-001", "major", "Lock leaks"), raise("REV-002", "minor", "Rename"), judge("pass", "AC-01"))
 	p.record(entry("The lock is closed", "done", "", "M01.TASK01")...)
 	repair := entry("The lock is closed on every path", "pass", "One lock.", "M01.VAL01")
 	repair[1].Findings = []string{"REV-001"}
 	p.record(repair...)
 	edit, err := p.evaluateAt(spec.Snapshot{Revision: "abc1234", Content: content, After: "EV-001"}, spec.Snapshot{Revision: "def5678", Content: strings.Replace(content, "a", "b", 1), After: "EV-002"},
-		"CHANGES_REQUESTED", judge("pass", "AC-01"), say("checks", "I read EV-001, EV-009 and `EV-002`."))
+		"changes requested", judge("pass", "AC-01"), say("checks", "I read EV-001, EV-009 and `EV-002`."))
 	want := []string{
 		"REV-001 stays open, and this evaluation does not mention it. A repair is recorded in EV-002",
 		"REV-002 stays open, and this evaluation does not mention it",
@@ -515,11 +517,11 @@ func TestReviewReportsWhatTheReviewerDidNotSay(t *testing.T) {
 
 	// A limit or a failure that names a finding is a word about it, and a repair
 	// that an evaluation already judged is no news.
-	edit = p.evaluate("CHANGES_REQUESTED", judge("partial", "REV-001"), broken("fail", "REV-001", "AC-01"), say("limit", "I did not look at REV-002."))
+	edit = p.evaluate("changes requested", judge("partial", "REV-001"), broken("fail", "REV-001", "AC-01"), say("limit", "I did not look at REV-002."))
 	if len(edit.Warnings) != 0 {
 		t.Fatal(edit.Warnings)
 	}
-	edit = p.evaluate("CHANGES_REQUESTED", judge("pass", "AC-01"), say("limit", "I did not look at REV-002."))
+	edit = p.evaluate("changes requested", judge("pass", "AC-01"), say("limit", "I did not look at REV-002."))
 	if !slices.Equal(edit.Warnings, []string{"REV-001 stays open, and this evaluation does not mention it"}) {
 		t.Fatal(edit.Warnings)
 	}
@@ -534,16 +536,16 @@ func TestReviewReportsWhatTheReviewerDidNotSay(t *testing.T) {
 		if now.Content = ""; unread {
 			before, now = now, before
 		}
-		edit, err := p.evaluateAt(before, now, "CHANGES_REQUESTED", judge("open", "REV-001", "REV-002"), judge("pass", "AC-01"))
+		edit, err := p.evaluateAt(before, now, "changes requested", judge("open", "REV-001", "REV-002"), judge("pass", "AC-01"))
 		if err != nil || !slices.Equal(edit.Warnings, []string{"Faber cannot tell whether the project changed after you started to read. This evaluation covers abc1234"}) {
 			t.Fatal(err, edit.Warnings)
 		}
 	}
 	none := spec.Snapshot{After: "EV-002"}
-	if edit, err := p.evaluateAt(none, none, "CHANGES_REQUESTED", judge("open", "REV-001", "REV-002"), judge("pass", "AC-01")); err != nil || len(edit.Warnings) != 0 {
+	if edit, err := p.evaluateAt(none, none, "changes requested", judge("open", "REV-001", "REV-002"), judge("pass", "AC-01")); err != nil || len(edit.Warnings) != 0 {
 		t.Fatal(err, edit.Warnings)
 	}
-	if edit, err := p.evaluateAt(none, read, "CHANGES_REQUESTED", judge("open", "REV-001", "REV-002"), judge("pass", "AC-01")); err != nil || len(edit.Warnings) != 1 || !strings.Contains(edit.Warnings[0], "The project changed after you started to read, and is now at abc1234. This evaluation covers no commit and not") {
+	if edit, err := p.evaluateAt(none, read, "changes requested", judge("open", "REV-001", "REV-002"), judge("pass", "AC-01")); err != nil || len(edit.Warnings) != 1 || !strings.Contains(edit.Warnings[0], "The project changed after you started to read, and is now at abc1234. This evaluation covers no commit and not") {
 		t.Fatal(err, edit.Warnings)
 	}
 }
@@ -578,7 +580,7 @@ func TestReviewReadsConvertedEvaluations(t *testing.T) {
 **Two timers race**
 
 - **Verdict** ` + verdict + `
-- **Reviewed** Unrecorded on Guide diff A` + more
+- **Reviewed** unrecorded on Guide diff A` + more
 	}
 	const finding = `
 
@@ -586,9 +588,9 @@ func TestReviewReadsConvertedEvaluations(t *testing.T) {
 
 ##### REV-004
 
-**` + "Double release of a seat that two timers hold at the same time, while a third one is still waiting for its turn" + `**
+**Double release of a seat that two timers hold**
 
-- **Severity** MAJOR
+- **Severity** major
 
 > Both timers won.
 
@@ -614,20 +616,20 @@ Two clients.
 	}
 	draft := p.read(spec.Review)
 	for name, body := range map[string]string{
-		"a finding without a place and a gap without a link": review("CHANGES_REQUESTED", strings.Replace(finding, "> Both", "Both", 1)+results),
-		"a round without a verdict":                          review("Unrecorded", "\n- **Limit** Nobody finished it.\n"),
+		"a finding without a place and a gap without a link": review("changes requested", strings.Replace(finding, "> Both", "Both", 1)+results),
+		"a round without a verdict":                          review("unrecorded", "\n- **Limit** Nobody finished it.\n"),
 	} {
 		t.Run(name, func(t *testing.T) {
 			p.write(spec.Review, draft)
 			d := compute(body)
 			// Only section 1 is behind.
-			if len(d.Issues) != 1 || d.Issues[0].Code != "verdict" {
+			if len(d.Issues) != 1 || d.Issues[0].Code != "computed" {
 				t.Fatal(issues(d))
 			}
 		})
 	}
 	p.write(spec.Review, draft)
-	if d := compute(review("CHANGES_REQUESTED", finding+results)); len(d.Issues) != 1 || !strings.Contains(d.Issues[0].Message, "Open the text of REV-004 with a sentence") {
+	if d := compute(review("changes requested", finding+results)); len(d.Issues) != 1 || !strings.Contains(d.Issues[0].Message, "Open the text of REV-004 with a sentence") {
 		t.Fatal("a quote opened a finding", issues(d))
 	}
 }
@@ -635,8 +637,8 @@ Two clients.
 func TestReviewRefusesHandEdits(t *testing.T) {
 	p := reviewing(t, 2)
 	p.check()
-	p.evaluate("BLOCKED", say("limit", "One client."), raise("REV-001", "BLOCKER", "Race"), broken("fail", "REV-001", "AC-01"), say("pass", "Seen in EV-001.", "AC-02"))
-	p.evaluate("APPROVED", judge("resolve", "REV-001"), judge("pass", "AC-01"), judge("carry", "AC-02"))
+	p.evaluate("blocked", say("limit", "One client."), raise("REV-001", "blocker", "Race"), broken("fail", "REV-001", "AC-01"), say("pass", "Seen in EV-001.", "AC-02"))
+	p.evaluate("approved", judge("resolve", "REV-001"), judge("pass", "AC-01"), judge("carry", "AC-02"))
 	body := p.read(spec.Review)
 	at := strings.Index(body, "## 2. Evaluations")
 	for name, c := range map[string]struct{ old, new, want string }{
@@ -644,7 +646,7 @@ func TestReviewRefusesHandEdits(t *testing.T) {
 		"text before the first":        {"## 2. Evaluations\n", "## 2. Evaluations\n\nNotes.\n", "Expected the evaluations under ## 2. Evaluations"},
 		"a number that skips":          {"### EVAL-002", "### EVAL-003", "Expected ### EVAL-002 here"},
 		"no title":                     {"**One timer wins**\n", "One timer wins\n", "Give EVAL-001 a visible title in bold"},
-		"a verdict in small letters":   {"- **Verdict** BLOCKED", "- **Verdict** Blocked", "Expected - **Verdict** APPROVED"},
+		"a verdict with a capital":     {"- **Verdict** blocked", "- **Verdict** Blocked", "Expected - **Verdict** approved"},
 		"a phase":                      {"- **Limit** One client.", "- **Phase** local", "Open EVAL-001 with - **Verdict**"},
 		"an impossible day":            {"- **Reviewed** 20", "- **Reviewed** 2026-02-31 on 20", "Expected - **Reviewed** YYYY-MM-DD on the revision, with a valid date"},
 		"a comment by hand":            {"<!-- faber:reviewed content " + content + " after EV-001 -->", "<!-- faber:reviewed by Ana -->", "Only `faber review record` writes the comment"},
@@ -653,12 +655,12 @@ func TestReviewRefusesHandEdits(t *testing.T) {
 		"a carried one from itself":    {"from [EVAL-001](#eval-001)", "from [EVAL-002](#eval-002)", "Expected an earlier evaluation"},
 		"a decision with two places":   {"- **Resolved** [REV-001](#rev-001)", "- **Resolved** [REV-001](#rev-002)", "Link each ID once, to its own heading"},
 		"a finding on a passed one":    {"- **Passed** AC-02:", "- **Passed** AC-02 ([REV-001](#rev-001)):", "Write - **Passed** AC-01: what was seen"},
-		"a severity of its own":        {"- **Severity** BLOCKER", "- **Severity** HIGH", "Open REV-001 with - **Severity**"},
+		"a severity of its own":        {"- **Severity** blocker", "- **Severity** HIGH", "Open REV-001 with - **Severity**"},
 		"a finding without its text":   {"Two timers both won.\n\n", "", "Say what is wrong in REV-001 under its fields"},
 		"a fix in the middle":          {"- **Fix** Compare and set.\n", "- **Fix** Compare and set.\n\nMore.\n", "Close REV-001 with - **Fix**"},
 		"no checks":                    {"#### Checks\n", "", "EVAL-001 needs #### Checks"},
 		"another part":                 {"#### Checks", "#### Next steps\n\nMerge.\n\n#### Checks", "EVAL-001 needs #### Checks"},
-		"evidence nobody recorded":     {"Seen in [EV-001](execution.md#ev-001).", "Seen in [EV-009](execution.md#ev-009).", "Expected an earlier evaluation or recorded evidence, got EV-009"},
+		"evidence nobody recorded":     {"Seen in [EV-001](execution.md#ev-001).", "Seen in [EV-009](execution.md#ev-009).", "Expected an earlier evaluation or evidence that EVAL-001 could have read, linked as [EV-009](execution.md#ev-009)"},
 		"a citation and nothing else":  {"Seen in [EV-001](execution.md#ev-001).", "[EV-001](execution.md#ev-001).", "Say what was seen"},
 		"a finding twice":              {"#### Findings\n\n- **Resolved**", "#### Findings\n\n- **Open** [REV-001](#rev-001): still there.\n- **Resolved**", "say one thing about REV-001"},
 	} {
@@ -671,7 +673,7 @@ func TestReviewRefusesHandEdits(t *testing.T) {
 			if d.State != markdown.Invalid || !strings.Contains(strings.Join(issues(d), "\n"), c.want) {
 				t.Fatalf("want %q, got %s %v", c.want, d.State, issues(d))
 			}
-			if _, err := p.tryEvaluate("APPROVED", judge("pass", "AC-01", "AC-02")); err == nil {
+			if _, err := p.tryEvaluate("approved", judge("pass", "AC-01", "AC-02")); err == nil {
 				t.Fatal("recorded over a broken review")
 			}
 		})
@@ -693,10 +695,10 @@ func TestReviewKeepsTheLanguageAndTheLineEndings(t *testing.T) {
 		t.Fatal(err)
 	}
 	p.write(spec.Review, strings.ReplaceAll(p.read(spec.Review), "\n", "\r\n"))
-	p.evaluate("APPROVED", raise("REV-001", "MINOR", "Nome antigo"), judge("pass", "AC-01"))
-	p.evaluate("APPROVED", judge("resolve", "REV-001"), judge("carry", "AC-01"))
+	p.evaluate("approved", raise("REV-001", "minor", "Nome antigo"), judge("pass", "AC-01"))
+	p.evaluate("approved", judge("resolve", "REV-001"), judge("carry", "AC-01"))
 	body := p.read(spec.Review)
-	if !strings.Contains(body, "- **Limit** nenhum declarado · [EVAL-002](#eval-002)\r\n") {
+	if !strings.Contains(body, "- **Limit** nenhum declarado\r\n") {
 		t.Fatal(body)
 	}
 	if strings.Count(body, "\n") != strings.Count(body, "\r\n") {
@@ -715,7 +717,7 @@ func TestReviewKeepsTheLanguageAndTheLineEndings(t *testing.T) {
 func TestReviewRefusesAConcurrentEdit(t *testing.T) {
 	p := reviewing(t, 1)
 	r := p.inspect()
-	edits := []spec.ReviewEdit{say("title", "One timer wins"), say("verdict", "APPROVED"), judge("pass", "AC-01"), say("checks", "Two clients.")}
+	edits := []spec.ReviewEdit{say("title", "One timer wins"), say("verdict", "approved"), judge("pass", "AC-01"), say("checks", "Two clients.")}
 	change := spec.Change{Expected: r.Records[spec.Review].Digest}
 	draft := p.read(spec.Review)
 	for _, kind := range []string{spec.Requirements, spec.Plan, spec.Execution, spec.Review} {
@@ -730,55 +732,5 @@ func TestReviewRefusesAConcurrentEdit(t *testing.T) {
 	edit, err := r.RecordEvaluation(p.root, change, spec.Snapshot{}, spec.Snapshot{}, edits)
 	if err != nil || !strings.Contains(edit.Appended, "### EVAL-001") || p.read(spec.Review) != draft {
 		t.Fatal(edit, err)
-	}
-}
-
-func TestFocusReview(t *testing.T) {
-	p := reviewing(t, 2)
-	if f, err := p.inspect().FocusReview(""); err != nil || f.NextFinding != "REV-001" || len(f.Evaluations) != 0 {
-		t.Fatalf("%+v %v", f, err)
-	}
-	p.evaluate("BLOCKED", raise("REV-001", "BLOCKER", "Race"), broken("fail", "REV-001", "AC-01"), judge("pass", "AC-02"))
-	p.evaluate("APPROVED", judge("resolve", "REV-001"), judge("pass", "AC-01"), judge("carry", "AC-02"))
-	r := p.inspect()
-	f, err := r.FocusReview("")
-	if err != nil || len(f.Evaluations) != 2 || f.Evaluations[1].Verdict != "APPROVED" || len(f.Findings) != 1 || f.Findings[0].Evaluation != "EVAL-002" ||
-		len(f.Criteria) != 2 || f.Criteria[1].Evaluation != "EVAL-001" || f.Criteria[1].Text != "" || f.NextFinding != "REV-002" {
-		t.Fatalf("%+v %v", f, err)
-	}
-	lines := strings.Split(p.read(spec.Review), "\n")
-	for id, want := range map[string]struct {
-		opens      string
-		statements []string
-	}{
-		"EVAL-001": {"### EVAL-001", nil},
-		"EVAL-002": {"### EVAL-002", nil},
-		"REV-001":  {"##### REV-001", []string{"EVAL-001 Failed", "EVAL-002 Resolved"}},
-		"AC-02":    {"", []string{"EVAL-001 Passed", "EVAL-002 Carried"}},
-	} {
-		f, err := r.FocusReview(id)
-		if err != nil {
-			t.Fatal(id, err)
-		}
-		var said []string
-		for _, s := range f.Item.Statements {
-			said = append(said, s.Evaluation+" "+s.Word)
-		}
-		if !strings.HasPrefix(f.Item.Source, want.opens) || !slices.Equal(said, want.statements) {
-			t.Fatalf("%s: %+v", id, f.Item)
-		}
-		if want.opens != "" && strings.Join(lines[f.Item.Line-1:f.Item.EndLine], "\n") != f.Item.Source {
-			t.Fatalf("%s is not at L%d–L%d", id, f.Item.Line, f.Item.EndLine)
-		}
-	}
-	if _, err := r.FocusReview("AC-09"); err == nil || !strings.Contains(err.Error(), "has no AC-09") {
-		t.Fatal(err)
-	}
-	p.write(spec.Review, strings.Replace(p.read(spec.Review), "### EVAL-002", "### EVAL-003", 1))
-	if f, err := p.inspect().FocusReview(""); err != nil || len(f.Issues) == 0 || len(f.Evaluations) != 0 {
-		t.Fatalf("%+v %v", f, err)
-	}
-	if _, err := p.inspect().FocusReview("REV-001"); err == nil {
-		t.Fatal("read an item of a broken review")
 	}
 }

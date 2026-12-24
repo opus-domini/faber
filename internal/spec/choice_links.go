@@ -1,9 +1,6 @@
 package spec
 
-import (
-	"github.com/opus-domini/faber/internal/markdown"
-	"slices"
-)
+import "slices"
 
 // Resolve each record as a unit. Until the complete plan is consistent it
 // cannot contribute even a partial answer to an independent scope check.
@@ -28,7 +25,7 @@ func (d *Document) resolveChoices(scope *Document) {
 			if l.Relation == replaces {
 				d.replacement(local[l.ID], c, l, next)
 			} else {
-				d.checkTarget(scope, c, l, index[l.ID], local)
+				d.checkTarget(scope, c, l, index[l.ID])
 			}
 		}
 	}
@@ -41,12 +38,8 @@ func (d *Document) resolveChoices(scope *Document) {
 func (d *Document) linkScopeChoices(scope *Document) {
 	for _, c := range d.Choices {
 		for _, l := range c.Links {
-			if (l.Relation == affects || l.Relation == changes) && (scope.hasScope(l.ID, "") || scope.hasImpact(l.ID)) {
-				relation := "Affected by"
-				if l.Relation == changes {
-					relation = "Changed by"
-				}
-				scope.scopeLink(l.ID, relation, c.ID, l.Line)
+			if l.Relation == affects && (scope.hasScope(l.ID, "") || scope.hasImpact(l.ID)) {
+				scope.scopeLink(l.ID, "Affected by", c.ID, l.Line)
 			}
 		}
 	}
@@ -74,9 +67,6 @@ func (d *Document) setOutcomes(index map[string]*Choice, next map[string]string)
 		c := &d.Choices[i]
 		d.followReplacements(c, next, terminals)
 		for _, link := range c.Links {
-			if link.Relation == authority && next[link.ID] != "" {
-				d.Problem(link.Line, "choice", "Revisit the superseded authorization "+link.ID)
-			}
 			if c.State == decisionSuperseded || (link.Relation != answers && link.Relation != defers) {
 				continue
 			}
@@ -88,11 +78,7 @@ func (d *Document) setOutcomes(index map[string]*Choice, next map[string]string)
 	}
 	if !d.Valid() {
 		d.Choices = nil
-		// An incomplete requirements draft still needs the effective local
-		// decisions. A partial plan must never update the scope's choices.
-		if d.draft == nil || d.State != markdown.Partial {
-			return
-		}
+		return
 	}
 	for id, link := range dispositions {
 		q := index[id]
@@ -105,35 +91,34 @@ func (d *Document) setOutcomes(index map[string]*Choice, next map[string]string)
 	}
 }
 
-func (c *Choice) canAuthorize() bool {
-	return c != nil && c.kind() == decisionKind && !c.has(defers) && c.Fields["Decided by"] != unrecorded && c.Fields["Date"] != unrecorded
+// cannotAnswer tells why a decision of this record settles nothing. A person
+// answers in the requirements, which reopens their approval, and only a
+// delegated question waits for the plan.
+func (q *Choice) cannotAnswer(id string, plan bool, decision Choice) string {
+	switch {
+	case q == nil || q.kind() != "Q":
+		return "There is no question " + id
+	case q.State == historical:
+		return "Nobody recorded the answer to " + id + ", so no decision can settle it now"
+	case plan && q.State != questionDelegated:
+		return id + " is for " + q.Fields["For"] + ". Answer it in requirements.md"
+	case plan && decision.Fields[decidedBy] == unrecorded:
+		return "Name who answered " + id
+	case !plan && q.State == questionDelegated:
+		return id + " is delegated to the plan. Answer it in plan.md"
+	case !plan && q.Fields["For"] != decision.Fields[decidedBy]:
+		return id + " is for " + q.Fields["For"] + ", and " + decision.Fields[decidedBy] + " decided here"
+	}
+	return ""
 }
 
-func (q *Choice) canAnswer(plan bool, decision Choice) bool {
-	if q == nil || q.kind() != "Q" || q.State == "historical" {
-		return false
-	}
-	if plan {
-		return q.State == questionDelegated && decision.Fields["Decided by"] != unrecorded
-	}
-	return q.State == questionOpen && q.Fields["For"] == decision.Fields["Decided by"]
-}
-
-func (d *Document) checkTarget(scope *Document, c Choice, l ChoiceLink, target *Choice, local map[string]*Choice) {
+func (d *Document) checkTarget(scope *Document, c Choice, l ChoiceLink, target *Choice) {
 	switch l.Relation {
 	case answers, defers:
-		if !target.canAnswer(d != scope, c) {
-			d.Problem(l.Line, "choice", "No question this record can answer: "+l.ID)
+		if reason := target.cannotAnswer(l.ID, d != scope, c); reason != "" {
+			d.Problem(l.Line, "choice", reason)
 		}
-	case authority:
-		decision := local[l.ID]
-		if !decision.canAuthorize() || !c.authorizedOnce() {
-			d.Problem(l.Line, "choice", "Expected an authorizing decision with a known actor and date")
-		}
-	case changes, affects:
-		if l.Relation == changes && local[l.ID] != nil && local[l.ID].kind() == decisionKind {
-			return
-		}
+	case affects:
 		if scope.Rules[l.ID].Line == 0 && !slices.Contains(scope.Criteria, l.ID) && !scope.hasScope(l.ID, "") && !scope.hasImpact(l.ID) {
 			d.Problem(l.Line, "choice", "Unknown target "+l.ID)
 		}

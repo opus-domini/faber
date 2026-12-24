@@ -75,7 +75,7 @@ Identify the starting revision and any uncommitted changes. Use the [three cases
 
 <div>
 
-> Run `faber version --json` first and wait for the result. If the required commands are available, read the project instructions, `specs/README.md` and the relevant `SKILL.md`. Run `faber check` and report any failed rule or hint. What passed, what remains open and who authorized the next step? Cite the evidence. Stop before writing.
+> Read the project instructions, `specs/README.md` and the relevant `SKILL.md`. Run `faber check` and report any failed rule or hint. What passed, what remains open and who authorized the next step? Cite the evidence. Stop before writing.
 
 ```bash
 faber check
@@ -109,9 +109,8 @@ flowchart TB
 | Source | Finding in the exercise |
 |---|---|
 | `faber requirements show expire-stale-reservations` | The rule rejects noon. Both callers must agree even with a stale row. |
-| `faber requirements show <id> --index --json` and `faber plan show <id> --index --json` | Both approvals cover the chosen records. The plan cites the current requirements digest. Check the named sources for limits on the authorized work. |
 | `faber execution show expire-stale-reservations` | The isolated rule passed and the inclusive version failed as expected. The limit says that neither client was run. |
-| `faber status expire-stale-reservations` | `M01.TASK02` and `M01.VAL02` remain open. A successful read can also return [unrecognized records](../reference/cli.md#record-states). |
+| `faber status expire-stale-reservations` | Both approvals cover the current records. Check the source that each one names for limits on the work. `M01.TASK02` and `M01.VAL02` remain open. A successful read can also return [unrecognized records](../reference/cli.md#record-states). |
 | Working tree | Check the branch, baseline, tracked edits, deletions and new files against the tested revision. Re-run affected checks after a change. |
 
 To [verify the handoff in the browser](../guides/spec-ui.md#check-the-reservation-rule), open `EV-001` in **Evidence**. Check which items it covers and what its limit leaves out, and compare its commit with the current checkout before relying on the result.
@@ -120,11 +119,11 @@ To [verify the handoff in the browser](../guides/spec-ui.md#check-the-reservatio
 
 ### Keep the decision reachable
 
-Record the actual source in each [approval](lifecycle.md#check-the-revision-before-advancing). Use a durable reference that the successor can read and keep private discussion out of public records. A conversation may explain a decision. It cannot replace the bound entry the CLI checks. Leave a frozen plan intact.
+Record the actual source in each [approval](lifecycle.md#check-the-revision-before-advancing). Use a durable reference that the successor can read and keep private discussion out of public records. A conversation may explain a decision. It cannot replace the approval that the CLI checks. Leave a frozen plan intact.
 
 > Example for the service · The technical owner approved design v1 in the review of the linked plan revision. Branch `feat/reservation-expiry`. Local integration only. Cleanup unchanged. Compare the current diff to the reviewed base, then test both clients at noon.
 
-Use actual links to the approved revision and base in your project. Recording a result changes the execution digest. The plan digest continues to identify the approved design. Compare both with the working tree. If a writer was interrupted, hand over the complete proposal, independently retained review reference, observed exit and receipt privately. A new session [checks what survived](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) before deciding what remains.
+Use actual links to the approved revision and base in your project. Recording a result changes the execution digest. The plan digest continues to identify the approved design. Compare both with the working tree. If a command was interrupted, say so. The next session [checks what survived](../guides/troubleshooting.md#did-an-edit-reach-the-file) before deciding what remains.
 
 ## Session 4. Invite disagreement
 

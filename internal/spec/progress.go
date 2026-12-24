@@ -79,17 +79,19 @@ func (h *history) groups() []Passage {
 // apply checks an entry against everything before it and then takes it in.
 func (h *history) apply(e Event) error {
 	next := maps.Clone(h.marks)
+	// The newest entry comes first, and each one keeps the order of its lines.
+	var stated []Standing
 	limits := h.limits
 	var changed []string
 	for _, o := range e.Outcomes {
 		if err := distinct(o.IDs); err != nil {
-			return fmt.Errorf("%s in %s: %w", o.Word, e.ID, err)
+			return lineError{o.Line, fmt.Errorf("%s in %s: %w", o.Word, e.ID, err)}
 		}
 		var err error
 		switch o.Word {
 		case limitWord:
 			err = h.declared(o.IDs, false)
-			limits = append(slices.Clone(limits), Standing{IDs: o.IDs, Text: o.Text, Entry: e.ID})
+			stated = append(stated, Standing{IDs: o.IDs, Text: o.Text, Entry: e.ID})
 		case liftedWord:
 			limits, err = lift(limits, o)
 		case correctsWord:
@@ -101,16 +103,16 @@ func (h *history) apply(e Event) error {
 			changed = append(changed, o.IDs...)
 		}
 		if err != nil {
-			return fmt.Errorf("%s in %s: %w", o.Word, e.ID, err)
+			return lineError{o.Line, fmt.Errorf("%s in %s: %w", o.Word, e.ID, err)}
 		}
 	}
 	if err := h.closed(next, changed); err != nil {
 		return fmt.Errorf("%s: %w", e.ID, err)
 	}
 	if want := h.repairs(e); !slices.Equal(e.Repairs, want) {
-		return fmt.Errorf("%s in %s: expected %s", repairsWord, e.ID, map[bool]string{true: "no such line", false: idLinks(want)}[len(want) == 0])
+		return fmt.Errorf("%s in %s: expected %s", repairsWord, e.ID, map[bool]string{true: "no such line", false: idLinks(want, Execution)}[len(want) == 0])
 	}
-	h.marks, h.limits, h.seen = next, limits, append(h.seen, e.ID)
+	h.marks, h.limits, h.seen = next, slices.Concat(stated, limits), append(h.seen, e.ID)
 	for _, o := range e.Outcomes {
 		if o.Word != correctsWord {
 			continue
@@ -321,11 +323,11 @@ func (h *history) progress(pt bool) string {
 	var b strings.Builder
 	groups := h.groups()
 	h.board(&b, f, groups)
-	for i, l := range h.limits {
-		if i == 0 {
-			b.WriteString("\n")
-		}
-		fmt.Fprintf(&b, "- **%s** %s: %s · %s\n", limitWord, compactIDs(l.IDs), l.Text, idLink(l.Entry))
+	if len(h.limits) > 0 {
+		b.WriteString("\n")
+	}
+	for _, l := range h.limits {
+		fmt.Fprintf(&b, "- **%s** %s: %s · %s\n", limitWord, compactIDs(l.IDs), l.Text, idLink(l.Entry, Execution))
 	}
 	phases := map[string]bool{}
 	for _, item := range h.plan.Final {
@@ -353,7 +355,7 @@ func (h *history) progress(pt bool) string {
 
 // board writes the table that counts what holds in each milestone.
 func (h *history) board(b *strings.Builder, f executionLayout, groups []Passage) {
-	b.WriteString(f.progress + "\n\n" + f.table + "\n| --- | ---: | --- |\n")
+	b.WriteString(f.progress + "\n\n" + f.computed + "\n\n" + f.table + "\n| --- | ---: | --- |\n")
 	for _, g := range groups {
 		done, total := 0, 0
 		var open []string
@@ -400,9 +402,9 @@ func (h *history) item(item Item, pt bool) string {
 	case !m.checked:
 		how = "reopened in "
 	}
-	line += " · " + how + idLink(m.entry)
+	line += " · " + how + idLink(m.entry, Execution)
 	if later := h.corrected[m.entry]; len(later) > 0 {
-		line += ", " + map[bool]string{true: "corrigida em ", false: "corrected in "}[pt] + idLinks(later)
+		line += ", " + map[bool]string{true: "corrigida em ", false: "corrected in "}[pt] + idLinks(later, Execution)
 	}
 	return line
 }

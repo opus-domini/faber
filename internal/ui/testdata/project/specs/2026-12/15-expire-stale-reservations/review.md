@@ -1,33 +1,38 @@
 <!-- faber:review v8 en -->
-# Independent review — expire stale reservations
+
+# Review — expire stale reservations
 
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Execution** [execution.md](execution.md)
 
 ## 1. Verdict
 
+<!-- Faber computes this section from section 2. -->
+
 **The sweep keeps a seat that a guest confirms**
 
-- **Verdict** APPROVED · [EVAL-002](#eval-002)
+- **Verdict** approved · [EVAL-002](#eval-002)
 - **Reviewed** 2026-12-16 on d4e5f6a
-- **Limit** One region, with `now` fixed. · [EVAL-002](#eval-002)
+- **Limit** One region, with `now` fixed.
 - **Limit** The mobile client was read and not run. · [EVAL-001](#eval-001)
 
 ### Findings
 
-- [ ] [REV-002](#rev-002) [MINOR]: Name the clock `now` · resolved in part in [EVAL-002](#eval-002)
-- [x] [REV-001](#rev-001) [MAJOR]: A confirmation during the sweep loses its seat · resolved in [EVAL-002](#eval-002)
+- [ ] [REV-002](#rev-002) (minor): Name the clock `now` · resolved in part in [EVAL-002](#eval-002)
+- [x] [REV-001](#rev-001) (major): A confirmation during the sweep loses its seat · resolved in [EVAL-002](#eval-002)
 
 ### Criteria
 
 - **Passed** AC-01 · [EVAL-001](#eval-001)
-- **Passed** AC-02 · [EVAL-002](#eval-002)
+- **Passed** AC-02
 
 ### History
 
 | Evaluation | Reviewed | Verdict | Open |
 | --- | --- | --- | ---: |
-| [EVAL-002](#eval-002) The sweep keeps a seat that a guest confirms | 2026-12-16 on d4e5f6a | APPROVED | 1 |
-| [EVAL-001](#eval-001) A confirmed seat can still be released | Unrecorded on c3d4e5f, uncommitted | CHANGES_REQUESTED | 2 |
+| [EVAL-002](#eval-002) The sweep keeps a seat that a guest confirms | 2026-12-16 on d4e5f6a | approved | 1 |
+| [EVAL-001](#eval-001) A confirmed seat can still be released | unrecorded on c3d4e5f, uncommitted | changes requested | 2 |
 
 ## 2. Evaluations
 
@@ -35,8 +40,8 @@
 
 **A confirmed seat can still be released**
 
-- **Verdict** CHANGES_REQUESTED
-- **Reviewed** Unrecorded on c3d4e5f, uncommitted
+- **Verdict** changes requested
+- **Reviewed** unrecorded on c3d4e5f, uncommitted
 - **Limit** The mobile client was read and not run.
 
 The sweep works, and a confirmed seat can still be released.
@@ -47,7 +52,7 @@ The sweep works, and a confirmed seat can still be released.
 
 **A confirmation during the sweep loses its seat**
 
-- **Severity** MAJOR
+- **Severity** major
 - **Where** `internal/sweep/sweep.go:41`
 
 The sweep reads the reservation, then releases it after the confirmation. \<img src=x onerror="window.ran=1">
@@ -61,7 +66,7 @@ The sweep reads the reservation, then releases it after the confirmation. \<img 
 
 **Name the clock `now`**
 
-- **Severity** MINOR
+- **Severity** minor
 
 A clearer name.
 
@@ -78,7 +83,7 @@ Tests, then a reading of the scheduler.
 
 **The sweep keeps a seat that a guest confirms**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-16 on d4e5f6a
 - **Limit** One region, with `now` fixed.
 

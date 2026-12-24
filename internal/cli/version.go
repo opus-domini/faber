@@ -13,8 +13,8 @@ import (
 )
 
 type versionOutput struct {
-	Authoring     authorCatalog `json:"authoring"`
 	Capabilities  []string      `json:"capabilities"`
+	Authoring     authorCatalog `json:"authoring"`
 	Version       string        `json:"version"`
 	Commit        string        `json:"commit,omitempty"`
 	GoVersion     string        `json:"go_version"`

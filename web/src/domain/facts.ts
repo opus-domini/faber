@@ -4,8 +4,8 @@ import type { Document, Evaluation, Judgement, Spec } from "../api.gen";
 export const views = ["overview", "read", "plan", "trace", "evidence", "review"] as const;
 export type View = (typeof views)[number];
 
-// The five records of a spec, in the order Read lists them.
-export const recordKinds = ["requirements", "research", "plan", "execution", "review"] as const;
+// The five records of a spec, in the order somebody writes them.
+export const recordKinds = ["research", "requirements", "plan", "execution", "review"] as const;
 export type RecordKind = (typeof recordKinds)[number];
 
 // Why a view is locked: the record it needs is not readable, or the review
@@ -68,23 +68,6 @@ export function standing(spec: Spec): Standing | undefined {
   return evaluation && { evaluation, failing: judgements.filter(({ word }) => word !== "Passed") };
 }
 
-// shortRevision is the revision an entry of the evidence names, for the
-// places that show it beside other facts: the commit alone when the revision
-// starts with one, "69872f5" for "69872f5 on feat/x: the fixes of …", cut to
-// seven characters as Git abbreviates it; otherwise the whole revision, as
-// "working diff A on d96b230", for words would lose what tells two revisions
-// apart. A whole digest inside those words is cut too, to twelve characters
-// for a SHA-256 and to seven for a commit. Backticks that write it as code are
-// dropped. The places give the whole revision on hover.
-export function shortRevision(revision: string): string {
-  const plain = revision.replace(/`+([^`]*)`+/g, "$1").trim();
-  const first = plain.split(/\s+/)[0] ?? "";
-  if (/^[0-9a-f]{7,40}$/i.test(first)) return first.slice(0, 7);
-  return plain.replace(/\b(?:[0-9a-f]{64}|[0-9a-f]{40})\b/gi, (digest) =>
-    digest.length === 40 ? digest.slice(0, 7) : `${digest.slice(0, 12)}…`,
-  );
-}
-
 const uncommitted = ", uncommitted";
 
 // revisionOf takes apart the revision an evaluation read: its name, whether
@@ -135,10 +118,9 @@ export function counted(record: Document): Counted {
         : {};
     case "research": {
       if (!recognized) return {};
-      const questions = record.recommendations.filter(({ word }) => word === "Open");
-      const open = questions.filter(({ answered_by }) => !answered_by.length).length;
-      const other = record.recommendations.length - questions.length;
-      return { ...(other && { recommendations: other }), ...(open && { openPoints: open }) };
+      const { recommendations } = record;
+      const open = recommendations.filter(({ waits }) => waits).length;
+      return { recommendations: recommendations.length, ...(open && { openPoints: open }) };
     }
     default:
       return {};

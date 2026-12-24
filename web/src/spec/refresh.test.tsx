@@ -132,7 +132,7 @@ describe("the language", () => {
     expect(latest).toContain("Sem registro · c3d4e5f + sem commit");
     expect(text("#line-indicator-review [data-tone]")).toBe("Mudanças pedidas");
     expect(one('[data-standing="latest"] [data-verdict]').title).toBe(
-      "Veredito registrado · CHANGES_REQUESTED",
+      "Veredito registrado · changes requested",
     );
     expect(document.title).toBe("Resumo · expire stale reservations · Faber");
   });
@@ -169,6 +169,6 @@ describe("the language", () => {
       [...document.querySelectorAll("[data-source] h3 [data-tone]")].map(
         (mark) => mark.textContent,
       ),
-    ).toEqual(["Reconhecido", "Ausente", "Parcial", "Reconhecido", "Reconhecido"]);
+    ).toEqual(["Ausente", "Reconhecido", "Parcial", "Reconhecido", "Reconhecido"]);
   });
 });

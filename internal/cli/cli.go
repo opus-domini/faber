@@ -69,7 +69,7 @@ func Execute(ctx context.Context) int {
 }
 
 type cliErrorDetail struct {
-	*spec.RequirementError
+	*problem
 	Code     string `json:"code"`
 	Message  string `json:"message"`
 	ExitCode int    `json:"exit_code"`
@@ -96,24 +96,15 @@ func execute(ctx context.Context, stdin io.Reader, stdout, stderr io.Writer, arg
 		// Failed checks and reported operations already emitted their report to stdout.
 		if !errors.Is(err, faber.ErrCheckFailed) && !errors.Is(err, errResponseDelivery) {
 			errCode, hint := errorCodeAndHint(err, command)
-			var problem *spec.RequirementError
-			if !errors.As(err, &problem) && requirementsInvocation(command, args) {
-				switch {
-				case code == exitUsage:
-					err = inputError("arguments", err.Error())
-				case commandName(command) == "requirements show" && errors.Is(err, spec.ErrNoSpec):
-					err = &spec.RequirementError{Reason: "unknown_id", Field: "id", Detail: err.Error()}
-				default:
-					err = &spec.RequirementError{Reason: "draft_locked", Detail: err.Error()}
-				}
-			}
-			if errors.As(err, &problem) {
-				safe := *problem
+			var stopped *problem
+			if errors.As(err, &stopped) {
+				safe := *stopped
 				safe.Field = diagnosticLabel(safe.Field)
-				safe.ID = diagnosticLabel(safe.ID)
 				safe.Detail = diagnosticLabel(safe.Detail)
-				problem, err = &safe, &safe
-				hint = "Inspect the affected record and its check at the current revision before proceeding."
+				stopped, err = &safe, &safe
+				if code != exitUsage {
+					hint = "Read the named file as it is now before you try again"
+				}
 			}
 			message := err.Error()
 			var ready readyCommand
@@ -124,11 +115,11 @@ func execute(ctx context.Context, stdin io.Reader, stdout, stderr io.Writer, arg
 				_ = writeJSON(stdout, cliErrorEnvelope{
 					OK: false,
 					Error: cliErrorDetail{
-						RequirementError: problem,
-						Code:             errCode,
-						Message:          message,
-						ExitCode:         code,
-						Hint:             hint,
+						problem:  stopped,
+						Code:     errCode,
+						Message:  message,
+						ExitCode: code,
+						Hint:     hint,
 					},
 				})
 			} else {
@@ -141,32 +132,6 @@ func execute(ctx context.Context, stdin io.Reader, stdout, stderr io.Writer, arg
 		return code
 	}
 	return exitOK
-}
-
-// Argument and flag errors can occur before Cobra has set the selector.
-// Leave the contract for ordinary (unfiltered) show unchanged.
-func requirementsInvocation(cmd *cobra.Command, args []string) bool {
-	if cmd == nil {
-		return false
-	}
-	switch commandName(cmd) {
-	case "requirements edit", "requirements reconcile":
-		return true
-	case "requirements show":
-		for i := 0; i < len(args); i++ {
-			name, _, assigned := strings.Cut(args[i], "=")
-			switch name {
-			case "--":
-				return false
-			case "--index", "--item", "--section":
-				return true
-			}
-			if !assigned && takesValue(cmd, name) {
-				i++
-			}
-		}
-	}
-	return false
 }
 
 // Parse the output flag before other flags so even an early parser error has
@@ -346,7 +311,7 @@ func newRoot(deps runtimeDeps) *cobra.Command {
 
 	addGrouped(root, groupSetup, newInitCmd(), newCheckCmd(), newUpdateCmd(), newConfigCmd())
 	addGrouped(root, groupWorkflow, newStatusCmd(), newApproveCmd(), newUICmd(deps), newSpecCmd(), newRecordCmd(spec.Requirements), newRecordCmd(spec.Research), newRecordCmd(spec.Plan), newRecordCmd(spec.Execution), newRecordCmd(spec.Review))
-	addGrouped(root, groupTools, newRecordCmd(adrKind), newPreviewCmd(), newChallengeCmd(), newDocsCmd(), newWorkCmd())
+	addGrouped(root, groupTools, newRecordCmd(adrKind), newPreviewCmd(), newDocsCmd(), newWorkCmd())
 	addGrouped(root, groupAdditional, newVersionCmd(), newCompletionCmd())
 	guardAuthorFlags(root)
 	for _, group := range append(root.Commands(), root) {

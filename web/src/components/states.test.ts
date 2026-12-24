@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vite-plus/test";
-import { item, lookOf, resultLook, severityTone } from "./states";
+import { item, lookOf, resultLook, severityTone, verdictLook } from "./states";
 
 describe("the states", () => {
   it.each([
-    ["APPROVED", "green", "circle-check"],
-    ["CHANGES_REQUESTED", "amber", "rotate-ccw"],
-    ["BLOCKED", "red", "ban"],
+    ["approved", "green", "circle-check"],
+    ["changes requested", "amber", "rotate-ccw"],
+    ["blocked", "red", "ban"],
+    ["unrecorded", "grey", "minus"],
+  ])("color the verdict %s in %s with the icon %s", (verdict, tone, icon) => {
+    expect(verdictLook(verdict)).toEqual({ tone, icon });
+  });
+
+  it.each([
     ["Reopened", "amber", "rotate-ccw"],
     ["Failed", "amber", "circle-x"],
   ])("color the judgement %s in %s with the icon %s", (token, tone, icon) => {
@@ -13,9 +19,10 @@ describe("the states", () => {
   });
 
   it.each([
+    ["approved", "check"],
     ["Done", "check"],
     ["Passed", "check"],
-    ["Unrecorded", "minus"],
+    ["unrecorded", "minus"],
     ["recognized", "check"],
     ["partial", "clock"],
     ["absent", "circle"],
@@ -37,7 +44,7 @@ describe("the states", () => {
   });
 
   it("color a finding by how much it matters", () => {
-    expect(["BLOCKER", "MAJOR", "MINOR"].map(severityTone)).toEqual(["red", "amber", "grey"]);
+    expect(["blocker", "major", "minor"].map(severityTone)).toEqual(["red", "amber", "grey"]);
   });
 
   it("give a token outside the table the grey of an open state", () => {

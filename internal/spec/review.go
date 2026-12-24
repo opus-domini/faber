@@ -32,9 +32,17 @@ const (
 // Verdicts of an evaluation. A round that nobody finished has none, and only a
 // conversion writes unrecorded for it.
 const (
-	approved         = "APPROVED"
-	changesRequested = "CHANGES_REQUESTED"
-	blocked          = "BLOCKED"
+	approved         = "approved"
+	changesRequested = "changes requested"
+	blocked          = "blocked"
+)
+
+// Severities of a finding, from what holds a verdict back to what does not.
+const (
+	blocker    = "blocker"
+	major      = "major"
+	minor      = "minor"
+	suggestion = "suggestion"
 )
 
 var (
@@ -43,7 +51,7 @@ var (
 	// lines: first what a reader has to know.
 	resultWords   = []string{failedWord, missingWord, deferredWord, passedWord, carriedWord}
 	decisionWords = []string{resolvedWord, partialWord, openWord}
-	severities    = []string{"BLOCKER", "MAJOR", "MINOR", "SUGGESTION"}
+	severities    = []string{blocker, major, minor, suggestion}
 )
 
 // Evaluation is one round of a review: what the reviewer read, what they
@@ -69,6 +77,23 @@ type Evaluation struct {
 
 	Raised             []Finding `json:"-"`
 	Opening, Procedure Section   `json:"-"`
+}
+
+// ReviewRound is an evaluation without its text.
+type ReviewRound struct {
+	ID       string   `json:"id"`
+	Line     int      `json:"line"`
+	Title    string   `json:"title"`
+	Verdict  string   `json:"verdict"`
+	Date     string   `json:"date"`
+	Revision string   `json:"revision,omitempty"`
+	Limits   []string `json:"limits,omitempty"`
+	Open     []string `json:"open_findings"`
+}
+
+// Header leaves out of an evaluation what only its reader needs.
+func (e Evaluation) Header() ReviewRound {
+	return ReviewRound{ID: e.ID, Line: e.Line, Title: e.Title, Verdict: e.Verdict, Date: e.Date, Revision: e.Revision, Limits: e.Limits, Open: e.Open}
 }
 
 // Result is what an evaluation concluded about some criteria. From names the
@@ -114,8 +139,8 @@ var (
 	findingHeading    = regexp.MustCompile(`^##### (REV-[0-9]{3,})$`)
 	reviewedValue     = regexp.MustCompile(`^([0-9]{4}-[0-9]{2}-[0-9]{2}|` + unrecorded + `)(?: on (\S.*))?$`)
 	reviewedNote      = regexp.MustCompile(`^<!-- faber:reviewed(?: content (sha256:[0-9a-f]{64}))?(?: after (EV-[0-9]{3,}))? -->$`)
-	decisionValue     = regexp.MustCompile(`^((?:\[REV-[0-9]{3,}\]\(#rev-[0-9]{3,}\)(?:, )?)+): +(\S.*)$`)
-	resultValue       = regexp.MustCompile(`^(AC-[0-9]{2,}[AC0-9–, -]*?)(?: \(((?:\[REV-[0-9]{3,}\]\(#rev-[0-9]{3,}\)(?:, )?)+)\))?(?: from (\[EVAL-[0-9]{3,}\]\(#eval-[0-9]{3,}\)))?: +(\S.*)$`)
+	decisionValue     = regexp.MustCompile(`^` + linkList("REV") + `: +(\S.*)$`)
+	resultValue       = regexp.MustCompile(`^(AC-[0-9]{2,}[AC0-9–, -]*?)(?: \(` + linkList("REV") + `\))?(?: from ` + linkList("EVAL") + `)?: +(\S.*)$`)
 )
 
 // validReading tells whether a text gives a day, or says that nobody recorded it,
@@ -132,34 +157,41 @@ func validReading(value string) bool {
 func evaluationID(index int) string { return fmt.Sprintf("EVAL-%03d", index+1) }
 
 type reviewLayout struct {
-	title, verdict, findings, criteria, history, evaluations, checks string
-	table, none, noLimit, noFindings, noCriteria, resolved, partial  string
+	title, verdict, computed, findings, criteria, history, evaluations, checks string
+	table, none, noLimit, noFindings, noCriteria, resolved, partial            string
 }
 
 func reviewForm(pt bool) reviewLayout {
 	if pt {
 		return reviewLayout{
-			title: "Revisão técnica", verdict: "## 1. Veredito", findings: "Achados", criteria: "Critérios", history: "Histórico",
+			title: "Revisão", verdict: "## 1. Veredito", computed: "<!-- O Faber calcula esta seção a partir da seção 2. -->", findings: "Achados", criteria: "Critérios", history: "Histórico",
 			evaluations: "## 2. Avaliações", checks: "Verificação", table: "| Avaliação | Revisado | Veredito | Em aberto |",
 			none: "Nenhuma avaliação ainda.", noLimit: "nenhum declarado", noFindings: "Nenhum achado.", noCriteria: "Nenhum critério avaliado.", resolved: "resolvido em ", partial: "resolvido em parte em ",
 		}
 	}
 	return reviewLayout{
-		title: "Independent review", verdict: "## 1. Verdict", findings: "Findings", criteria: "Criteria", history: "History",
+		title: "Review", verdict: "## 1. Verdict", computed: "<!-- Faber computes this section from section 2. -->", findings: "Findings", criteria: "Criteria", history: "History",
 		evaluations: "## 2. Evaluations", checks: "Checks", table: "| Evaluation | Reviewed | Verdict | Open |",
 		none: "No evaluation yet.", noLimit: "none stated", noFindings: "No findings.", noCriteria: "No criterion has a result.", resolved: "resolved in ", partial: "resolved in part in ",
 	}
 }
 
-// reviewDraft writes a review without an evaluation.
-func (r Record) reviewDraft(language string, pt bool) []byte {
+// reviewDraft writes a review without an evaluation. It names every record that
+// the reviewer has to read.
+func (r Report) reviewDraft(language string, pt bool) []byte {
 	f := reviewForm(pt)
-	return []byte(r.title(language, f.title) + "\n" + scopeLink + "\n\n" + newVerdicts(nil).section(pt) + "\n" + f.evaluations + "\n")
+	head := Record{r.ID, Review}.title(language, f.title) + "\n" + scopeLink + "\n"
+	if r.Records[Plan].State != markdown.Absent {
+		head += planLink + "\n"
+	}
+	if r.Records[Execution].State != markdown.Absent {
+		head += proofLink + "\n"
+	}
+	return []byte(head + "\n" + newVerdicts(nil).section(pt) + "\n" + f.evaluations + "\n")
 }
 
-// inspectReview reads every evaluation and then replays them. Section 1 is
-// computed, so it has to be, line by line, what the evaluations say. A review that
-// breaks its format concludes nothing.
+// inspectReview reads every evaluation, replays them and compares section 1 with
+// the result. A review that breaks its format concludes nothing.
 func (d *Document) inspectReview(lines []markdown.Line, scope, execution *Document) {
 	defer func() {
 		if d.State == markdown.Invalid {
@@ -189,7 +221,11 @@ func (d *Document) inspectReview(lines []markdown.Line, scope, execution *Docume
 	}
 	d.Findings = d.judged.stand(d.Findings)
 	d.computedAt, d.entriesAt = lines[first].Offset, lines[last].Offset
-	if d.Valid() && d.checkComputed(lines[first].Number, d.judged.section(d.portuguese()), "verdict", "the evaluations") && len(d.Evaluations) == 0 {
+	if !d.Valid() {
+		return
+	}
+	d.checkComputed(lines[first].Number, d.judged.section(d.portuguese()), "the evaluations", "faber review record")
+	if len(d.Evaluations) == 0 {
 		d.Incomplete(lines[last].Number, "the first evaluation, with `faber review record`")
 	}
 }
@@ -201,6 +237,10 @@ func (d *Document) readEvaluations(lines []markdown.Line, section markdown.Line,
 	}
 	for len(lines) > 0 {
 		n := groupEnd(lines, 3)
+		if !evaluationHeading.MatchString(lines[0].Raw) {
+			d.Problem(lines[0].Number, "evaluation", "Expected ### "+evaluationID(len(d.Evaluations))+" here, got "+lines[0].Raw+". The parts of an evaluation are ####, and its findings #####")
+			return
+		}
 		e := d.readEvaluation(lines[:n], d.offsetAt(lines, n))
 		if want := evaluationID(len(d.Evaluations)); e.ID != want {
 			d.Problem(lines[0].Number, "evaluation", "Expected ### "+want+" here. Evaluations follow each other and none is removed")
@@ -269,12 +309,9 @@ func boldTitle(lines []markdown.Line) (string, bool) {
 // goes on after a problem, because execution.md names findings of the whole file.
 func (d *Document) readEvaluation(lines []markdown.Line, end int) Evaluation {
 	head := lines[0]
-	e := Evaluation{Line: head.Number, Open: []string{}}
+	e := Evaluation{ID: strings.TrimPrefix(head.Raw, "### "), Line: head.Number, Open: []string{}}
 	problem := func(line int, format string, args ...any) {
 		d.Problem(line, "evaluation", fmt.Sprintf(format, args...))
-	}
-	if m := evaluationHeading.FindStringSubmatch(head.Raw); m != nil {
-		e.ID = m[1]
 	}
 	title, ok := boldTitle(lines)
 	if !ok || utf8.RuneCountInString(title) > titleLimit {
@@ -313,7 +350,7 @@ func (e *Evaluation) readField(index int, f field) string {
 	switch {
 	case index == 0 && f.label == verdictWord:
 		if !slices.Contains(verdictWords, f.value) {
-			return "Expected - **Verdict** APPROVED, CHANGES_REQUESTED or BLOCKED"
+			return "Expected - **Verdict** approved, changes requested or blocked"
 		}
 		e.Verdict = f.value
 	case index == 1 && f.label == reviewedWord:
@@ -415,7 +452,7 @@ func (d *Document) readFindings(e *Evaluation, lines []markdown.Line, end int) {
 			d.Problem(l.Number, "resolution", "Write - **"+word+"** [REV-001](#rev-001): what was checked, on one line")
 			continue
 		}
-		ids, err := readLinks(m[1])
+		ids, err := readLinks(m[1], Review)
 		if err != nil {
 			d.Problem(l.Number, "resolution", sentence(err.Error()))
 			continue
@@ -437,6 +474,9 @@ func (d *Document) readFinding(e *Evaluation, lines []markdown.Line, end int) {
 	head := lines[0]
 	m := findingHeading.FindStringSubmatch(head.Raw)
 	title, ok := boldTitle(lines)
+	if ok && m != nil {
+		d.checkFirstLine(head.Number, m[1], title, false)
+	}
 	if m == nil || !ok {
 		d.Problem(head.Number, "finding", "Use ##### REV-001, a visible title in bold on a line of its own, and - **Severity**")
 		if m == nil {
@@ -511,11 +551,11 @@ func (d *Document) readResults(e *Evaluation, lines []markdown.Line) {
 		}
 		var err error
 		if r.IDs, err = expandIDs(m[1]); err == nil && m[2] != "" {
-			r.Findings, err = readLinks(m[2])
+			r.Findings, err = readLinks(m[2], Review)
 		}
 		if err == nil && m[3] != "" {
 			var from []string
-			if from, err = readLinks(m[3]); err == nil {
+			if from, err = readLinks(m[3], Review); err == nil {
 				r.From = from[0]
 			}
 		}
@@ -562,7 +602,7 @@ func (e Evaluation) markdown(pt bool) string {
 		if i == 0 {
 			b.WriteString("\n")
 		}
-		fmt.Fprintf(&b, "- **%s** %s: %s\n", d.Word, idLinks(d.IDs), d.Text)
+		fmt.Fprintf(&b, "- **%s** %s: %s\n", d.Word, idLinks(d.IDs, Review), d.Text)
 	}
 	for _, r := range e.Raised {
 		b.WriteString("\n" + r.markdown())
@@ -598,10 +638,10 @@ func (f Finding) markdown() string {
 func (r Result) markdown() string {
 	line := "- **" + r.Word + "** " + compactIDs(r.IDs)
 	if len(r.Findings) > 0 {
-		line += " (" + idLinks(r.Findings) + ")"
+		line += " (" + idLinks(r.Findings, Review) + ")"
 	}
 	if r.From != "" {
-		line += " from " + idLink(r.From)
+		line += " from " + idLink(r.From, Review)
 	}
 	return line + ": " + r.Text
 }

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
 import { rowText } from "../../components/layout";
-import { lookOf } from "../../components/states";
+import { verdictLook } from "../../components/states";
 import { locks, standing, type Standing as Standings } from "../../domain/facts";
 import { count, fill, useLabels } from "../../i18n/labels";
 import { useSpec } from "../../spec/context";
@@ -53,7 +53,11 @@ function Latest({ latest }: { latest: Standings }) {
   const { open } = evaluation;
   const { judgements } = useSpec().data.records.review;
   return (
-    <section className="py-2" data-standing="latest" data-tone={lookOf(evaluation.verdict).tone}>
+    <section
+      className="py-2"
+      data-standing="latest"
+      data-tone={verdictLook(evaluation.verdict).tone}
+    >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <p className="text-2xl leading-tight [&_svg]:size-6">
           <Verdict verdict={evaluation.verdict} ground={false} />

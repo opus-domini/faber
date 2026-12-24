@@ -39,7 +39,6 @@ describe("the fields under a title", () => {
 
   it.each([
     ["reopened", "Reopened", "grey"],
-    ["proposed", "Amendment proposed", "grey"],
     ["invalid", "Invalid", "red"],
   ])("show an approval that is %s, and what the file says in the title", async (...state) => {
     const [approval, label, tone] = state;
@@ -55,21 +54,22 @@ describe("the fields under a title", () => {
   it("lead to the records that this one follows, at the line of each field", async () => {
     await read("execution?line=5");
     expect(ids(`${strip} a`, "href")).toEqual([
-      at(goldens.expire, "/read/plan"),
       at(goldens.expire, "/read/requirements"),
+      at(goldens.expire, "/read/plan"),
     ]);
     await waitFor(() =>
       expect(one("[data-rendered-of] [data-chosen]").dataset.fact).toBe("Requirements"),
     );
   });
 
-  it("keep the retired IDs written below them in their list", async () => {
-    await read("requirements", goldens.rotate);
+  it("name every record that a review follows", async () => {
+    await read("review");
     expect(fields(strip)).toEqual([
-      ["Track", "Standard (compact)"],
-      ["Status", "Pending"],
+      ["Requirements", "requirements.md"],
+      ["Plan", "plan.md"],
+      ["Execution", "execution.md"],
     ]);
-    expect(text(".record > [data-facts] + ul").trim()).toBe("Retired: IMP-04");
+    expect(one(strip).nextElementSibling?.tagName).toBe("H2");
   });
 
   it("follow the language of the project and give the Markdown back", async () => {

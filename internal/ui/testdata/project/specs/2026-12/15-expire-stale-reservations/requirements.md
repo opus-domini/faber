@@ -1,4 +1,5 @@
-<!-- faber:requirements v7 en -->
+<!-- faber:requirements v8 en -->
+
 # Requirements — expire stale reservations
 
 - **Track** standard (compact)
@@ -9,7 +10,7 @@
 
 <!-- faber:approval
      reviewed sha256:eb55e2f4a4fd8ec9a75747f8aac7e2d088e9b2c42874512adc68cea85a18f82b
-     bound sha256:089e8d52793928e3701e00be41066bf2f0da374951378ea445860434430fa5c6 -->
+     bound sha256:052b09c567df6a094a72db2b88433b4f213be00d40468b0f1f4044ab2c789c2d -->
 
 ## 1. Problem and Scope (Including Out of Scope)
 
@@ -42,12 +43,13 @@ fifteen minutes, and keep the seat of a confirmed one.
 
 - IMP-01 (FR-01, NFR-01): **Scheduler** — The sweep runs every minute. A slow database delays it.
 - IMP-02: A reservation may expire during checkout.
+
 #### Q-01
 
 **How often should we check the clock?**
 
 - **For** Owner
-- Affects FR-01
+- **Affects** FR-01
 
 **Impact** Long delays hold seats.
 
@@ -57,8 +59,8 @@ fifteen minutes, and keep the seat of a confirmed one.
 
 **Sweep every minute**
 
-- Answers [Q-01](#q-01)
-- Affects FR-01, AC-01, IMP-01
+- **Answers** [Q-01](#q-01)
+- **Affects** FR-01, AC-01, IMP-01
 - **Decided by** Owner
 - **Date** 2026-12-15
 

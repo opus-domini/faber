@@ -70,16 +70,6 @@ func checkPreviewBytes(root *os.Root, rel string, data []byte) (string, error) {
 	return source, nil
 }
 
-// PreviewSource reads the visible link in a captured mockup. The caller
-// checks its target against the same snapshot, without rereading the disk.
-func PreviewSource(rel, body string) (string, error) {
-	doc, err := html.Parse(strings.NewReader(body))
-	if err != nil {
-		return "", err
-	}
-	return previewBanner(doc, rel)
-}
-
 func previewBanner(doc *html.Node, rel string) (string, error) {
 	var banner *html.Node
 	for node := range doc.Descendants() {

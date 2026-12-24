@@ -30,9 +30,12 @@ var (
 	// first three ask the requirements or the plan for an answer.
 	recommendationWords = []string{fixWord, adoptWord, openWord, keepWord, deferWord, rejectWord}
 	recommendationText  = regexp.MustCompile(`^\*\*([^*]+)\*\* —(?: +(.*))?$`)
-	answeringID         = regexp.MustCompile(`^(?:(?:G|NG|N?FR|AC|IMP|RISK|Q|DEC|AMD)-[0-9]{2,}|M[0-9]{2,}(?:\.(?:TASK|VAL|CLOSE)[0-9]{2,})?|FINAL[0-9]{2,})$`)
+	answeringID         = regexp.MustCompile(`^(?:(?:G|NG|N?FR|AC|IMP|RISK|Q|DEC)-[0-9]{2,}|M[0-9]{2,}(?:\.(?:TASK|VAL|CLOSE)[0-9]{2,})?|FINAL[0-9]{2,})$`)
 	// limitSlip matches the word of a limit in another form, such as Limits.
-	limitSlip = regexp.MustCompile(`^(?i:limit)`)
+	limitSlip  = regexp.MustCompile(`^(?i:limite?s?)$`)
+	plainLimit = regexp.MustCompile(`^[-*+]\s+[*_]*(?i:limits?)[*_]*:`)
+	// movedRecommendation matches the whole form, which a mention never has.
+	movedRecommendation = regexp.MustCompile(`^\s*[-*+]\s+(REC-[0-9]+)(?: \([^)]*\))?: \*\*[^*]+\*\* —`)
 )
 
 // Answer is what a research concludes about its question. Date and Revision say
@@ -81,7 +84,7 @@ func (d *Document) inspectResearch(lines []markdown.Line) {
 	if slices.ContainsFunc(sections, func(s []markdown.Line) bool { return strings.HasPrefix(s[0].Raw, "## 4. ") }) {
 		count = researchEvidence
 	}
-	d.CheckSections(lines, count)
+	d.CheckSections(lines, form(Research, false, d.portuguese()).sections[:count])
 	if len(sections) > 0 {
 		end := len(d.source)
 		if len(sections) > 1 {
@@ -89,31 +92,17 @@ func (d *Document) inspectResearch(lines []markdown.Line) {
 		}
 		d.readAnswer(sections[0], end)
 	}
-	d.checkResearchItems(sections)
 	d.declarations(researchParts(lines), map[string]int{recommendationKind: researchRecommendations, referenceKind: researchSources})
+	d.checkOpenings(Research, lines, false)
+	for _, l := range slices.Concat(sections[min(len(sections), researchSources):]...) {
+		if m := movedRecommendation.FindStringSubmatch(l.Raw); m != nil && !l.Opaque {
+			d.Problem(l.Number, "location", "Move "+m[1]+" to "+d.place(recommendationKind))
+		}
+	}
 	for _, rec := range d.Recommendations {
 		for _, id := range rec.Sources {
 			if !d.hasSource(id) {
 				d.Problem(rec.Line, "reference", "Section 3 has no "+id)
-			}
-		}
-	}
-}
-
-// checkResearchItems wants an ID on every item of the two sections that later
-// records cite. An item that hides under another one would drop out in silence.
-func (d *Document) checkResearchItems(sections [][]markdown.Line) {
-	for i, example := range map[int]string{researchRecommendations: "REC-01: **" + fixWord + "** — title", researchSources: "REF-01: source"} {
-		if len(sections) < i {
-			continue
-		}
-		for _, l := range sections[i-1] {
-			declared := declarationStart.MatchString(l.Raw)
-			switch {
-			case l.Nested && !l.Continued && declared:
-				d.Problem(l.Number, "item", "Write an item with an ID at the start of the line, without indentation")
-			case l.ItemLines > 0 && !l.Nested && !declared:
-				d.Problem(l.Number, "item", "Give each item of this section an ID, as - "+example)
 			}
 		}
 	}
@@ -165,8 +154,11 @@ func (d *Document) readAnswer(lines []markdown.Line, end int) {
 		return
 	}
 	limits := slices.IndexFunc(body, func(l markdown.Line) bool {
+		if m := boldStart.FindStringSubmatch(l.Raw); m != nil && m[1] == limitWord {
+			return true
+		}
 		m := fieldStart.FindStringSubmatch(l.Raw)
-		return l.List && m != nil && limitSlip.MatchString(m[1])
+		return l.List && (m != nil && limitSlip.MatchString(m[1]) || plainLimit.MatchString(l.Raw))
 	})
 	if limits >= 0 {
 		end = body[limits].Offset
@@ -253,7 +245,7 @@ func (r Report) answerRecommendations() {
 		}
 	}
 	for kind, d := range records {
-		if !slices.Contains([]string{GatePending, GateProposed, GateReopened}, r.Approval(kind).State) {
+		if !r.waits(kind) {
 			continue
 		}
 		if !research.Valid() {

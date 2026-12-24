@@ -31,7 +31,7 @@ flowchart LR
 |---|---|
 | [Skills](reference/skills.md) | Eight instruction files that tell an agent how to do each step and where to stop for a person. |
 | [Specs](project/specs.md) | A spec is one dated directory per change. It holds `requirements.md`, `plan.md`, `execution.md`, `review.md` and an optional `research.md`. |
-| [CLI](reference/cli.md) | `faber` creates records, previews scoped edits, records approvals and reports open work. |
+| [CLI](reference/cli.md) | `faber` creates and checks records, records approvals, computes the progress and the verdict, and reports open work. |
 | [Browser UI](guides/spec-ui.md) | `faber ui` lets you filter specs, follow an impact from a rule to a task and read the source behind each result. It leaves the files untouched. |
 
 A typo does not need all of this. [Pick the track](workflow/lifecycle.md#proportionality-tracks) that fits the change.
@@ -58,9 +58,9 @@ flowchart LR
 
 ```text
 $ faber status expire-stale-reservations
-  plan.md          recognized  sha256:d6d13f7c…
-    L49  [ ]  M01.TASK02   Connect checkout and API to the rule.
-    L54  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
+  plan.md          recognized  sha256:4e90da8a…  approved by Lab owner on 2026-12-13
+    L49  [ ]  M01.TASK02   Connect checkout and the API to the rule
+    L54  [ ]  M01.VAL02    Check both callers at all three times with a stale row
 ```
 
 The [tutorial](getting-started/quickstart.md) builds this exact state from an empty directory. Run `faber ui expire-stale-reservations` and open [**Trace**](guides/spec-ui.md#check-the-reservation-rule) to see which check ran. A teammate can [resume the work](workflow/sessions.md#resume-without-guessing) from those same files.

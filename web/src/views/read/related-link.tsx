@@ -87,18 +87,16 @@ export function reference(records: Records, id: string, from?: string): Referenc
   return undefined;
 }
 
-// A link to another record tells its file and its line before it is followed.
-// The ID a row starts with only draws that it leads away.
+// A link to another record is drawn as one that leads away. The family of an ID
+// tells its file, except for a decision, which either of two records can hold.
 function Token({
   target,
   name = target.id,
   tone,
-  place = true,
 }: {
   target: Reference;
   name?: string | undefined;
   tone?: LinkTone | undefined;
-  place?: boolean;
 }) {
   const { record } = useParams({ strict: false });
   const away = target.record !== record;
@@ -107,7 +105,7 @@ function Token({
       <span className="relation-token" data-away={away ? "" : undefined}>
         <DeclarationPill id={target.id} name={name} size="sm" {...(tone ? { tone } : {})} />
       </span>
-      {away && place && (
+      {away && target.id.startsWith("DEC-") && (
         <span className="font-mono text-xs text-muted" translate="no">
           {target.record}.md L{target.line}
         </span>
@@ -148,7 +146,6 @@ export function RelatedLink({
   name,
   tone,
   relation,
-  place,
   preview,
 }: {
   id: string;
@@ -157,10 +154,10 @@ export function RelatedLink({
   name?: string;
   tone?: LinkTone;
   relation: string;
-  place?: boolean;
   preview?: (id: string) => void;
 }) {
   const { params } = useSpec();
+  const { record } = useParams({ strict: false });
   const title = useRef<HTMLSpanElement>(null);
   const show = (source: HTMLAnchorElement) => {
     const hint = title.current;
@@ -211,12 +208,7 @@ export function RelatedLink({
         }}
         className="relation-link"
       >
-        <Token
-          target={target}
-          name={name}
-          tone={tone}
-          {...(place === undefined ? {} : { place })}
-        />
+        <Token target={target} name={name} tone={tone} />
       </Link>
       <span
         ref={title}
@@ -227,7 +219,15 @@ export function RelatedLink({
         className="criterion-hint"
       >
         <span>
-          <span className="mb-1 block text-xs font-semibold text-muted">{relation}</span>{" "}
+          <span className="mb-1 block text-xs font-semibold text-muted">
+            {relation}
+            {target.record !== record && (
+              <span className="font-normal" translate="no">
+                {" "}
+                · {target.record}.md L{target.line}
+              </span>
+            )}
+          </span>{" "}
           <span data-written="">
             <Inline text={target.title} />
           </span>

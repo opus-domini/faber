@@ -31,21 +31,21 @@ describe("impact traces", () => {
       "NFR-01",
     ]);
     expect(one("#trace-rule-FR-01").getAttribute("href")).toBe(
-      at(spec, "/read/requirements?line=25"),
+      at(spec, "/read/requirements?line=26"),
     );
     expect(one("#trace-rule-NFR-01").getAttribute("href")).toBe(
-      at(spec, "/read/requirements?line=28"),
+      at(spec, "/read/requirements?line=29"),
     );
     expect(one("#trace-FR-01-to-IMP-03").getAttribute("href")).toBe(
       at(spec, "/trace?impact=IMP-03"),
     );
     expect(text("[data-impact-choice]")).toContain("Affected by");
     expect(one("#trace-choice-DEC-01").getAttribute("href")).toBe(
-      at(spec, "/read/requirements?line=56"),
+      at(spec, "/read/requirements?line=58"),
     );
     expect(ids("[data-impact-task]", "data-impact-task")).toEqual(["M01.TASK01", "M02.TASK01"]);
     expect(one('[id="trace-task-line-M01.TASK01"]').getAttribute("href")).toBe(
-      at(spec, "/read/plan?line=46"),
+      at(spec, "/read/plan?line=47"),
     );
     expect(one('[id="trace-M02.TASK01-to-IMP-03"]').getAttribute("href")).toBe(
       at(spec, "/trace?impact=IMP-03"),
@@ -70,7 +70,7 @@ describe("impact traces", () => {
     ).toBeNull();
     fireEvent.click(one("#trace-impact-source"));
     await waitFor(() =>
-      expect(one("[data-rendered-of=requirements] [data-chosen]").dataset.line).toBe("44"),
+      expect(one("[data-rendered-of=requirements] [data-chosen]").dataset.line).toBe("45"),
     );
     expect(text("[data-rendered-of=requirements] [data-chosen]")).toContain("IMP-02");
   });
@@ -82,14 +82,14 @@ describe("impact traces", () => {
     for (const item of spec.records.plan.items) item.checked = null;
     openSpec(at(spec, "/trace?impact=IMP-01"), spec);
     await drawn();
-    expect(text("[data-impact-task]")).toContain("Add the sweep.");
+    expect(text("[data-impact-task]")).toContain("Add the sweep");
     expect(
       document.querySelector(
         "[data-response-state], [data-item-state], #trace-show-criteria, [id='trace-task-M01.TASK01']",
       ),
     ).toBeNull();
     expect(one('[id="trace-task-line-M01.TASK01"]').getAttribute("href")).toContain(
-      "/read/plan?line=46",
+      "/read/plan?line=47",
     );
   });
 
@@ -128,29 +128,16 @@ describe("impact traces", () => {
 
   it("shows an explicit reason without inventing an identifier", async () => {
     const spec = copy(goldens.expire);
-    spec.records.requirements.no_impacts = { text: "Only the review changed.", line: 43 };
+    spec.records.requirements.no_impacts = { text: "Only the review changed.", line: 44 };
     spec.records.requirements.impacts = [];
     openSpec(at(spec, "/trace?group=impacts"), spec);
     await drawn();
     expect(text("[data-no-impacts]")).toContain("Only the review changed.");
     expect(one("[data-no-impacts] a").getAttribute("href")).toBe(
-      at(spec, "/read/requirements?line=43"),
+      at(spec, "/read/requirements?line=44"),
     );
     expect(document.querySelector("[data-impact], [data-chain]")).toBeNull();
     fireEvent.click(one("#trace-show-criteria"));
     await waitFor(() => expect(one("[data-chain]").dataset.chain).toBe("AC-01"));
-  });
-
-  it("does not substitute a live impact for a retired one", async () => {
-    const spec = goldens.rotate;
-    openSpec(at(spec, "/trace?impact=IMP-04"), spec);
-    await drawn();
-    expect(text("[data-notice=missing]")).toContain("IMP-04");
-    expect(document.querySelector("[data-impact-detail]")).toBeNull();
-    fireEvent.click(one("#sources-button"));
-    fireEvent.click(one("[data-retired=IMP-04]"));
-    await waitFor(() =>
-      expect(text("[data-source-of] [data-chosen]").trim()).toBe("- Retired: IMP-04"),
-    );
   });
 });

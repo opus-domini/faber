@@ -1,6 +1,6 @@
 # ADR 0017 — Guard edits to requirements drafts
 
-- **Status:** Proposed
+- **Status:** Superseded by 0025
 - **Date:** 2026-12-18
 
 ## 1. Context
@@ -17,7 +17,7 @@ Accept a single JSON array on standard input, even for one operation. Allocate I
 
 Reinspect the proposed document and show each edit. To publish, recompute it under the project lock and require both the original and reviewed digests. Check dependencies, file identity, permissions and staged bytes before replacing the record. A successful edit can leave unrelated sections incomplete.
 
-Keep verification in the CLI. After the writer stops, [`requirements reconcile`](../../reference/cli.md#faber-requirements-reconcile) checks the saved proposal and receipt against the current record without writing. The skill asks the operator to assess intent, authority and possible reversions.
+Keep verification in the CLI. After the writer stops, [`requirements reconcile`](../../reference/cli.md#reconcile) checks the saved proposal and receipt against the current record without writing. The skill asks the operator to assess intent, authority and possible reversions.
 
 ## 3. Alternatives considered
 

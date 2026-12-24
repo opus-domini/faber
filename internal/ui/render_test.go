@@ -27,44 +27,45 @@ func TestRenderedRequirementDeclarations(t *testing.T) {
 		decode(t, get(h, http.MethodGet, "/api/specs/"+expireID), http.StatusOK, &answer)
 		return answer.Records.Requirements
 	}
-	source := `<!-- faber:requirements v7 en -->
+	source := `<!-- faber:requirements v8 en -->
+
 # Requirements — Checkout
 
 - **Track** standard (compact)
 - **Status** pending
 
-## 1. Problem
+## 1. Problem and Scope (Including Out of Scope)
 
 ~~~markdown
 - FR-01: Example in a fence.
 ~~~
 
-## 2. Rules
+## 2. Requirements (FR / NFR)
 
 - FR-01: Read the **plan**.
-  - NFR-02: Nested example.
+  - As in NFR-02.
 - NFR-01: Read it offline.
 
-## 3. Criteria
+## 3. Acceptance Criteria
 
 - AC-01 (FR-01): Read the plan
   - Constraint: Show the whole plan.
 
-## 4. Risks
+## 4. Impacts and Risks (Code, Docs, and Open Questions)
 
-- No impacts: Network support stays unchanged.
+- **No impacts** Network support stays unchanged.
 `
 	source = strings.ReplaceAll(source, "\n", "\r\n")
 	record := read(source)
-	if record.Source != source || len(record.Rules) != 2 || record.Rules["FR-01"].Line != 15 ||
-		record.Rules["NFR-01"].Line != 17 || strings.Count(record.HTML, "data-requirement=") != 2 ||
-		!strings.Contains(record.HTML, `data-line="15" data-requirement="FR-01">FR-01: Read the <strong>plan</strong>`) ||
-		!strings.Contains(record.HTML, `data-line="17" data-requirement="NFR-01"`) ||
-		!strings.Contains(record.HTML, `data-line="21" data-criterion="AC-01"`) {
+	if record.Source != source || len(record.Rules) != 2 || record.Rules["FR-01"].Line != 16 ||
+		record.Rules["NFR-01"].Line != 18 || strings.Count(record.HTML, "data-requirement=") != 2 ||
+		!strings.Contains(record.HTML, `data-line="16" data-requirement="FR-01">FR-01: Read the <strong>plan</strong>`) ||
+		!strings.Contains(record.HTML, `data-line="18" data-requirement="NFR-01"`) ||
+		!strings.Contains(record.HTML, `data-line="22" data-criterion="AC-01"`) {
 		t.Fatalf("marked the wrong declarations: %+v", record)
 	}
-	withScope := strings.NewReplacer("## 1. Problem", "## 1. Problem\r\n\r\n- G-01: Resume work.",
-		"FR-01: Read", "FR-01 (G-01): Read").Replace(source) +
+	withScope := strings.NewReplacer("~~~\r\n\r\n## 2.", "~~~\r\n\r\n- G-01: Resume work.\r\n\r\n## 2.",
+		"FR-01: Read the", "FR-01 (G-01): Read the").Replace(source) +
 		"\r\n- RISK-01: Offline.\r\n  - Mitigation (FR-01): Keep the **plan**.\r\n  - Check (AC-01): Disconnect.\r\n"
 	scoped := read(withScope)
 	if scoped.Source != withScope || len(scoped.Scope) != 2 || len(scoped.Scope[1].Responses) != 2 ||
@@ -93,7 +94,7 @@ func TestRenderedRequirementDeclarations(t *testing.T) {
 	for _, broken := range []string{
 		strings.Replace(source, "NFR-01: Read it offline.", "NFR-01: ...", 1),
 		strings.Replace(source, "AC-01 (FR-01)", "AC-01 (FR-99)", 1),
-		strings.Replace(source, "requirements v7", "requirements v1", 1),
+		strings.Replace(source, "requirements v8", "requirements v1", 1),
 	} {
 		got := read(broken)
 		if got.Source != broken || len(got.Rules) != 0 || strings.Contains(got.HTML, "data-requirement=") ||
@@ -128,7 +129,7 @@ graph LR
 
 Literal </template> <b>text</b> <https://example.invalid> ![remote](https://example.invalid/image) [local](file:///tmp/test)
 
-## 2. Rules
+## 2. Requirements (FR / NFR)
 
 - FR-01: Show this.
 - NFR-01: Offline.
@@ -143,16 +144,16 @@ Literal </template> <b>text</b> <https://example.invalid> ![remote](https://exam
 `
 
 func TestRecordCitations(t *testing.T) {
-	const source = `[DEC-03](requirements.md#dec-03) [AMD-01](requirements.md#amd-01) [DEC-09](plan.md#dec-09) [EVAL-004](review.md#eval-004) [REV-012](review.md#rev-012)
-[DEC-02](#dec-02) [accepted layout](#dec-01) [Q-01](#q-01) [AMD-01](#amd-01) [REV-001](#rev-001)
+	const source = `[DEC-03](requirements.md#dec-03) [DEC-09](plan.md#dec-09) [EVAL-004](review.md#eval-004) [REV-012](review.md#rev-012)
+[DEC-02](#dec-02) [accepted layout](#dec-01) [Q-01](#q-01) [REV-001](#rev-001)
 [DEC-02](#dec-02/other) [Q-01](other.md#q-01) [DEC-03](../requirements.md#dec-03) [DEC-03](https://example.invalid/requirements.md#dec-03)`
 	body, err := formatRecord([]byte(source), 1, nil)
-	if err != nil || strings.Contains(body, "<a ") || strings.Count(body, "data-record-link=") != 10 {
+	if err != nil || strings.Contains(body, "<a ") || strings.Count(body, "data-record-link=") != 8 {
 		t.Fatal(body, err)
 	}
 	for _, target := range []string{
-		"requirements.md#dec-03", "requirements.md#amd-01", "plan.md#dec-09", "review.md#eval-004", "review.md#rev-012",
-		"#dec-02", "#dec-01", "#q-01", "#amd-01", "#rev-001",
+		"requirements.md#dec-03", "plan.md#dec-09", "review.md#eval-004", "review.md#rev-012",
+		"#dec-02", "#dec-01", "#q-01", "#rev-001",
 	} {
 		if !strings.Contains(body, `data-record-link="`+target+`"`) {
 			t.Errorf("missing citation %s in %s", target, body)
@@ -465,7 +466,7 @@ func TestAPIAgreesWithStatus(t *testing.T) {
 	// The purpose of the fixture is its first paragraph, at its line.
 	var answer Spec
 	decode(t, get(h, http.MethodGet, "/api/specs/"+expireID), http.StatusOK, &answer)
-	if answer.Purpose.Line != 16 || !strings.Contains(answer.Purpose.HTML, "A reservation that nobody confirms holds its seat forever.") || strings.Contains(answer.Purpose.HTML, "<table") {
+	if answer.Purpose.Line != 17 || !strings.Contains(answer.Purpose.HTML, "A reservation that nobody confirms holds its seat forever.") || strings.Contains(answer.Purpose.HTML, "<table") {
 		t.Fatalf("purpose: %+v", answer.Purpose)
 	}
 	// The text of a finding is what lies between its fields, inert.

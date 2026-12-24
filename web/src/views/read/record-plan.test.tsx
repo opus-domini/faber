@@ -27,7 +27,7 @@ describe("the design of a plan in Read", () => {
         row.querySelector("dt")!.textContent,
         row.querySelector("dd")!.textContent,
       ]),
-    ).toEqual(plan.boundaries.map(({ line, name, text }) => [line, name, text]));
+    ).toEqual(plan.parts.map(({ line, name, text }) => [line, name, text]));
     expect(text("[data-parts] dt code")).toBe("internal/scheduler");
   });
 
@@ -93,7 +93,7 @@ describe("the design of a plan in Read", () => {
   });
 
   it("chooses the line of a part and the line of a delivery", async () => {
-    await read(`plan?line=${plan.boundaries[1]!.line}`);
+    await read(`plan?line=${plan.parts[1]!.line}`);
     await waitFor(() => expect(one("[data-parts] [data-chosen] dt").textContent).toBe("Bookings"));
     cleanup();
     await read(`plan?line=${plan.milestones[0]!.delivers!.line}`);
@@ -104,7 +104,7 @@ describe("the design of a plan in Read", () => {
     const spec = copy(goldens.expire);
     const record = spec.records.plan;
     record.branch = null;
-    record.boundaries = [];
+    record.parts = [];
     for (const milestone of record.milestones) milestone.delivers = null;
     await read("plan", spec);
     expect(all("[data-parts], [data-fact=Branch], [data-milestone] p")).toHaveLength(0);

@@ -15,7 +15,7 @@ export function NotCovered() {
   if (!evaluation) return null;
   return (
     <Panel
-      title={l.notCovered}
+      title={l.limits}
       id="overview-limits"
       frame={part}
       aside={
