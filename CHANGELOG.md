@@ -2,6 +2,13 @@
 
 ## [0.9.1](https://github.com/opus-domini/faber/compare/v0.9.0...v0.9.1) (2026-12-24)
 
+**Plan**, **Trace** and **Evidence** in `faber ui` now answer their question at a glance, on a desktop first and on any screen down to a phone.
+
+* **Plan** opens at the first milestone with work left, under one head with its title and its progress. The history of an item lists every entry with its result, date and title.
+* **Trace** lets you choose what to trace at the top of the list. One thread joins what a declaration requires, what validates it and its results.
+* **Evidence** says in each row what is left of an entry: how many of its items it still proves, which entry repaired it or took its place, or how much of what it reopened still waits. The entry shows the titles of its items and findings, not only their IDs.
+
+Arrows lead to the item before and after in the three views. Record formats, commands and managed files are the same as in 0.9.0.
 
 ### Features
 
