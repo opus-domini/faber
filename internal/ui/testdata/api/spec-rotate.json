@@ -19,8 +19,7 @@
     "reopenings": {},
     "latest": -1,
     "verdict": "",
-    "revision": "",
-    "pending": false
+    "revision": ""
   },
   "purpose": {
     "line": 11,
@@ -146,7 +145,8 @@
       "events": [],
       "limits": [],
       "evaluations": [],
-      "findings": []
+      "findings": [],
+      "judgements": []
     },
     "research": {
       "kind": "research",
@@ -177,7 +177,8 @@
       "events": [],
       "limits": [],
       "evaluations": [],
-      "findings": []
+      "findings": [],
+      "judgements": []
     },
     "plan": {
       "kind": "plan",
@@ -208,7 +209,8 @@
       "events": [],
       "limits": [],
       "evaluations": [],
-      "findings": []
+      "findings": [],
+      "judgements": []
     },
     "execution": {
       "kind": "execution",
@@ -239,7 +241,8 @@
       "events": [],
       "limits": [],
       "evaluations": [],
-      "findings": []
+      "findings": [],
+      "judgements": []
     },
     "review": {
       "kind": "review",
@@ -270,7 +273,8 @@
       "events": [],
       "limits": [],
       "evaluations": [],
-      "findings": []
+      "findings": [],
+      "judgements": []
     }
   }
 }

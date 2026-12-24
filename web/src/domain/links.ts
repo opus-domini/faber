@@ -38,7 +38,7 @@ export interface Links {
 
 // linksOf counts, for each link between the records, how many declarations
 // have it. A kind the requirements do not declare has no count, and neither
-// has a result that no completed evaluation gave.
+// has a result that no evaluation gave.
 export function linksOf(spec: Spec): Links {
   const { requirements } = spec.records;
   const { criteria, impacts, scope, scope_links } = requirements;

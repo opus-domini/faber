@@ -259,8 +259,8 @@ func (s *installedCommands) coverExercise(verb string, requests []map[string]any
 		caps = append(caps, c)
 		s.cover(verb, c.Subject, c.Action)
 	}
-	// A retirement belongs to its removal. An invalidation or index belongs
-	// to the amendment or review operation that precedes it in these examples.
+	// A retirement belongs to its removal. An invalidation belongs
+	// to the amendment that precedes it in these examples.
 	parent := -1
 	for _, e := range proposal.Effects {
 		if !generatedInstalledEffect(e.Op) {

@@ -1,6 +1,18 @@
 import type { Document, Event, Item } from "../../api.gen";
-import { lineParts } from "../../spec/entry-line";
-import { blockAt, mountHead, partOf, rowParts, shorten, slotIn, type RowTarget } from "./mount-row";
+import {
+  blockAt,
+  mountHead,
+  mountLines,
+  mountSection,
+  partOf,
+  rowParts,
+  shorten,
+  slotIn,
+  splitLine,
+  withoutProof,
+  type LineTarget,
+  type RowTarget,
+} from "./mount-row";
 
 // The places an execution gives to React: the board of its progress, the
 // limits that stand, the items with the entry behind each mark, and the
@@ -14,7 +26,7 @@ export type ExecutionTargets = {
   entries: Map<string, EntryTarget>;
 };
 
-type EntryTarget = RowTarget & { words: { slot: HTMLElement; word: string }[] };
+type EntryTarget = RowTarget & { words: LineTarget[] };
 
 type Restore = (() => void)[];
 
@@ -71,34 +83,8 @@ function runsOf(nodes: Node[]): string[] {
   return text.match(/(M\d+\.[A-Z]+|FINAL)\d+(–[A-Z]+\d+)?/g) ?? [];
 }
 
-// withoutProof leaves out the links that end a line of the progress, from the
-// last middle dot. The same entries stand beside the line, named for what they did.
-function withoutProof(line: Element, restore: Restore) {
-  const links: ChildNode[] = [];
-  let node = line.lastChild;
-  if (!(node instanceof HTMLElement) || !node.dataset.recordLink) return;
-  while (node && !(node instanceof Text && node.data.includes(" · "))) {
-    links.unshift(node);
-    node = node.previousSibling;
-  }
-  if (!(node instanceof Text)) return;
-  const text = node;
-  const whole = text.data;
-  for (const link of links) link.remove();
-  text.data = whole.replace(/ · [^·]*$/, "");
-  restore.push(() => {
-    text.data = whole;
-    line.append(...links);
-  });
-}
-
 function mountLimits(list: Element, targets: ExecutionTargets, restore: Restore) {
-  const section = document.createElement("section");
-  const title = document.createElement("h3");
-  section.dataset.limits = "";
-  list.before(section);
-  section.append(title, list);
-  restore.push(() => section.replaceWith(list));
+  const title = mountSection(list, "limits", restore);
   const rows = [...list.children].map((line) => {
     withoutProof(line, restore);
     const parts = splitLine(line, restore);
@@ -108,17 +94,6 @@ function mountLimits(list: Element, targets: ExecutionTargets, restore: Restore)
     return { links: row.links, ids: runsOf(parts.about) };
   });
   targets.limits = { title, rows };
-}
-
-// splitLine takes a line of the record apart and gives it back whole.
-function splitLine(line: Element, restore: Restore) {
-  const original = [...line.childNodes];
-  const parts = lineParts(line);
-  restore.push(() => {
-    if (parts.cut) parts.cut.node.data = parts.cut.whole;
-    line.replaceChildren(...original);
-  });
-  return parts;
 }
 
 // The names of the phases stand under the final checks alone.
@@ -180,32 +155,13 @@ function mountEntry(root: HTMLElement, event: Event, targets: ExecutionTargets, 
     title.removeAttribute("id");
     row.replaceWith(heading, ...blocks);
   });
-  const words: EntryTarget["words"] = [];
-  list.dataset.entryLines = "";
-  restore.push(() => delete list.dataset.entryLines);
-  let last = "";
-  for (const line of [...list.children] as HTMLElement[]) {
-    const word = line.firstElementChild?.textContent ?? "";
-    if (word === "Repairs") {
-      const next = line.nextSibling;
-      line.remove();
-      restore.push(() => list.insertBefore(line, next));
-      continue;
-    }
-    const parts = splitLine(line, restore);
-    const slot = document.createElement("span");
-    const about = document.createElement("span");
-    const text = document.createElement("div");
-    slot.dataset.word = word;
-    if (word === last) slot.dataset.same = "";
-    about.dataset.about = "";
-    about.append(...parts.about);
-    text.append(about, ...parts.text);
-    line.dataset.outcome = word;
-    line.replaceChildren(slot, text);
-    restore.push(() => delete line.dataset.outcome);
-    words.push({ slot, word });
-    last = word;
+  // A repair stands beside the entry, as a link of both.
+  for (const line of Array.from(list.children)) {
+    if (line.firstElementChild?.textContent !== "Repairs") continue;
+    const next = line.nextSibling;
+    line.remove();
+    restore.push(() => list.insertBefore(line, next));
   }
+  const words = mountLines(list, () => true, restore);
   targets.entries.set(event.id, { label: slotIn(heading, restore), links, words });
 }

@@ -99,7 +99,6 @@ export function Filters({
           { value: "not-approved", label: l.reviewNotApproved },
           { value: "changes", label: l.reviewChanges },
           { value: "blocked", label: l.reviewBlocked },
-          { value: "pending", label: l.reviewWaiting },
           { value: "unreviewed", label: l.reviewMissing },
         ]}
       />

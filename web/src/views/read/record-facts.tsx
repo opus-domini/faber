@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Mark } from "../../components/mark";
 import { fill, useLabels } from "../../i18n/labels";
-import { phaseLabel, statusLabel, trackLabel } from "../../i18n/status";
+import { statusLabel, trackLabel } from "../../i18n/status";
 import type { Labels } from "../../i18n/words";
 import type { FactTargets, FieldName } from "./mount-facts";
 
@@ -15,9 +15,6 @@ const names: Record<FieldName, keyof Labels> = {
   "Decided by": "choiceDecider",
   Date: "date",
   Source: "decisionSource",
-  Verdict: "verdict",
-  Phase: "phase",
-  Revision: "revision",
   Branch: "planBranch",
 };
 
@@ -56,15 +53,12 @@ export function RecordFacts({
   );
 }
 
-// A status and a verdict say themselves with their word and their icon, and
-// only the verdict is a judgement with a color.
+// A status says itself with its word and its icon.
 function Word({ name, token, written }: { name: FieldName; token: string; written: string }) {
   const l = useLabels();
   const title = fill(l.recordedValue, { value: written });
-  if (name === "Status" || name === "Verdict") {
+  if (name === "Status") {
     return <Mark token={token} label={statusLabel(l, token)} ground={false} title={title} />;
   }
-  return (
-    <span title={title}>{name === "Track" ? trackLabel(l, token) : phaseLabel(l, token)}</span>
-  );
+  return <span title={title}>{trackLabel(l, token)}</span>;
 }

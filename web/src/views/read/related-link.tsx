@@ -1,5 +1,5 @@
 import { Link, useParams } from "@tanstack/react-router";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import type { Item, Records } from "../../api.gen";
 import type { Tone } from "../../components/states";
 import { Inline } from "../../components/inline";
@@ -10,7 +10,13 @@ import { useLabels } from "../../i18n/labels";
 import { DeclarationPill } from "../../spec/marks";
 import { revisitLine } from "./use-record-links";
 
-export function DeclarationSource({ item }: { item: { id: string; line: number } }) {
+export function DeclarationSource({
+  item,
+  children = <DeclarationPill id={item.id} />,
+}: {
+  item: { id: string; line: number };
+  children?: ReactNode;
+}) {
   const l = useLabels();
   return (
     <Link
@@ -21,7 +27,7 @@ export function DeclarationSource({ item }: { item: { id: string; line: number }
       aria-label={`${l.source} ${item.id}`}
       title={`${l.source} · ${item.id}`}
     >
-      <DeclarationPill id={item.id} />
+      {children}
     </Link>
   );
 }
@@ -62,8 +68,9 @@ export function reference(records: Records, id: string, from?: string): Referenc
   if (task) return { id, record: "plan", line: task.line, title: task.text };
   const event = records.execution.events.find((event) => event.id === id);
   if (event) return { id, record: "execution", line: event.line, title: event.title };
-  const finding = records.review.findings.find((finding) => finding.id === id);
-  if (finding) return { id, record: "review", line: finding.line, title: finding.title };
+  const { evaluations, findings } = records.review;
+  const part = [...evaluations, ...findings].find((each) => each.id === id);
+  if (part) return { id, record: "review", line: part.line, title: part.title };
   const rule = requirements.rules[id];
   if (rule) return { id, record: "requirements", line: rule.line, title: rule.text };
   const criterion = requirements.criteria.find((c) => c.id === id);

@@ -89,13 +89,14 @@ var (
 	recordedValue = regexp.MustCompile(`^([0-9]{4}-[0-9]{2}-[0-9]{2})(?: on (\S.*))?$`)
 	outcomeValue  = regexp.MustCompile(`^([A-Z0-9][A-Z0-9., –]*?)(?: \((REV-[0-9]{3,}[REV0-9–, -]*)\))?(?:: +(\S.*))?$`)
 	entriesValue  = regexp.MustCompile(`^((?:\[EV-[0-9]{3,}\]\(#ev-[0-9]{3,}\)(?:, )?)+)(?: ([A-Z0-9][A-Z0-9., –]*?))?(?: \((REV-[0-9]{3,}[REV0-9–, -]*)\))?(?:: +(\S.*))?$`)
-	entryLink     = regexp.MustCompile(`^\[(EV-[0-9]{3,})\]\(#(ev-[0-9]{3,})\)$`)
+	sameRecord    = regexp.MustCompile(`^\[((?:EV|EVAL|REV)-[0-9]{3,})\]\(#((?:ev|eval|rev)-[0-9]{3,})\)$`)
 	entryHeading  = regexp.MustCompile(`^### (EV-[0-9]{3,})$`)
 )
 
 func eventID(index int) string { return fmt.Sprintf("EV-%03d", index+1) }
 
-func eventLink(id string) string { return "[" + id + "](#" + strings.ToLower(id) + ")" }
+// idLink points to the heading of an entry, a finding or an evaluation.
+func idLink(id string) string { return "[" + id + "](#" + strings.ToLower(id) + ")" }
 
 type executionLayout struct {
 	title, progress, evidence string
@@ -162,27 +163,37 @@ func (d *Document) inspectExecution(lines []markdown.Line, plan, scope *Document
 	if !d.Valid() {
 		return
 	}
-	d.progressAt, d.evidenceAt = lines[first].Offset, lines[last].Offset
-	d.checkProgress(lines[first].Number)
+	d.computedAt, d.entriesAt = lines[first].Offset, lines[last].Offset
+	section := d.past.progress(d.portuguese())
+	if d.checkComputed(lines[first].Number, section, "progress", "the plan and the evidence") {
+		d.past.locateItems(lines[first].Number, section)
+	}
 }
 
 func newlines(source []byte) string { return strings.ReplaceAll(string(source), "\r\n", "\n") }
 
-// checkProgress compares section 1 with the one the evidence gives.
-func (d *Document) checkProgress(line int) {
-	got := strings.Split(strings.TrimRight(newlines(d.source[d.progressAt:d.evidenceAt]), "\n"), "\n")
-	want := strings.Split(strings.TrimRight(d.past.progress(d.portuguese()), "\n"), "\n")
+// checkComputed compares section 1 with the one that Faber computes, line by line.
+func (d *Document) checkComputed(line int, section, code, source string) bool {
+	got := strings.Split(strings.TrimRight(newlines(d.source[d.computedAt:d.entriesAt]), "\n"), "\n")
+	want := strings.Split(strings.TrimRight(section, "\n"), "\n")
 	for i := range max(len(got), len(want)) {
 		switch {
 		case i >= len(want):
-			d.Problem(line+i, "progress", "Remove this line. Section 1 is computed from the plan and the evidence")
-			return
+			d.Problem(line+i, code, "Remove this line. Section 1 is computed from "+source)
+			return false
 		case i >= len(got) || got[i] != want[i]:
-			d.Problem(line+min(i, len(got)-1), "progress", "Section 1 disagrees with the plan and the evidence. Expected "+strconv.Quote(want[i]))
-			return
+			d.Problem(line+min(i, len(got)-1), code, "Section 1 disagrees with "+source+". Expected "+strconv.Quote(want[i]))
+			return false
 		}
-		if m := progressItem.FindStringSubmatch(got[i]); m != nil {
-			d.past.lines[m[1]] = line + i
+	}
+	return true
+}
+
+// locateItems finds the line of each checkbox in section 1.
+func (h *history) locateItems(line int, section string) {
+	for i, text := range strings.Split(section, "\n") {
+		if m := progressItem.FindStringSubmatch(text); m != nil {
+			h.lines[m[1]] = line + i
 		}
 	}
 }
@@ -267,7 +278,7 @@ func (e *Event) readLine(word, value string, line int) error {
 		e.Date, e.Revision = m[1], m[2]
 		return nil
 	case repairsWord:
-		ids, err := readEntryLinks(value)
+		ids, err := readLinks(value)
 		if err != nil || e.Repairs != nil {
 			return fmt.Errorf("link the entries that %s repairs once, as [EV-001](#ev-001)", e.ID)
 		}
@@ -284,7 +295,7 @@ func (e *Event) readLine(word, value string, line int) error {
 		if m == nil {
 			return fmt.Errorf("write %s in %s as - **%s** [EV-001](#ev-001)%s: why", word, e.ID, word, map[bool]string{true: " M01.VAL01"}[word == liftedWord])
 		}
-		entries, err := readEntryLinks(m[1])
+		entries, err := readLinks(m[1])
 		if err != nil {
 			return err
 		}
@@ -307,12 +318,12 @@ func (e *Event) readLine(word, value string, line int) error {
 	return nil
 }
 
-func readEntryLinks(value string) ([]string, error) {
+func readLinks(value string) ([]string, error) {
 	var ids []string
 	for part := range strings.SplitSeq(strings.TrimSuffix(value, ", "), ", ") {
-		m := entryLink.FindStringSubmatch(part)
+		m := sameRecord.FindStringSubmatch(part)
 		if m == nil || strings.ToLower(m[1]) != m[2] || slices.Contains(ids, m[1]) {
-			return nil, fmt.Errorf("link each earlier entry once, as [EV-001](#ev-001)")
+			return nil, fmt.Errorf("link each ID once, to its own heading, as [EV-001](#ev-001)")
 		}
 		ids = append(ids, m[1])
 	}
@@ -371,12 +382,12 @@ func (e Event) markdown() string {
 	}
 	b.WriteString("\n")
 	if len(e.Repairs) > 0 {
-		fmt.Fprintf(&b, "- **%s** %s\n", repairsWord, eventLinks(e.Repairs))
+		fmt.Fprintf(&b, "- **%s** %s\n", repairsWord, idLinks(e.Repairs))
 	}
 	for _, o := range e.Outcomes {
 		b.WriteString("- **" + o.Word + "**")
 		if len(o.Entries) > 0 {
-			b.WriteString(" " + eventLinks(o.Entries))
+			b.WriteString(" " + idLinks(o.Entries))
 		}
 		if len(o.IDs) > 0 {
 			b.WriteString(" " + compactIDs(o.IDs))
@@ -395,10 +406,10 @@ func (e Event) markdown() string {
 	return b.String()
 }
 
-func eventLinks(ids []string) string {
+func idLinks(ids []string) string {
 	links := make([]string, len(ids))
 	for i, id := range ids {
-		links[i] = eventLink(id)
+		links[i] = idLink(id)
 	}
 	return strings.Join(links, ", ")
 }

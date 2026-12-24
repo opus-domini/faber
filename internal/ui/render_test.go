@@ -143,16 +143,16 @@ Literal </template> <b>text</b> <https://example.invalid> ![remote](https://exam
 `
 
 func TestRecordCitations(t *testing.T) {
-	const source = `[DEC-03](requirements.md#dec-03) [AMD-01](requirements.md#amd-01) [DEC-09](plan.md#dec-09) [EVAL-004](review.md#eval-004)
-[DEC-02](#dec-02) [accepted layout](#dec-01) [Q-01](#q-01) [AMD-01](#amd-01)
+	const source = `[DEC-03](requirements.md#dec-03) [AMD-01](requirements.md#amd-01) [DEC-09](plan.md#dec-09) [EVAL-004](review.md#eval-004) [REV-012](review.md#rev-012)
+[DEC-02](#dec-02) [accepted layout](#dec-01) [Q-01](#q-01) [AMD-01](#amd-01) [REV-001](#rev-001)
 [DEC-02](#dec-02/other) [Q-01](other.md#q-01) [DEC-03](../requirements.md#dec-03) [DEC-03](https://example.invalid/requirements.md#dec-03)`
 	body, err := formatRecord([]byte(source), 1, nil)
-	if err != nil || strings.Contains(body, "<a ") || strings.Count(body, "data-record-link=") != 8 {
+	if err != nil || strings.Contains(body, "<a ") || strings.Count(body, "data-record-link=") != 10 {
 		t.Fatal(body, err)
 	}
 	for _, target := range []string{
-		"requirements.md#dec-03", "requirements.md#amd-01", "plan.md#dec-09", "review.md#eval-004",
-		"#dec-02", "#dec-01", "#q-01", "#amd-01",
+		"requirements.md#dec-03", "requirements.md#amd-01", "plan.md#dec-09", "review.md#eval-004", "review.md#rev-012",
+		"#dec-02", "#dec-01", "#q-01", "#amd-01", "#rev-001",
 	} {
 		if !strings.Contains(body, `data-record-link="`+target+`"`) {
 			t.Errorf("missing citation %s in %s", target, body)
@@ -326,28 +326,39 @@ func TestAPILocatesTheWork(t *testing.T) {
 		}
 	}
 	review := strings.Split(answer.Records.Review.Source, "\n")
-	for i, want := range []struct{ summary, next string }{
-		{"The sweep works, and a confirmed seat can still be released.", "Hold the row while the sweep decides."},
-		{"Criteria · 2 pass. Findings · 1 resolved · 1 open.", "Open at this revision · <code><span>REV-002</span></code>."},
+	for i, want := range []struct{ text, checks string }{
+		{"The sweep works, and a confirmed seat can still be released.", "Tests, then a reading of the scheduler."},
+		{"", "I ran the sweep twice."},
 	} {
 		e := answer.Records.Review.Evaluations[i]
-		for heading, got := range map[string]struct {
-			Fragment
-			want string
-		}{"### 1. ": {e.Summary, want.summary}, "### 5. ": {e.Next, want.next}} {
-			above := got.Line - 1
-			for above > 0 && review[above-1] == "" {
-				above--
+		if review[e.Line-1] != "### "+e.ID || review[e.Line+1] != "**"+e.Title+"**" {
+			t.Errorf("%s: line %d is not its heading", e.ID, e.Line)
+		}
+		for want, got := range map[string]Fragment{want.text: e.Text, want.checks: e.Checks} {
+			if want == "" {
+				if got != (Fragment{}) {
+					t.Errorf("%s opens with %+v, and it has no text", e.ID, got)
+				}
+				continue
 			}
-			if above < 1 || review[got.Line-1] == "" || !strings.HasPrefix(review[above-1], heading) {
-				t.Errorf("%s: line %d is not the first with text below %q", e.ID, got.Line, heading)
+			if review[got.Line-1] != want || !strings.HasPrefix(got.HTML, fmt.Sprintf(`<p data-line="%d">%s</p>`, got.Line, want)) {
+				t.Errorf("%s: line %d is not %q: %s", e.ID, got.Line, want, got.HTML)
 			}
-			if !strings.Contains(got.HTML, fmt.Sprintf(`data-line="%d"`, got.Line)) {
-				t.Errorf("%s: %q does not start at line %d", e.ID, got.HTML, got.Line)
+		}
+		for _, r := range e.Results {
+			if !strings.HasPrefix(review[r.Line-1], "- **"+r.Word+"** "+r.IDs[0]) {
+				t.Errorf("%s: line %d is not %s", e.ID, r.Line, r.Word)
 			}
-			if strings.Count(got.HTML, "<p ") != 1 || !strings.Contains(got.HTML, ">"+got.want+"</p>") {
-				t.Errorf("%s: %q holds more or less than %q", e.ID, got.HTML, got.want)
+		}
+		for _, d := range e.Decisions {
+			if !strings.HasPrefix(review[d.Line-1], "- **"+d.Word+"** ["+d.IDs[0]) {
+				t.Errorf("%s: line %d is not %s", e.ID, d.Line, d.Word)
 			}
+		}
+	}
+	for _, f := range answer.Records.Review.Findings {
+		if review[f.Line-1] != "##### "+f.ID || review[f.End-1] != "##### REV-002" && review[f.End-1] != "#### Criteria" {
+			t.Errorf("%s: lines %d to %d are not its text", f.ID, f.Line, f.End)
 		}
 	}
 }
@@ -457,15 +468,22 @@ func TestAPIAgreesWithStatus(t *testing.T) {
 	if answer.Purpose.Line != 16 || !strings.Contains(answer.Purpose.HTML, "A reservation that nobody confirms holds its seat forever.") || strings.Contains(answer.Purpose.HTML, "<table") {
 		t.Fatalf("purpose: %+v", answer.Purpose)
 	}
-	// The passage of a finding is its body, inert, from its first line of text.
+	// The text of a finding is what lies between its fields, inert.
 	review := answer.Records.Review
-	if len(review.Findings) != 2 || review.Findings[0].Passage.Line != review.Findings[0].Line+2 ||
-		!strings.Contains(review.Findings[0].Passage.HTML, "&lt;img src=x onerror=") || strings.Contains(review.Findings[0].Passage.HTML, "<img") ||
-		!strings.Contains(review.Findings[0].Passage.HTML, "Reproduction") || strings.Contains(review.Findings[0].Passage.HTML, "Name the clock") {
-		t.Fatalf("passage: %+v", review.Findings)
+	first := review.Findings[0]
+	if len(review.Findings) != 2 || first.Where != "`internal/sweep/sweep.go:41`" || first.Fix != "Hold the row while the sweep decides." ||
+		!strings.Contains(first.Text.HTML, "&lt;img src=x onerror=") || strings.Contains(first.Text.HTML, "<img") ||
+		!strings.Contains(first.Text.HTML, "<strong>Read</strong> the seat again.") || strings.Contains(first.Text.HTML, "Hold the row") || strings.Contains(first.Text.HTML, "sweep.go") {
+		t.Fatalf("finding: %+v", review.Findings)
 	}
-	if d := review.Evaluations[1].Decisions; len(d) != 2 || d[1].ID != "REV-002" || d[1].Status != "PARTIAL" || d[1].Text != "Renamed in the sweep and not in the tests." {
+	if first.Word != "Resolved" || first.Raised != "EVAL-001" || first.Evaluation != "EVAL-002" || review.Findings[1].Word != "Partial" {
+		t.Fatalf("standing: %+v", review.Findings)
+	}
+	if d := review.Evaluations[1].Decisions; len(d) != 2 || !slices.Equal(d[1].IDs, []string{"REV-002"}) || d[1].Word != "Partial" || d[1].Text != "Renamed in the sweep and not in the tests." || !slices.Equal(d[0].Sources, []string{"EV-003"}) {
 		t.Fatalf("decisions: %+v", d)
+	}
+	if j := review.Judgements; len(j) != 2 || j[0].ID != "AC-01" || j[0].Evaluation != "EVAL-001" || j[1].Word != "Passed" || j[1].Evaluation != "EVAL-002" {
+		t.Fatalf("judgements: %+v", j)
 	}
 }
 

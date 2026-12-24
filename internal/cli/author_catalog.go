@@ -14,7 +14,6 @@ const (
 	statusField             = "status"
 	taskSubject             = "TASK"
 	adrEditCommand          = "adr edit"
-	reviewEditCommand       = "review edit"
 	researchEditCommand     = "research edit"
 	planEditCommand         = "plan edit"
 	requirementsEditCommand = "requirements edit"
@@ -139,14 +138,6 @@ var editorDefaults = map[editorAction][]string{
 	{spec.Plan, planEditCommand, deferOp}:           {draftDecision},
 	{spec.Plan, planEditCommand, supersedeOp}:       {draftDecision},
 
-	{spec.Review, reviewEditCommand, "set-field"}:       {dateField, phaseField, revisionField, summaryField, "verification", "findings", "next"},
-	{spec.Review, reviewEditCommand, "set-result"}:      {"AC"},
-	{spec.Review, reviewEditCommand, "set-decision"}:    {findingSubject},
-	{spec.Review, reviewEditCommand, addFinding}:        {findingSubject},
-	{spec.Review, reviewEditCommand, "set-finding"}:     {findingSubject},
-	{spec.Review, reviewEditCommand, withdrawFinding}:   {findingSubject},
-	{spec.Review, reviewEditCommand, completeDraftItem}: {evaluationSubject},
-
 	{docsRole, adrEditCommand, setADRField}:    {portalTitleKey, dateField, statusField, contextField, "decision", alternativesField, consequencesField},
 	{docsRole, adrEditCommand, catalogOp}:      {adrKind},
 	{docsRole, adrEditCommand, linkOp}:         {adrKind},
@@ -161,7 +152,6 @@ func authorCapabilities() authorCatalog {
 	a.Operations = append(a.Operations, researchCapabilities()...)
 	a.Operations = append(a.Operations, planCapabilities()...)
 	a.Operations = append(a.Operations, executionCapabilities()...)
-	a.Operations = append(a.Operations, reviewTransitions()...)
 	a.Operations = append(a.Operations, reviewCapabilities()...)
 	a.Operations = append(a.Operations, portalCapabilities()...)
 	for i, op := range a.Operations {

@@ -13,7 +13,6 @@ import (
 
 	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/portal"
-	"github.com/opus-domini/faber/internal/spec"
 	"github.com/opus-domini/faber/pkg/faber"
 )
 
@@ -90,9 +89,6 @@ func newAuthorReconcileCmd(d authorDomain) *cobra.Command {
 			"Never replay after a lost reply.",
 		Args: oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if d.Role == spec.Review && a.from != "" && a.from != "-" {
-				return inputError("from", "Only stdin can supply a review proposal. Use --from -.")
-			}
 			if a.from == "" || a.review == "" {
 				return inputError("from", "Without --from and --review the request and effects cannot be verified. Do not replay.")
 			}
@@ -108,7 +104,7 @@ func newAuthorReconcileCmd(d authorDomain) *cobra.Command {
 			return reconcileAuthor(cmd, d, args[0], a, status, receipt)
 		},
 	}
-	addReviewedFlags(cmd, &a, d.Role)
+	addReviewedFlags(cmd, &a)
 	cmd.Flags().StringVar(&status, "writer-status", authorUnknown, "Observed exit code, terminated without a known code, or unknown if the writer may still run")
 	cmd.Flags().StringVar(&receipt, "receipt", "", "Complete JSON writer response with type receipt, if available")
 	return cmd

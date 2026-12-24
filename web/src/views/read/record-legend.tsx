@@ -21,9 +21,9 @@ function familiesOf(record: Document, items: Item[]) {
         items,
         record.events,
         record.evaluations,
-        record.evaluations.flatMap(({ results }) => results),
         record.findings,
       ].flatMap((list) => list.map(({ id }) => id)),
+      ...record.evaluations.flatMap(({ results }) => results.flatMap(({ ids }) => ids)),
     ].map((id) => id.replace(/^M\d+\./, "").match(/^[A-Z]+/)?.[0]),
   );
   return families.filter((family) => present.has(family));

@@ -286,7 +286,7 @@ func TestAPIListsSpecsNewestFirst(t *testing.T) {
 	if expire.Title != "expire stale reservations" || !expire.Summary.Plan || expire.Summary.Items != (Progress{Marked: 4, Total: 6, Reopenings: 1}) {
 		t.Errorf("expire: %+v", expire)
 	}
-	if expire.Summary.Latest != 1 || expire.Summary.Verdict != "APPROVED" || expire.Summary.Revision != "d4e5f6a" || !expire.Summary.Pending {
+	if expire.Summary.Latest != 1 || expire.Summary.Verdict != "APPROVED" || expire.Summary.Revision != "d4e5f6a" {
 		t.Errorf("expire review: %+v", expire.Summary)
 	}
 	if rotate.Summary.Plan || rotate.Summary.Latest != -1 || rotate.Summary.Verdict != "" {
@@ -531,36 +531,66 @@ func FuzzAPIRequest(f *testing.F) {
 	})
 }
 
-func TestIncompleteReviewAndInvalidExecution(t *testing.T) {
-	h, dir := handler(t)
-	change := func(file string, substitutions ...string) {
+// TestWhatTheReviewCovers compares what the reviewer read with the project. An
+// evaluation that does not say what it read, and a project without an answer from
+// Git, leave the question open.
+func TestWhatTheReviewCovers(t *testing.T) {
+	const read = "sha256:1b4f0e9851971998e732078544c96b36c3d01cedf7caa332359d6f1d83567014"
+	root, _ := project(t)
+	held := func(content func(*os.Root) (string, error), find func(*os.Root, []string) (map[string]string, error)) (first, second Held) {
 		t.Helper()
-		path := filepath.Join(dir, "specs", expireID, file)
-		before, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		after := strings.NewReplacer(substitutions...).Replace(string(before))
-		if after == string(before) {
-			t.Fatalf("unchanged %s", file)
-		}
-		if err := os.WriteFile(path, []byte(after), 0600); err != nil {
-			t.Fatal(err)
+		h := Handler(Options{Root: root, Bundle: page, Content: content, FindContent: find}, port)
+		var answer Spec
+		decode(t, get(h, http.MethodGet, "/api/specs/"+expireID), http.StatusOK, &answer)
+		return answer.Records.Review.Evaluations[0].Held, answer.Records.Review.Evaluations[1].Held
+	}
+	is := func(content string) func(*os.Root) (string, error) {
+		return func(*os.Root) (string, error) { return content, nil }
+	}
+	commits := func(found map[string]string) func(*os.Root, []string) (map[string]string, error) {
+		return func(_ *os.Root, contents []string) (map[string]string, error) {
+			if !slices.Equal(contents, []string{read}) {
+				t.Errorf("asked for %v", contents)
+			}
+			return found, nil
 		}
 	}
-	change("review.md", "- **Verdict** PENDING", "- **Verdict** APPROVED", "AC-01: PENDING — ...", "AC-01: PASS — One hour passed.", "REV-002: OPEN — ...", "REV-002: RESOLVED — Tested again.")
-	var answer Spec
-	decode(t, get(h, http.MethodGet, "/api/specs/"+expireID), http.StatusOK, &answer)
-	review := answer.Records.Review
-	draft := review.Evaluations[2]
-	if draft.Summary != (Fragment{}) || draft.Next != (Fragment{}) {
-		t.Fatalf("a draft concluded: %+v", draft)
+	broken := func(*os.Root) (string, error) { return "", os.ErrPermission }
+	lost := func(*os.Root, []string) (map[string]string, error) { return nil, os.ErrPermission }
+	for name, c := range map[string]struct {
+		content func(*os.Root) (string, error)
+		find    func(*os.Root, []string) (map[string]string, error)
+		want    Held
+	}{
+		"the same":                  {is(read), commits(nil), Held{Known: true, Now: true}},
+		"the same, and committed":   {is(read), commits(map[string]string{read: "a1b2c3d"}), Held{Known: true, Now: true, Commit: "a1b2c3d"}},
+		"changed after that commit": {is("sha256:other"), commits(map[string]string{read: "a1b2c3d"}), Held{Known: true, Commit: "a1b2c3d"}},
+		"in no commit":              {is("sha256:other"), commits(nil), Held{Known: true}},
+		"no commit in the project":  {is(""), commits(nil), Held{}},
+		"no answer about the files": {broken, commits(nil), Held{}},
+		"no answer about commits":   {is(read), lost, Held{}},
+		"nothing to ask":            {nil, nil, Held{}},
+	} {
+		if first, second := held(c.content, c.find); first != (Held{}) || second != c.want {
+			t.Errorf("%s: %+v and %+v, want nothing and %+v", name, first, second, c.want)
+		}
 	}
-	if draft.Complete || draft.Verdict != "PENDING" || len(draft.Decisions)+len(draft.Results) > 0 || len(draft.Open) != 1 || draft.Open[0] != "REV-002" ||
-		answer.Summary.Latest != 1 || !answer.Summary.Pending || !strings.Contains(review.HTML, "Tested again.") {
-		t.Fatalf("draft changed outcome: %+v, %+v", draft, answer.Summary)
+}
+
+func TestInvalidExecutionKeepsThePlan(t *testing.T) {
+	h, dir := handler(t)
+	path := filepath.Join(dir, "specs", expireID, "execution.md")
+	before, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
 	}
-	change("execution.md", "- [x] M01.TASK01", "- [ ] M01.TASK01")
+	after := strings.Replace(string(before), "- [x] M01.TASK01", "- [ ] M01.TASK01", 1)
+	if after == string(before) {
+		t.Fatal("unchanged execution.md")
+	}
+	if err := os.WriteFile(path, []byte(after), 0600); err != nil {
+		t.Fatal(err)
+	}
 	var broken Spec
 	decode(t, get(h, http.MethodGet, "/api/specs/"+expireID), http.StatusOK, &broken)
 	plan := broken.Records.Plan

@@ -23,19 +23,20 @@ func TestSessionStatus(t *testing.T) {
 		}
 		return got
 	}
-	if s := read(); s.Latest != nil || s.Pending != nil || !slices.Contains(s.OpenItems, "M01.TASK01") || !slices.Contains(s.OpenItems, "FINAL01") {
+	if s := read(); s.Latest != nil || s.NextFinding != "" || s.Project != "no commit" || !slices.Contains(s.OpenItems, "M01.TASK01") || !slices.Contains(s.OpenItems, "FINAL01") {
 		t.Fatal(s)
 	}
 	approveFixture(t, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
 	recordEntry(t, 0, "done", "Verified fixture", "M01.TASK01")
 	cliResult(t, 0, "review", "new", workflowID)
-	putFile(t, workflowDir+"review.md", completedReview(t))
-	first := indexReview(t, workflowID)
-	cliResult(t, 0, "review", "reassess", workflowID, "--expect", digest(first), "--phase", "ci", "--revision", "diff B")
+	if s := read(); s.Latest != nil || s.NextFinding != "REV-001" || s.Project != "no commit after EV-001" {
+		t.Fatal(s)
+	}
+	evaluate(t, 0, requestedChanges)
 	got := read()
-	if got.Latest == nil || got.Pending == nil || got.Latest.Verdict != "APPROVED" || got.Latest.ID != "EVAL-001" || got.Pending.Verdict != "PENDING" ||
-		got.Pending.ID != "EVAL-002" || got.Pending.Phase != "ci" || got.Records[spec.Review].Digest != digest(cliResult(t, 0, "review", "show", workflowID)) ||
+	if got.Latest == nil || got.Latest.Verdict != "CHANGES_REQUESTED" || got.Latest.ID != "EVAL-001" || !slices.Equal(got.Latest.Open, []string{"REV-001"}) || got.NextFinding != "REV-002" ||
+		got.Records[spec.Review].Digest != digest(cliResult(t, 0, "review", "show", workflowID)) ||
 		slices.Contains(got.OpenItems, "M01.TASK01") || !slices.Contains(got.OpenItems, "M01.VAL01") {
 		t.Fatal(got)
 	}

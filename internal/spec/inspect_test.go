@@ -82,7 +82,7 @@ Measure drift in the pilot.
 **Revisit when** Both clocks
 have been measured.`)
 
-	for _, s := range []string{"", "### M01: step\r\n- [ ] M01.TASK01: read\r\n", "- [ ] broken", "~~~\n- [x] M01.TASK01: skip", "<!-- faber:index -->\n<!-- /faber:index -->\n\n## EVAL-001\n\n- **Date** 2026-12-12\n- **Phase** local", "<div>\n- [ ] item\n</div>", "- [ ] item\n===\n", "## 5. Milestones\n\n### M01: Work\n- [X] M01.VAL01 (AC-01): check"} {
+	for _, s := range []string{"", "### M01: step\r\n- [ ] M01.TASK01: read\r\n", "- [ ] broken", "~~~\n- [x] M01.TASK01: skip", "# Review\n\n## 1. Verdict\n\nNo evaluation yet.\n\n## 2. Evaluations\n\n### EVAL-001\n\n**One timer wins**\n\n- **Verdict** BLOCKED\n- **Reviewed** 2026-12-12 on abc1234\n- **Limit** One client.\n\n<!-- faber:reviewed after EV-001 -->\n\n#### Findings\n\n##### REV-001\n\n**Two win**\n\n- **Severity** BLOCKER\n- **Where** `a.go:1`\n\nBoth won.\n\n- **Fix** Lock.\n\n#### Criteria\n\n- **Failed** AC-01 ([REV-001](#rev-001)): both won.\n\n#### Checks\n\nTwo clients.", "<div>\n- [ ] item\n</div>", "- [ ] item\n===\n", "## 5. Milestones\n\n### M01: Work\n- [X] M01.VAL01 (AC-01): check"} {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, s string) {

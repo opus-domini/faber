@@ -52,7 +52,7 @@ Faber installs files. Your agent runtime supplies file access, command execution
 
 Run `faber version --json` alone and wait for the result before accessing a project. For guarded edits, require protocol `1` in `authoring.limits.version` and both the editor and its reconciliation command in `capabilities`. To add a task, for example, find `plan edit`, `TASK` and `add` in the same row of `authoring.operations`. Check its phase, fields, `parent` selector and permitted relationships. If support is missing or uncertain, report the gap and stop before making any project call.
 
-For a [focused read](../reference/skills.md#read-a-specific-record), check the command and its selector in the same operation. For example, `review show` with `--index` is a default read. The separate `review index` command rewrites the Markdown index and requires authority to change the review.
+For a [focused read](../reference/skills.md#read-a-specific-record), check the command and its selector in the same operation. For example, `review show` with `--index` is a default read. `review record` adds an evaluation and requires the authority of an independent reviewer.
 
 For an authorized edit with `default: true`, use the reviewed CLI workflow. For `default: false`, obtain explicit opt-in for that operation on this task. Check [all operations in the batch](../reference/skills.md#draft-editing) before proposing any change. A person can still write drafts in Markdown. The [two recorded approvals](lifecycle.md#check-the-revision-before-advancing) are required either way.
 

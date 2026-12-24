@@ -2,89 +2,122 @@ import type { ComponentProps } from "react";
 import { Icon } from "../components/icons";
 import { Mark } from "../components/mark";
 import { Pill } from "../components/pill";
-import { inkClass, item, lookOf, severity } from "../components/states";
+import { inkClass, item, resultLook, severityTone } from "../components/states";
+import type { Evaluation, Finding } from "../api.gen";
 import type { ItemState } from "../domain/checklist";
+import { revisionOf } from "../domain/facts";
 import { fill, useLabels, type Labels } from "../i18n/labels";
 import { phaseLabel, statusLabel } from "../i18n/status";
 
-export function Status({
-  token,
-  count,
-  ground = true,
-}: {
-  token: string;
-  count?: number;
-  ground?: boolean;
-}) {
+// ResultWord is what an evaluation concluded about a criterion.
+export function ResultWord({ word }: { word: string }) {
   const l = useLabels();
-  return (
-    <Mark
-      token={token}
-      label={statusLabel(l, token, count)}
-      title={fill(l.recordedValue, { value: token })}
-      count={count}
-      ground={ground}
-    />
-  );
+  return <Mark token={word} label={statusLabel(l, word)} look={resultLook(word)} ground={false} />;
 }
 
 // ResultIcon is the result an evaluation gave a criterion as its icon, with its
 // words for a reader that does not see it. An evaluation that gave none has a
 // dash.
-export function ResultIcon({
-  evaluation,
-  status,
-}: {
-  evaluation: string;
-  status: string | undefined;
-}) {
+export function ResultIcon({ evaluation, word }: { evaluation: string; word: string | undefined }) {
   const l = useLabels();
-  const look = lookOf(status ?? "");
-  const words = `${evaluation} · ${status ? statusLabel(l, status) : l.notJudged}`;
+  const look = resultLook(word ?? "");
+  const words = `${evaluation} · ${word ? statusLabel(l, word) : l.notJudged}`;
   return (
     <span
-      className={`flex h-5 shrink-0 items-center ${status ? inkClass[look.tone] : "text-muted"}`}
+      className={`flex h-5 shrink-0 items-center ${word ? inkClass[look.tone] : "text-muted"}`}
       title={words}
-      data-result={status ?? ""}
-      data-tone={status ? look.tone : undefined}
+      data-result={word ?? ""}
+      data-tone={word ? look.tone : undefined}
     >
-      <Icon name={status ? look.icon : "minus"} />
+      <Icon name={word ? look.icon : "minus"} />
       <span className="sr-only">{words}</span>
     </span>
   );
 }
 
-export function Severity({ token, ground = false }: { token: string; ground?: boolean }) {
+// Severity colors a finding that stays open. A resolved one keeps the word.
+export function Severity({ finding: { severity, word } }: { finding: Finding }) {
   const l = useLabels();
+  const tone = word === "Resolved" ? "grey" : severityTone(severity);
   return (
-    <Mark
-      token={token}
-      label={statusLabel(l, token)}
-      look={severity}
-      ground={ground}
-      title={fill(l.recordedValue, { value: token })}
+    <span
+      className={`text-sm whitespace-nowrap ${inkClass[tone]} ${tone === "grey" ? "" : "font-semibold"}`}
+      title={fill(l.recordedValue, { value: severity })}
+      data-severity={severity}
+      data-tone={tone}
+    >
+      {statusLabel(l, severity)}
+    </span>
+  );
+}
+
+// FindingPill is the ID of a finding, amber while the finding stays open.
+export function FindingPill({ finding, size }: { finding: Finding; size?: "sm" | "md" }) {
+  return (
+    <DeclarationPill
+      id={finding.id}
+      tone={finding.word === "Resolved" ? "grey" : "amber"}
+      {...(size ? { size } : {})}
     />
   );
 }
 
-// A pending first review in the list has no recorded verdict yet.
-export function Verdict({
-  verdict,
-  ground = true,
-}: {
-  verdict: string | undefined;
-  ground?: boolean;
-}) {
+export function Verdict({ verdict, ground = true }: { verdict: string; ground?: boolean }) {
   const l = useLabels();
-  const token = verdict ?? "PENDING";
-  const label = verdict === undefined ? l.reviewWaiting : statusLabel(l, verdict);
   return (
     <span
       className="inline-flex max-w-full min-w-0"
       data-verdict={verdict}
-      title={verdict && fill(l.recordedVerdict, { verdict })}
+      title={fill(l.recordedVerdict, { verdict })}
     >
-      <Mark token={token} label={label} ground={ground} />
+      <Mark token={verdict} label={statusLabel(l, verdict)} ground={ground} />
+    </span>
+  );
+}
+
+// Reviewed says when an evaluation read the project, and at which commit. A
+// record of older work can name the revision in words.
+export function Reviewed({
+  evaluation: { date, revision },
+  brief = false,
+}: {
+  evaluation: Evaluation;
+  brief?: boolean;
+}) {
+  const l = useLabels();
+  const { name, commit, uncommitted } = revisionOf(revision);
+  return (
+    <span className="caps-middle text-muted" data-reviewed={revision}>
+      {date === "Unrecorded" ? l.unrecorded : date}
+      {name && " · "}
+      {commit ? (
+        <code className="bg-transparent p-0 text-[0.875em]" translate="no" title={revision}>
+          {name}
+        </code>
+      ) : (
+        <span title={revision} data-written="">
+          {name}
+        </span>
+      )}
+      {uncommitted &&
+        (brief ? (
+          <>
+            <span aria-hidden="true"> +</span>
+            <span className="sr-only">, {l.uncommitted}</span>
+          </>
+        ) : (
+          ` + ${l.uncommitted}`
+        ))}
+    </span>
+  );
+}
+
+// OpenCount says how many findings an evaluation leaves open.
+export function OpenCount({ evaluation: { open } }: { evaluation: Evaluation }) {
+  const l = useLabels();
+  return (
+    <span className={`whitespace-nowrap ${open.length ? "text-warning" : "text-muted"}`}>
+      {open.length ? fill(l.openCount, { n: open.length }) : l.nothingOpen}
     </span>
   );
 }
@@ -139,10 +172,11 @@ export function declarationStyle(id: string) {
   }
   if (id.startsWith("G-")) return { tone: "green", ink: inkClass.green } as const;
   if (id.startsWith("NG-")) return { tone: "grey", ink: inkClass.grey } as const;
-  if (id.startsWith("RISK-") || id.startsWith("AMD-") || id.startsWith("REV-"))
+  if (id.startsWith("RISK-") || id.startsWith("AMD-"))
     return { tone: "amber", ink: inkClass.amber } as const;
-  // The parts of the work carry no color of their own: an item, an entry and an evaluation.
-  if (/^(M\d|FINAL|EV-|EVAL-)/.test(id)) return { tone: "grey", ink: "text-ink" } as const;
+  // The parts of the work carry no color of their own: an item, an entry, an
+  // evaluation and a finding, which is amber only while it stays open.
+  if (/^(M\d|FINAL|EV-|EVAL-|REV-)/.test(id)) return { tone: "grey", ink: "text-ink" } as const;
   return { tone: "accent", ink: "text-accent" } as const;
 }
 

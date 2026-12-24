@@ -37,6 +37,31 @@ func op(name, text string, ids ...string) spec.EntryEdit {
 
 func title(text string) spec.EntryEdit { return spec.EntryEdit{Op: "title", Text: text} }
 
+// entry is what one call records: a title and one operation, with its IDs.
+func entry(title, op, text string, ids ...string) []spec.EntryEdit {
+	return []spec.EntryEdit{{Op: "title", Text: title}, {Op: op, IDs: ids, Text: text}}
+}
+
+func (p project) tryRecord(edits ...spec.EntryEdit) (spec.Edit, error) {
+	p.t.Helper()
+	r := p.inspect()
+	return r.Record(p.root, spec.Change{Expected: r.Records[spec.Execution].Digest, Revision: "abc1234"}, edits)
+}
+
+func (p project) record(edits ...spec.EntryEdit) spec.Edit {
+	p.t.Helper()
+	edit, err := p.tryRecord(edits...)
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	return edit
+}
+
+// finish does and checks all the work of the first milestone.
+func finish(title, text string) []spec.EntryEdit {
+	return append(entry(title, "done", "", "M01.TASK01"), spec.EntryEdit{Op: "pass", IDs: []string{"M01.VAL01", "M01.CLOSE01"}, Text: text})
+}
+
 func TestExecutionStartsWithEveryItemOpen(t *testing.T) {
 	p := executing(t)
 	body := p.read(spec.Execution)

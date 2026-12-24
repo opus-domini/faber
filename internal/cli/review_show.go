@@ -10,56 +10,28 @@ import (
 	"github.com/opus-domini/faber/internal/spec"
 )
 
-func reviewSelection(cmd *cobra.Command, round, item string) error {
-	flags := cmd.Flags()
-	index, _ := flags.GetBool("index")
-	if index && (flags.Changed("round") || flags.Changed("item")) || !index && (round == "" || flags.Changed("item") && item == "") {
-		return inputError("round", "Choose --index or --round EVAL-ID with optional --item ID.")
-	}
-	return nil
-}
-
-func showReview(cmd *cobra.Command, root *os.Root, query, round, item string) error {
-	if err := reviewSelection(cmd, round, item); err != nil {
-		return err
+func showReview(cmd *cobra.Command, root *os.Root, query string, index bool, item string) error {
+	if index == (item != "") {
+		return inputError("item", "Choose --index or --item with an evaluation, a finding or a criterion.")
 	}
 	r, err := inspect(root, query)
 	if err != nil {
 		return err
 	}
-	f, err := r.FocusReview(round, item)
+	f, err := r.FocusReview(item)
 	if err != nil {
 		return err
 	}
-	if f.Eligible {
-		if _, err := projectInfo(root); err != nil {
-			f.Reasons = append(f.Reasons, err.Error())
-		} else if err := checkDraftAccess(root, r, f.Path); err != nil {
-			f.Reasons = append(f.Reasons, err.Error())
-		}
-		f.Eligible = len(f.Reasons) == 0
-	}
 	data, err := requirementsReport(cmd, f, func(w io.Writer) {
 		printTitle(w, commandName(cmd), f.ID)
-		rows := [][]string{{f.Path, f.State, f.Digest}, {"Eligible", fmt.Sprint(f.Eligible)}}
-		if f.Latest != nil {
-			rows = append(rows, []string{"Last complete", f.Latest.ID, f.Latest.Verdict})
-		}
-		for _, round := range f.Rounds {
-			rows = append(rows, []string{fmt.Sprintf("L%d", round.Line), round.ID, round.Text})
-		}
-		for _, id := range f.Retired {
-			rows = append(rows, []string{fmt.Sprintf("L%d", id.Line), id.ID, "retired"})
-		}
-		printRows(w, rowIndent, rows)
-		for _, reason := range f.Reasons {
-			_, _ = fmt.Fprintln(w, rowIndent+terminalText(reason))
-		}
+		printRows(w, rowIndent, [][]string{{f.Path, f.State, f.Digest}})
 		for _, issue := range f.Issues {
 			_, _ = fmt.Fprintf(w, "%sL%d %s\n", rowIndent, issue.Line, terminalText(issue.Message))
 		}
-		printReviewFields(w, "Pending proposals", f.Pending)
-		printReviewFields(w, "Recorded fields", f.Recorded)
+		printReviewState(w, f)
+		if f.Item != nil {
+			printReviewItem(w, *f.Item)
+		}
 	})
 	if err != nil {
 		return err
@@ -67,18 +39,47 @@ func showReview(cmd *cobra.Command, root *os.Root, query, round, item string) er
 	return deliverRequirements(cmd.OutOrStdout(), data)
 }
 
-func printReviewFields(w io.Writer, label string, round *spec.ReviewRound) {
-	if round == nil {
-		return
+func printReviewState(w io.Writer, f spec.ReviewFocus) {
+	widest := 0
+	for _, e := range f.Evaluations {
+		widest = max(widest, e.Line)
 	}
-	_, _ = fmt.Fprintln(w, label, round.ID)
-	for _, f := range round.Fields {
-		_, _ = fmt.Fprintf(w, "  L%d–L%d %s %s · complete %t\n%s\n", f.Line, f.EndLine, f.Kind, f.ID, f.Complete, terminalText(f.Source))
-		for _, link := range f.Links {
-			_, _ = fmt.Fprintf(w, "  Outgoing  %s  %s  L%d\n", link.Relation, link.ID, link.Line)
-		}
-		for _, link := range f.Incoming {
-			_, _ = fmt.Fprintf(w, "  Incoming  %s  %s  L%d\n", link.Relation, link.ID, link.Line)
-		}
+	for _, x := range f.Findings {
+		widest = max(widest, x.Line)
 	}
+	var evaluations, findings, criteria [][]string
+	for _, e := range f.Evaluations {
+		evaluations = append(evaluations, []string{lineRef(e.Line, widest), e.ID, e.Date, e.Revision, e.Verdict, e.Title})
+	}
+	for _, x := range f.Findings {
+		findings = append(findings, []string{lineRef(x.Line, widest), x.ID, x.Severity, x.Word, x.Evaluation, x.Title})
+	}
+	for _, j := range f.Criteria {
+		criteria = append(criteria, []string{j.ID, j.Word, j.Evaluation})
+	}
+	printRows(w, detailIndent, evaluations)
+	printRows(w, detailIndent, findings)
+	printRows(w, detailIndent, criteria)
+	if f.NextFinding != "" {
+		printRows(w, rowIndent, [][]string{{"Next finding", f.NextFinding}})
+	}
+}
+
+func printReviewItem(w io.Writer, item spec.ReviewItem) {
+	if item.Source != "" {
+		_, _ = fmt.Fprintf(w, "%sL%d–L%d %s\n\n%s\n", rowIndent, item.Line, item.EndLine, item.ID, terminalText(item.Source))
+	}
+	widest := 0
+	for _, s := range item.Statements {
+		widest = max(widest, s.Line)
+	}
+	rows := make([][]string, len(item.Statements))
+	for i, s := range item.Statements {
+		word := s.Word
+		if s.From != "" {
+			word += " from " + s.From
+		}
+		rows[i] = []string{lineRef(s.Line, widest), s.Evaluation, word, s.Text}
+	}
+	printRows(w, detailIndent, rows)
 }

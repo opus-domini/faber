@@ -35,7 +35,6 @@ var draftFollowups = map[string]struct {
 	"t174": {adoptionKey{"requirements", "requirements edit", "IMP", "replace-text"}, "balsa#4", "ember#1"},
 	"t213": {adoptionKey{"plan", "plan edit", "TASK", "complete"}, "cedar#1", ""},
 	"t220": {adoptionKey{"plan", "plan edit", "CLOSE", "replace"}, "cedar#2", ""},
-	"t236": {adoptionKey{"review", "review edit", "verification", "set-field"}, "", "dawn#1"},
 }
 
 func (s draftTrials) validReferences(key adoptionKey) bool {
@@ -114,10 +113,6 @@ func acceptDraftDefaults(t *testing.T, accepted map[adoptionKey]adoptionDecision
 	plan := authorCapability{
 		Role: "plan", Command: "plan edit", Phase: "before execution",
 		Refusal: "Requires exact scope approval, an unapproved or superseded plan and an exact selector. Preserve decisions, coverage and the execution boundary.",
-	}
-	review := authorCapability{
-		Role: "review", Command: "review edit", Phase: "pending", Generated: []string{"index"},
-		Refusal: "Only the independent reviewer may change the last pending evaluation. Require the exact old value and authorize generated index and retirement changes.",
 	}
 	adr := authorCapability{
 		Role: "docs", Command: "adr edit", Phase: "Proposed",
@@ -294,21 +289,6 @@ func acceptDraftDefaults(t *testing.T, accepted map[adoptionKey]adoptionDecision
 		"TASK":  {{"t218-clean-gb", "t218-refusal-gb", "t218-conflict-gb", "t218-lost-gb"}},
 		"VAL":   {{"t219-clean-gb", "t219-refusal-gb", "t219-conflict-gb", "t219-lost-gb"}},
 	})
-	accept(review, "set-field", "round field old text sources?", "round", recite, samples{
-		"summary": {
-			{"t092-clean-gb", "t092-refusal-gb", "t092-conflict-gb", "t092-lost-gb"},
-			{"t093-clean-gb", "t093-refusal-gb", "t093-conflict-gz", "t093-lost-gb"},
-		},
-		"verification": {
-			{"t236-clean-gb", "t236-refusal-gb", "t236-conflict-gz", "dawn#1"},
-			{"t239-clean-gb", "t239-refusal-gb", "t239-conflict-gb", "t239-lost-gb"},
-		},
-		"findings": {
-			{"t237-clean-gb", "t237-refusal-gb", "t237-conflict-gz", "t237-lost-gb"},
-			{"t240-clean-gb", "t240-refusal-gb", "t240-conflict-gb", "t240-lost-gb"},
-		},
-		"next": {{"t238-clean-gb", "t238-refusal-gb", "t238-conflict-gb", "t238-lost-gb"}},
-	})
 	accept(adr, "set-field", "field old new", "", nil, samples{
 		"decision":     {{"t254-clean-gb", "t254-refusal-gb", "t254-conflict-gb", "t254-lost-gb"}},
 		"alternatives": {{"t255-clean-gb", "t255-refusal-gb", "t255-conflict-gz", "t255-lost-gz"}},
@@ -330,7 +310,7 @@ func acceptDraftDefaults(t *testing.T, accepted map[adoptionKey]adoptionDecision
 	// A well-formed name may be a rejected run. Keep every variant attached
 	// to its own contract. Update only after reviewing the new selection.
 	slices.Sort(selection)
-	const reviewed = "sha256:099b60e05de7fd1ca88d868b2fd4a41e5b048c2b708960a8371f9d7d0275b5a2"
+	const reviewed = "sha256:7d083559ff5085a87a09d2c337f7cde38a7291bcefb1a7a24bea1f119d55b8ad"
 	if digest(strings.Join(selection, "\n")) != reviewed {
 		t.Error("draft evidence differs from the reviewed contract, variant and scenario selection")
 	}

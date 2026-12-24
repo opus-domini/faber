@@ -11,7 +11,6 @@ export function summary(change: Partial<Summary> = {}): Summary {
     latest: -1,
     verdict: "",
     revision: "",
-    pending: false,
     ...change,
   };
 }

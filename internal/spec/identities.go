@@ -1,7 +1,6 @@
 package spec
 
 import (
-	"bytes"
 	"regexp"
 	"strings"
 
@@ -70,11 +69,6 @@ func (d *Document) readReservations(lines []markdown.Line, kind string, scope *D
 		}
 	}
 	boundary := len(d.source)
-	if kind == Review {
-		if at := bytes.Index(d.source, []byte(indexStart)); at >= 0 {
-			boundary = at
-		}
-	}
 	for _, l := range lines {
 		if l.Level == 2 {
 			boundary = min(boundary, l.Offset)
@@ -86,7 +80,7 @@ func (d *Document) readReservations(lines []markdown.Line, kind string, scope *D
 			continue
 		}
 		if l.Offset >= boundary {
-			d.Problem(l.Number, "location", "Put retired IDs in the preamble before any section or review index")
+			d.Problem(l.Number, "location", "Put retired IDs in the preamble before any section")
 			continue
 		}
 		d.reserve(l, kind)

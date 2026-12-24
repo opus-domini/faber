@@ -202,7 +202,7 @@ func testSingleValue(t *testing.T) {
 		{"spec", "new", "duplicate-dry-run", "--dry-run", "--dry-run=false", "--json"},
 		{"execution", "record", workflowID, "--expect", secret, "--expect", p.Review, "--json"},
 		{"execution", "record", workflowID, "--input", "-", "--input", secret, "--json"},
-		{"review", "reassess", workflowID, "--phase", "local", "--phase", "ci", "--json"},
+		{"review", "record", workflowID, "--read", secret, "--read", "no commit", "--json"},
 	} {
 		raw := callEdit(t, 64, p.Raw, args...)
 		if strings.Contains(raw, secret) || !strings.Contains(raw, "only once") || !maps.Equal(before, projectTree(t)) {
@@ -212,9 +212,9 @@ func testSingleValue(t *testing.T) {
 }
 
 func testExcludedSelectors(t *testing.T) {
-	for _, key := range []string{"before", "after", "round", "parent", "item"} {
-		e := authorEffect{Target: "summary", Path: scopeFile, Op: "set-field", Selector: map[string]string{key: "EVAL-001"}}
-		scope := authorScope{Destination: scopeFile, Required: []authorPermission{{Op: e.Op, Target: e.Target, Selector: e.Selector}}, Exclude: []string{"EVAL-001"}}
+	for _, key := range []string{"before", "after", "parent", "item"} {
+		e := authorEffect{Target: "summary", Path: scopeFile, Op: "set-field", Selector: map[string]string{key: "IMP-01"}}
+		scope := authorScope{Destination: scopeFile, Required: []authorPermission{{Op: e.Op, Target: e.Target, Selector: e.Selector}}, Exclude: []string{"IMP-01"}}
 		if scope.authorize([]authorFile{{Path: scopeFile}}, []authorEffect{e}) == nil {
 			t.Errorf("allowed excluded %s", key)
 		}

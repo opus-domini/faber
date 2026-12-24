@@ -25,7 +25,7 @@ Before a team handoff, choose **Clear filters** and check the whole project.
 | Question | What to check |
 |---|---|
 | Which plans have all milestone items marked but lack an approving review? | Choose **Complete** and **Not approved**. This includes unreviewed specs. In **Overview**, check **Final checks** separately. [Scope and design approvals](../workflow/lifecycle.md) precede execution and are independent of these filters. |
-| Which evaluations are still in progress? | Choose **All plans** and **Pending review**. A clock beside **Approved** means a new evaluation is pending. Expand the row to see which revision earned approval. |
+| Which changes did a reviewer hold? | Choose **All plans** and **Changes requested** or **Blocked**. Expand the row to see the revision. Open the spec to see what is open. |
 
 ## Check the reservation rule
 
@@ -33,7 +33,7 @@ Open the lab after [recording the local result](record-evidence.md#record-the-re
 
 1. In **Overview**, compare what each record holds. **What is left** counts the three open plan items and both final checks. **Review** is locked because the lab has no evaluation.
 2. Choose **Requirements** among the records. In **Read**, use **Sections** to find the acceptance criteria. Under `AC-01`, select `12:00:00` to see the steps say `reject`, then `11:59:59` for `accept`. **Show template** restores the placeholders. Selecting a row changes only that outline, leaving the address and review result unchanged.
-3. Follow **Trace** beside `AC-01`. Validation `M01.VAL01` has evidence from the isolated test. Select `AC-02`. Its check for both callers, `M01.VAL02`, has no evidence. **Not passing** includes both criteria because neither has a pass from a completed evaluation.
+3. Follow **Trace** beside `AC-01`. Validation `M01.VAL01` has evidence from the isolated test. Select `AC-02`. Its check for both callers, `M01.VAL02`, has no evidence. **Not passing** includes both criteria because no evaluation has passed either of them.
 4. Select `M01.VAL02` to open **Plan**. The `plan.md` line link opens the declaration in **Read**, where **Source** shows the Markdown. In **Plan**, choose **Open** for `M01` to see the work left to connect and test both callers and close the milestone.
 5. In **Evidence**, open `EV-001`. Its title states the result. Read the line that passed, where the script caught an inclusive comparison at noon, and the limit below it. The item links lead to the task and the validation that share this result.
 
@@ -78,13 +78,13 @@ The server reads the directory it started with. Check the branch in the header w
 
 The lab ends before integration. The [service example](../workflow/review.md#record-a-verdict) illustrates two later evaluations on a project with both callers.
 
-In **Review**, select **Evaluation 1**. On service diff A, `AC-01` passed and `AC-02` failed. Open `REV-001` to see how checkout accepted a stale row. The selected evaluation keeps the verdict for its own revision. Find the latest completed verdict in **Overview** or in the desktop header.
+**Review** opens on the latest evaluation. Select `EVAL-001`. Under its verdict, **Not covered** says what the reviewer did not check. On revision `845afea`, `AC-01` passed and `AC-02` failed. Open `REV-001` to see how checkout accepted a stale row. Each evaluation keeps the verdict for its own revision. Find the latest in **Overview** or in the desktop header.
 
-![Review shows the blocker on service diff A and the decision that resolved it in evaluation 2.](../assets/ui/reservation-review.png)
+![Review shows EVAL-001, which blocked the change, and the finding that EVAL-002 resolved.](../assets/ui/reservation-review.png)
 
 In **Plan**, choose **Reopened** to find items reopened at least once, even those marked again. An item's **History** opens with the entry that says where the item stands. Earlier entries wait below it. In **Evidence**, the newest entry comes first. Filter by **Result**, **Group** or **Links** when the record holds more than one value. Open an entry with a **Reopened** line to read the cause, and follow the finding beside it to its evaluation or **Repaired by** to the entry that answered it.
 
-Recording a fix leaves the finding open. In **Review**, compare the phases and revisions. The [second evaluation](../workflow/review.md#close-the-loop) lists `REV-001` under **Resolved at this evaluation**. **Since EVAL-001** lists the results that changed. Expand the passing criteria to see why the reviewer approved service diff B locally. CI still needs its own evidence.
+Recording a fix leaves the finding open. The [second evaluation](../workflow/review.md#close-the-loop) lists `REV-001` under **Resolved in this evaluation**. Under **Criteria**, **Passed** is what the reviewer checked on `37a1ee3`, and **Carried** names the earlier evaluation that checked the rest. Expand a line to read the reason. CI still needs its own evidence.
 
 ## Return to the same place
 

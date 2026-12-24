@@ -10,7 +10,7 @@ import (
 )
 
 func generatedInstalledEffect(op string) bool {
-	return op == "retire" || op == "index" || op == "invalidate"
+	return op == "retire" || op == "invalidate"
 }
 
 // The examples list their grants in expected effect order, including generated
@@ -30,9 +30,6 @@ func installedEffects(scope authorScope, requests []map[string]any, effects []au
 			return nil, fmt.Errorf("effect %d differs from grant %+v: %+v", i, g, e)
 		}
 		id := g.Target
-		if e.Op == "index" {
-			id = "index"
-		}
 		if generatedInstalledEffect(e.Op) {
 			if e.ID != id || e.As != "" {
 				return nil, fmt.Errorf("unexpected generated effect %d: %+v", i, e)
@@ -44,7 +41,7 @@ func installedEffects(scope authorScope, requests []map[string]any, effects []au
 		}
 		op := requests[len(direct)]
 		switch e.Op {
-		case "add", "ask", "decide", "answer", "defer", "supersede", "add-finding", "amend":
+		case "add", "ask", "decide", "answer", "defer", "supersede", "amend":
 			if len(addedIDs) == 0 || e.ID != addedIDs[0] {
 				return nil, fmt.Errorf("unexpected allocation %q at effect %d", e.ID, i)
 			}
@@ -52,10 +49,6 @@ func installedEffects(scope authorScope, requests []map[string]any, effects []au
 			addedIDs = addedIDs[1:]
 			if e.As != "" {
 				aliases["@"+e.As] = id
-			}
-		case "complete":
-			if scope.Role == "review" {
-				id = "verdict"
 			}
 		case "set-field", "clear-field":
 			switch {
@@ -95,7 +88,7 @@ func matchesInstalledLinks(g authorPermission, e authorEffect, aliases map[strin
 }
 
 // Compare the request to the literal grant before aliases are resolved.
-// This catches a fixture that grants a different parent, round or link.
+// This catches a fixture that grants a different parent or link.
 func matchesInstalledRequest(role string, op map[string]any, g authorPermission, e authorEffect) bool {
 	alias, _ := op["as"].(string)
 	if e.Op != op["op"] || e.As != alias {
@@ -206,21 +199,21 @@ func TestInstalledBatchTargets(t *testing.T) {
 }
 
 func TestInstalledReconciliationIdentity(t *testing.T) {
-	const path = "review.md"
+	const path = "plan.md"
 	p := authorProposal{
-		Kind: "review", ID: "reviewed",
+		Kind: "plan", ID: "reviewed",
 		Files: []authorFile{{Path: path, AfterDigest: "saved", Permissions: "644"}},
 		Effects: []authorEffect{
 			{Path: path, Op: "set-field", ID: "summary", Target: "summary"},
-			{Path: path, Op: "set-field", ID: "next", Target: "next"},
+			{Path: path, Op: "set-field", ID: "strategy", Target: "strategy"},
 		},
 	}
 	r := authorReconciliation{
-		Kind: "review", ID: "reviewed", WriterStatus: "terminated", Receipt: "missing",
+		Kind: "plan", ID: "reviewed", WriterStatus: "terminated", Receipt: "missing",
 		Files: []authorCurrent{{Path: path, Digest: "saved", PermissionsMatch: true, MatchesReviewed: true}},
 		Effects: []authorEffectResult{
 			{Path: path, Op: "set-field", ID: "summary", Target: "summary", Status: "matches"},
-			{Path: path, Op: "set-field", ID: "next", Target: "next", Status: "matches"},
+			{Path: path, Op: "set-field", ID: "strategy", Target: "strategy", Status: "matches"},
 		},
 	}
 	if !matchesInstalledProposal(p, r) {

@@ -97,7 +97,8 @@ Each link has relation and id. Use @name for a newly allocated ID
 when the operation accepts aliases. The generated list in version --json
 names effects to grant separately. Never put them in the input array.
 
-Use --input - with --dry-run to write nothing. %s
+Use --input - with --dry-run to write nothing. Use --save instead for a new
+private archive in a prepared workspace.
 Compare the entire proposal with the original request, including
 selectors, generated IDs and links. Keep the review reference separately.
 Apply the complete JSON with --from and --review
@@ -122,17 +123,10 @@ func (d authorDomain) operand() string {
 
 func newAuthorEditCmd(d authorDomain) *cobra.Command {
 	var a authorArgs
-	archive := "Use --save instead for a new private archive in a prepared workspace."
-	if d.Role == spec.Review {
-		archive = "Keep the review proposal outside the checkout. Only review.md may change."
-	}
 	cmd := &cobra.Command{
 		Use: "edit " + d.operand(), Short: "Propose or apply a reviewed change to " + d.Kind,
-		Long: strings.TrimSpace(d.Help + "\n\n" + fmt.Sprintf(authorHelp, d.Role, archive)), Example: d.Example, Args: oneArg,
+		Long: strings.TrimSpace(d.Help + "\n\n" + fmt.Sprintf(authorHelp, d.Role)), Example: d.Example, Args: oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if d.Role == spec.Review && a.from != "" && a.from != "-" {
-				return inputError("from", "Only stdin can supply a review proposal. Use --from -.")
-			}
 			if err := a.validate(cmd); err != nil {
 				return err
 			}
@@ -143,19 +137,13 @@ func newAuthorEditCmd(d authorDomain) *cobra.Command {
 	f.StringVar(&a.input, "input", "", "Read a nonempty JSON array from stdin with -")
 	f.StringVar(&a.scope, "scope", "", "Independent JSON scope with origin, role, destination, required effects and exclusions")
 	f.BoolVar(&a.dryRun, "dry-run", false, "Return the complete proposal without writing")
-	if d.Role != spec.Review {
-		f.StringVar(&a.save, "save", "", "Save privately in .work/tmp/<fresh-name>/proposal.json")
-	}
-	addReviewedFlags(cmd, &a, d.Role)
+	f.StringVar(&a.save, "save", "", "Save privately in .work/tmp/<fresh-name>/proposal.json")
+	addReviewedFlags(cmd, &a)
 	return cmd
 }
 
-func addReviewedFlags(cmd *cobra.Command, a *authorArgs, role string) {
-	from := "Read the complete proposal from -"
-	if role != spec.Review {
-		from += " or its saved project-relative file"
-	}
-	cmd.Flags().StringVar(&a.from, "from", "", from)
+func addReviewedFlags(cmd *cobra.Command, a *authorArgs) {
+	cmd.Flags().StringVar(&a.from, "from", "", "Read the complete proposal from - or its saved project-relative file")
 	cmd.Flags().StringVar(&a.review, "review", "", "Independent review reference retained during inspection")
 }
 
@@ -168,9 +156,6 @@ func (a authorArgs) validate(cmd *cobra.Command) error {
 		return nil
 	}
 	if a.input != "-" || a.scope == "" || changed("dry-run") == changed("save") || a.dryRun == (a.save != "") {
-		if cmd.Flags().Lookup("save") == nil {
-			return inputError("input", "Use --input - and --scope with --dry-run. Only review.md may change.")
-		}
 		return inputError("input", "Use --input - and --scope with exactly one of --dry-run or --save <file>.")
 	}
 	return nil
@@ -367,7 +352,7 @@ func (s authorScope) excluded(e authorEffect) bool {
 		}
 		// Only address-bearing selectors are IDs. A literal table cell
 		// or response text can happen to contain the same string.
-		for _, key := range []string{roundKey, "parent", "name", "before", "after", "item"} {
+		for _, key := range []string{"parent", "name", "before", "after", "item"} {
 			if e.Selector[key] == name {
 				return true
 			}

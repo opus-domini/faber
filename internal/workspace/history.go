@@ -25,6 +25,9 @@ func UserName(root *os.Root) string {
 	return strings.TrimSpace(string(name))
 }
 
+// uncommitted ends the name of a revision with changes on top of it.
+const uncommitted = ", uncommitted"
+
 // Revision names what the project holds now: the commit at HEAD and, after a
 // comma, that files outside specs/ differ from it. Writing the records of a spec
 // is no change of the project. It returns nothing without a commit.
@@ -37,13 +40,13 @@ func Revision(root *os.Root) (string, error) {
 	if err != nil || len(head) == 0 {
 		return "", err
 	}
-	changed, err := git(dir, "", "status", "--porcelain", "--ignore-submodules=dirty", "--", ".", ":(exclude)specs")
+	changed, err := git(dir, "", "status", "--porcelain", "--untracked-files=normal", "--ignore-submodules=dirty", "--", ".", ":(exclude)"+recordsDir)
 	if err != nil {
 		return "", err
 	}
 	revision := strings.TrimSpace(string(head))
 	if len(changed) > 0 {
-		revision += ", uncommitted"
+		revision += uncommitted
 	}
 	return revision, nil
 }

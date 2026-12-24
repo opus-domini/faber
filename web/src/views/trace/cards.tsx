@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import type { Event, Item } from "../../api.gen";
 import { Inline } from "../../components/inline";
-import type { Check, Judgement } from "../../domain/chain";
+import type { Check, Judged } from "../../domain/chain";
 import { stateOf } from "../../domain/checklist";
 import { milestoneOf } from "../../domain/facts";
 import { findingsOf, wordsAcross } from "../../domain/entries";
@@ -11,7 +12,7 @@ import { statusLabel } from "../../i18n/status";
 import { useSpec } from "../../spec/context";
 import { EntryHistory } from "../../spec/entry-history";
 import { LineLink } from "../../spec/line-link";
-import { DeclarationPill, Phase, StateWord, Status, Verdict } from "../../spec/marks";
+import { DeclarationPill, ResultWord, Reviewed, StateWord } from "../../spec/marks";
 import type { Nested } from "../../spec/nested";
 import { Proof } from "../../spec/proof";
 import { ItemContent } from "../../spec/record-content";
@@ -165,40 +166,46 @@ function namesFinding(entry: Event) {
   return findingsOf(entry).length > 0;
 }
 
-// JudgementCard is the result one evaluation gave the criterion, with the
-// verdict of that evaluation and its explanation whole.
-export function JudgementCard({
-  judgement,
-  details,
-}: {
-  judgement: Judgement;
-  details: Nested | undefined;
-}) {
+// JudgementCard is the result one evaluation gave the criterion, with its
+// explanation whole.
+export function JudgementCard({ judgement }: { judgement: Judged }) {
   const l = useLabels();
   const { params } = useSpec();
   const { evaluation, number, result, latest } = judgement;
+  const toReview = (id: string, link: string, pill: ReactNode) => (
+    <Link
+      to="/specs/$month/$day/review"
+      params={params}
+      search={{ rv: id }}
+      id={link}
+      className="inline-flex min-h-target items-center rounded-control hover:underline desk:min-h-0"
+    >
+      {pill}
+    </Link>
+  );
   return (
-    <article className="space-y-1.5" data-judgement={number} data-result={result.status}>
+    <article className="space-y-1" data-judgement={number} data-result={result.word}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        <Link
-          to="/specs/$month/$day/review"
-          params={params}
-          search={{ rv: evaluation.id }}
-          id={`trace-review-${number}`}
-          className="inline-flex min-h-target items-center rounded-control hover:underline desk:min-h-0"
-        >
-          <DeclarationPill id={evaluation.id} size="sm" />
-        </Link>
-        <span className="text-muted" translate="no">
-          {evaluation.date}
-        </span>
-        <Phase phase={evaluation.phase} />
-        <Verdict verdict={evaluation.verdict} ground={false} />
+        <ResultWord word={result.word} />
+        {toReview(
+          evaluation.id,
+          `trace-review-${number}`,
+          <DeclarationPill id={evaluation.id} size="sm" />,
+        )}
+        <Reviewed evaluation={evaluation} brief />
         {latest && (
           <span className="text-muted" data-latest="">
             {l.latest}
           </span>
         )}
+        {result.from &&
+          toReview(
+            result.from,
+            `trace-review-${number}-from`,
+            <code className="text-xs text-accent" translate="no">
+              ← {result.from}
+            </code>,
+          )}
         <span className="ml-auto">
           <LineLink
             params={params}
@@ -209,24 +216,16 @@ export function JudgementCard({
           />
         </span>
       </div>
-      <div className="border-l-2 border-line pl-3">
-        <p className="max-w-measure text-sm leading-relaxed break-words">
-          <span className="mr-2 inline-flex align-middle">
-            <Status token={result.status} />
-          </span>
-          {result.text && (
-            <span data-written="">
-              <Proof
-                origin={`trace-${result.line}`}
-                text={result.text}
-                sources={result.sources}
-                params={params}
-              />
-            </span>
-          )}
+      {result.text && (
+        <p className="max-w-measure text-sm leading-relaxed break-words" data-written="">
+          <Proof
+            origin={`trace-${result.line}`}
+            text={result.text}
+            sources={result.sources}
+            params={params}
+          />
         </p>
-        <ItemContent details={details} className="mt-1" />
-      </div>
+      )}
     </article>
   );
 }

@@ -1,27 +1,25 @@
 import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { copy, goldens } from "../../testing/test-goldens";
-import { at, drawn, ids, one, openSpec, text } from "../../testing/test-view";
+import { at, diagnosed, drawn, ids, one, openSpec, text } from "../../testing/test-view";
 
 afterEach(cleanup);
 
 describe("Read", () => {
-  it("navigates from the generated index to the evaluation in this snapshot", async () => {
+  it("navigates from the history of a review to the evaluation, and back", async () => {
     const { app } = openSpec(at(goldens.expire, "/read/review"), goldens.expire);
     await drawn();
-    const link = one('table [data-record-link="#eval-002"] a');
-    expect(link.getAttribute("href")).toContain("/read/review?line=56");
+    const link = one("#read-history-to-EVAL-002");
+    expect(link.getAttribute("href")).toContain("/read/review?line=77");
     link.focus();
     fireEvent.click(link);
-    await waitFor(() => expect(app.router.state.location.search).toEqual({ line: 56 }));
+    await waitFor(() => expect(app.router.state.location.search).toEqual({ line: 77 }));
     await waitFor(() =>
       expect(one('[data-rendered-of="review"] [data-chosen]').dataset.evaluation).toBe("EVAL-002"),
     );
     act(() => app.router.history.back());
     await waitFor(() => expect(app.router.state.location.search).toEqual({}));
-    await waitFor(() =>
-      expect(document.activeElement).toBe(one('table [data-record-link="#eval-002"] a')),
-    );
+    await waitFor(() => expect(document.activeElement).toBe(one("#read-history-to-EVAL-002")));
   });
 
   it("follows exact citations across records without adding choice relationships", async () => {
@@ -39,7 +37,7 @@ describe("Read", () => {
     const citations = document.querySelectorAll("[data-record-link] a");
     // The first one is the link to the requirements under the title.
     expect(citations).toHaveLength(3);
-    expect(citations[2]!.getAttribute("href")).toBe(at(spec, "/read/review?line=56"));
+    expect(citations[2]!.getAttribute("href")).toBe(at(spec, "/read/review?line=77"));
     one('[data-record-link="review.md#eval-002"] a').focus();
     fireEvent.click(citations[2]!);
     await waitFor(() =>
@@ -128,10 +126,10 @@ describe("Read", () => {
   });
 
   it("shows the source as the file, byte for byte, and a diagnostic leads to its line", async () => {
-    const { app } = openSpec(at(goldens.expire, "/read/review?source=1"), goldens.expire);
+    const { app } = openSpec(at(goldens.expire, "/read/review?source=1"), diagnosed());
     await drawn();
     expect(text('[data-source-of="review"]')).toBe(goldens.expire.records.review.source);
-    fireEvent.click(one("#read-diagnostic-1"));
+    fireEvent.click(one("#read-diagnostic-0"));
     await waitFor(() =>
       expect(app.router.state.location.search).toEqual({ source: true, line: 89 }),
     );

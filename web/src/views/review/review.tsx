@@ -10,13 +10,11 @@ import { Locked } from "../../spec/locks";
 import { EvaluationView } from "./evaluation";
 import { Evaluations, Selector } from "./evaluations";
 import { FindingDetail } from "./finding-detail";
-import { FindingIndex } from "./findings";
 import { selectReview } from "./selection";
 
-// Review lists the evaluations and every finding, shows one evaluation at a
-// time, and follows one finding beside it. In a narrow window the lists give
-// way to the arrows of the evaluation, and on a phone the finding is a screen
-// of its own.
+// Review lists the evaluations, shows one of them at a time, and follows one
+// finding beside it. In a narrow window the list gives way to the arrows of the
+// evaluation, and on a phone the finding is a screen of its own.
 export function Review() {
   const { data: spec, params } = useSpec();
   const l = useLabels();
@@ -40,17 +38,16 @@ export function Review() {
         </Notice>
       )}
       <div className="grid grid-cols-1 items-start gap-4 desk:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] trio:grid-cols-[15.5rem_minmax(0,1.5fr)_minmax(0,1fr)]">
-        <div className={`hidden min-w-0 space-y-4 trio:block ${pinned}`}>
+        <div className={`hidden min-w-0 trio:block ${pinned}`}>
           <Evaluations chosen={chosen} />
-          <FindingIndex chosen={chosen} opened={opened} />
         </div>
         <ListDetail
-          choice={opened}
+          choice={opened?.id}
           implicit={!selected.finding}
-          detail={opened && <FindingDetail chosen={chosen} id={opened} />}
+          detail={opened && <FindingDetail chosen={chosen} finding={opened} />}
         >
           <Selector chosen={chosen} />
-          <EvaluationView chosen={chosen} opened={opened} />
+          <EvaluationView chosen={chosen} opened={opened?.id} />
         </ListDetail>
       </div>
     </View>

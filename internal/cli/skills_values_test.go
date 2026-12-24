@@ -23,18 +23,6 @@ func (s *installedCommands) verifyValues(p authorProposal, requests []map[string
 			s.verifyRequirementValue(op, e)
 		case spec.Research, spec.Plan:
 			s.verifyDraftValue(p.Kind, op, e)
-		case spec.Review:
-			if e.Op == "set-field" {
-				s.values["<round>"], s.values["<subject>"] = e.Selector["round"], e.ID
-				f := s.readReview(reviewItemRead)
-				r := f.Recorded
-				if r == nil {
-					r = f.Pending
-				}
-				if r == nil || r.ID != op["round"] || len(r.Fields) != 1 || r.Fields[0].ID != e.ID || r.Fields[0].Value != op["text"] {
-					s.t.Fatal("wrong evaluation field", op, r)
-				}
-			}
 		}
 	}
 }

@@ -140,12 +140,12 @@ In the execution record, conversation or PR, identify the authorized scope and d
 
 When addressing findings, including those left open by an approval, follow these steps.
 
-1. Read `faber -C "<root>" review show <id>` in full. Compare `latest_complete.open_findings` in `faber -C "<root>" status <id> --summary --json` with the recorded decisions. Prioritize open blockers and major findings within the authorized scope. A resolved ID or a finding only in a pending round cannot authorize remediation. Stop on inconsistent records.
+1. Read `faber -C "<root>" review show <id>` in full. Compare `latest_evaluation.open_findings` in `faber -C "<root>" status <id> --summary --json` with the recorded decisions. Prioritize open blockers and major findings within the authorized scope. A resolved ID cannot authorize remediation. Stop on inconsistent records.
 2. Reopen only the affected work, with the finding on the line that states its cause. After the repair, repeat the failed checks and record the fresh result with the same finding. Only the independent reviewer closes one.
 3. Fix findings on the **same branch** without rewriting history (never run `git commit --amend` on already closed milestones).
 4. Add or strengthen tests covering every fixed finding.
 5. Repeat the failing check, the project’s fast checks and the integrated checks when the fixes are done.
-6. If explicitly authorized, commit the fixes following the project's convention and name the findings each commit resolves, for example `fix(review): reject the inclusive cutoff (REV-001)`. Then hand back for another `faber-review` pass, which appends a new numbered evaluation to `review.md` and refreshes its Markdown index.
+6. If explicitly authorized, commit the fixes following the project's convention and name the findings each commit resolves, for example `fix(review): reject the inclusive cutoff (REV-001)`. Then hand back for another `faber-review` pass, which appends a new evaluation to `review.md`.
 
 ## Final integrated check
 

@@ -6,7 +6,6 @@ import {
   groupsOf,
   historyOf,
   kindOf,
-  latestResult,
   placeOf,
   shown,
   stateOf,
@@ -134,21 +133,6 @@ describe("the detail of an item", () => {
     });
     expect(entriesOf("M01.TASK01", events).map((e) => e.id)).toEqual(["EV-001", "EV-006"]);
     expect(entriesOf("M02.TASK01", events).map((e) => e.id)).toEqual(["EV-004"]);
-  });
-
-  it("gives a criterion the result of the latest completed evaluation, with its revision", () => {
-    expect(latestResult(goldens.expire, "AC-02")).toEqual({
-      status: "PASS",
-      revision: "d4e5f6a",
-      evaluation: 2,
-    });
-    expect(latestResult(goldens.expire, "AC-09")).toBeUndefined();
-  });
-
-  it("gives no result before a completed evaluation", () => {
-    const spec = copy(goldens.expire);
-    spec.summary.latest = -1;
-    expect(latestResult(spec, "AC-02")).toBeUndefined();
   });
 
   it("splits the history of an item at the entry that says where it stands", () => {

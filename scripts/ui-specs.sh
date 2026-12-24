@@ -79,15 +79,19 @@ json.dump(batch, sys.stdout)
 PY
 }
 
-index_review() {
-	local now
-	now="$(digest "$1" review)"
-	bin/faber -C "$project" review index "$1" --expect "$now" >/dev/null
+# evaluation <id>: one evaluation of the review, from the operations on stdin. It is written
+# through the same command that a reviewer runs, on the project as it is now.
+evaluation() {
+	local id="$1" facts
+	[ -f "$project/specs/$id/review.md" ] || bin/faber -C "$project" review new "$id" >/dev/null
+	facts="$(bin/faber -C "$project" status "$id" --summary --json)"
+	bin/faber -C "$project" review record "$id" --expect "$(jq -r .records.review.digest <<<"$facts")" \
+		--read "$(jq -r .project <<<"$facts")" --input - >/dev/null
 }
 
 # The spec of AC-11 and AC-14: 9 of 12 items marked, and a review whose first evaluation
-# approves, whose second asks for changes with two findings open and one criterion failing,
-# and whose third is pending. Its title takes two lines in the bar of a phone.
+# approves and whose second asks for changes with two findings open and one criterion
+# failing. Its title takes two lines in the bar of a phone.
 busy_orders() {
 	local id=2026-12/15-check-busy-orders title="Check busy orders before the evening rush"
 	requirements "$id" "$title" 3
@@ -138,117 +142,25 @@ MD
 	start_execution "$id"
 	event "$id" 'The busy orders are counted' 'done' M01.TASK01,M01.TASK02 '' pass M01.VAL01,M01.VAL02,M01.CLOSE01 '`make ci-fast` passed.'
 	event "$id" 'The list, the counts and the filter are drawn' 'done' M02.TASK01,M02.TASK02,M02.TASK03 '' pass M02.VAL01 '`TestList` passed.'
-	cat >"$project/specs/$id/review.md" <<MD
-<!-- faber:review v7 en -->
-# Independent review — Check busy orders before the evening rush
-
-- **Requirements** [requirements.md](requirements.md)
-
-<!-- faber:index -->
-<!-- /faber:index -->
-
-## EVAL-001
-
-- **Verdict** APPROVED
-- **Date** 2026-12-15
-- **Phase** local
-- **Revision** a1b2c3d
-
-### 1. Executive Summary
-
-The count holds.
-
-### 2. Verification by Axis
-
-Tests.
-
-### 3. AC Traceability
-
-- AC-01: PASS — \`TestCount\` passed.
-
-- AC-02: PASS — \`TestBusy\` passed.
-
-- AC-03: PASS — \`TestList\` passed.
-
-### 4. Findings
-
-None.
-
-### 5. Recommended Next Steps
-
-Ship it.
-
-## EVAL-002
-
-- **Verdict** CHANGES_REQUESTED
-- **Date** 2026-12-16
-- **Phase** ci
-- **Revision** f0254f2
-
-### 1. Executive Summary
-
-Rechecked the revised implementation.
-
-### 2. Verification by Axis
-
-Checked each criterion and prior finding.
-
-### 3. AC Traceability
-
-- AC-01: PASS — \`TestCount\` passed on CI.
-
-- AC-02: FAIL — A busy order is counted twice.
-
-- AC-03: PASS — \`TestList\` passed on CI.
-
-### 4. Findings
-
-#### REV-001: A busy order is counted twice [MAJOR]
-
-The count reads the orders twice.
-
-#### REV-002: Name the count \`busy\` [MINOR]
-
-A clearer name.
-
-### 5. Recommended Next Steps
-
-Recheck any open findings.
-
-## EVAL-003
-
-- **Verdict** PENDING
-- **Date** 2026-12-17
-- **Phase** ci
-- **Revision** 9c8b7a6
-
-### 1. Executive Summary
-
-Rechecked the revised implementation.
-
-### 2. Verification by Axis
-
-Checked each criterion and prior finding.
-
-### 3. AC Traceability
-
-- AC-01: PENDING — ...
-
-- AC-02: PENDING — ...
-
-- AC-03: PENDING — ...
-
-### 4. Findings
-
-- REV-001: OPEN — ...
-
-- REV-002: OPEN — ...
-
-### 5. Recommended Next Steps
-
-Recheck any open findings.
-MD
-	index_review "$id"
+	evaluation "$id" <<'JSON'
+[{"op":"title","text":"The count of the busy orders holds"},{"op":"verdict","text":"APPROVED"},
+ {"op":"limit","text":"Nobody counted the orders of a whole week."},
+ {"op":"pass","ids":["AC-01"],"text":"`TestCount` passed."},
+ {"op":"pass","ids":["AC-02"],"text":"`TestBusy` passed."},
+ {"op":"pass","ids":["AC-03"],"text":"`TestList` passed."},
+ {"op":"checks","text":"I ran the three tests."}]
+JSON
+	evaluation "$id" <<'JSON'
+[{"op":"title","text":"On CI a busy order is counted twice"},{"op":"verdict","text":"CHANGES_REQUESTED"},
+ {"op":"limit","text":"The empty list was not read, because it is not drawn yet."},
+ {"op":"text","text":"The list is right on the laptop and wrong on the runner."},
+ {"op":"finding","ids":["REV-001"],"severity":"MAJOR","title":"A busy order is counted twice","where":"`orders/count.go:41`","text":"The count reads the orders twice.","fix":"Read them once."},
+ {"op":"finding","ids":["REV-002"],"severity":"MINOR","title":"Name the count `busy`","where":"`orders/count.go:12`","text":"A clearer name.","fix":"Rename it."},
+ {"op":"pass","ids":["AC-01"],"text":"`TestCount` passed on CI."},
+ {"op":"fail","ids":["AC-02"],"findings":["REV-001"],"text":"A busy order is counted twice."},
+ {"op":"carry","ids":["AC-03"],"text":"The list did not change."},
+ {"op":"checks","text":"I ran the suite on the runner."}]
+JSON
 }
 
 # The dense plan of AC-17 and AC-24: 19 milestones, and M07 with nine tasks, six
@@ -299,89 +211,68 @@ MD
 	event "$id" 'The first two rows match the floor plan' pass M07.VAL01,M07.VAL02 'TestRow1 and TestRow2 passed: the count of row 1 and the count of row 2 match the seats the floor plan lists, held seats included, and a seat released in the same minute counts once. The floor plan of the terrace was read as well, and its three rows match. The run took 0.4 s on the laptop of the lab.'
 	event "$id" 'The second row is one short on CI' reopen M07.VAL02 'TestRow2 failed on CI: the runner sits in another time zone, so a seat held at 23:59 counted for the next evening and the count of row 2 was one short.'
 	event "$id" 'The count reads the time zone of the restaurant' pass M07.VAL02 'TestRow2 passed on CI after the count read the time zone of the restaurant: the count of row 2 matches the floor plan on the runner and on the laptop, and a seat held at 23:59 counts for its own evening. The run took 0.5 s on the runner and 0.4 s on the laptop of the lab.'
-	cat >"$project/specs/$id/review.md" <<MD
-<!-- faber:review v7 en -->
-# Independent review — Dense plan
-
-- **Requirements** [requirements.md](requirements.md)
-
-<!-- faber:index -->
-<!-- /faber:index -->
-
-## EVAL-001
-
-- **Verdict** APPROVED
-- **Date** 2026-12-11
-- **Phase** ci
-- **Revision** e5f6a7b
-
-### 1. Executive Summary
-
-The rows count.
-
-### 2. Verification by Axis
-
-Tests.
-
-### 3. AC Traceability
-
-- AC-01: PASS — \`TestRow1\` passed.
-
-- AC-02: PASS — \`TestRow2\` passed on CI.
-
-- AC-03: PASS — \`TestRow3\` passed.
-
-- AC-04: PASS — \`TestRow4\` passed.
-
-- AC-05: PASS — \`TestRow5\` passed.
-
-- AC-06: PASS — \`TestRow6\` passed.
-
-### 4. Findings
-
-None.
-
-### 5. Recommended Next Steps
-
-Count the evening.
-MD
-	index_review "$id"
+	evaluation "$id" <<'JSON'
+[{"op":"title","text":"Every row counts its seats once"},{"op":"verdict","text":"APPROVED"},
+ {"op":"pass","ids":["AC-01","AC-02","AC-03","AC-04","AC-05","AC-06"],"text":"`TestRow1` to `TestRow6` passed on CI."},
+ {"op":"checks","text":"I ran the tests of the six rows."}]
+JSON
 }
 
-# waitlist_results [failing]: the 23 results of an evaluation, each a pass but the one named.
-waitlist_results() {
-	local n
-	for n in $(seq 1 23); do
-		if [ "$(printf 'AC-%02d' "$n")" = "${1:-}" ]; then
-			printf -- '- AC-%02d: FAIL — The waitlist passed at 1440 and 360 px, but at 360 px choosing a party moves the focus out of the screen, so the reader of a phone loses the place.\n\n' "$n"
-		else
-			printf -- '- AC-%02d: PASS — `TestWaitlist%02d` passed.\n\n' "$n" "$n"
-		fi
-	done
-}
+# waitlist_evaluations: the operations of the five evaluations, one array per line. The
+# first judges each of the 23 criteria on its own line, and the others carry what did not
+# change. The titles of the findings have every length.
+waitlist_evaluations() {
+	python3 - <<'PY'
+import json
 
-# waitlist_findings <first> <last>: findings with titles of every length, the first major.
-waitlist_findings() {
-	local n severity title
-	for n in $(seq "$1" "$2"); do
-		severity=MINOR
-		[ "$n" = "$1" ] && severity=MAJOR
-		[ $((n % 4)) = 0 ] && severity=SUGGESTION
-		title="The call of party $n waits"
-		[ $((n % 3)) = 0 ] && title="The call of party $n waits for the table to be cleared, then for the waiter to see it, then for the host to read the list again, which takes a minute of the evening"
-		printf '#### REV-%03d: %s [%s]\n\nParty %d is called after the table is free. The host reads the list again before calling, so the call waits.\n\n' "$n" "$title" "$severity" "$n"
-	done
+criteria = [f"AC-{n:02d}" for n in range(1, 24)]
+number = lambda finding: int(finding[4:])
+rev = lambda first, last: [f"REV-{n:03d}" for n in range(first, last + 1)]
+
+
+def finding(id, first):
+    n = number(id)
+    title = f"The call of party {n} waits"
+    if n % 3 == 0:
+        title += " for the table, then for the waiter, then for the host to read the list"
+    severity = "MAJOR" if id == first else "SUGGESTION" if n % 4 == 0 else "MINOR"
+    text = f"Party {n} is called after the table is free. The host reads the list again before calling, so the call waits."
+    return {"op": "finding", "ids": [id], "severity": severity, "title": title, "where": f"`waitlist/call.go:{n}`", "text": text, "fix": "Call the party at once."}
+
+
+def evaluation(title, verdict, raised=(), resolved=(), kept=(), judged=None):
+    ops = [{"op": "title", "text": title}, {"op": "verdict", "text": verdict}]
+    ops += [finding(id, raised[0]) for id in raised]
+    ops += [{"op": "resolve", "ids": [id], "text": f"Party {number(id)} is called at once."} for id in resolved]
+    ops += [{"op": "open", "ids": [id], "text": "The call still waits for the host."} for id in kept]
+    if judged is None:
+        judged = [{"op": "pass", "ids": [id], "text": f"`TestWaitlist{id[3:]}` passed."} for id in criteria]
+    ops += judged
+    left = [id for id in criteria if not any(id in op["ids"] for op in judged)]
+    if left:
+        ops.append({"op": "carry", "ids": left, "text": "The code behind these criteria did not change."})
+    print(json.dumps(ops + [{"op": "checks", "text": "I ran the suite of the waitlist."}]))
+
+
+hold = {"op": "pass", "ids": ["AC-08"], "text": "`TestHold` and `TestHoldAgain` passed."}
+phone = "The waitlist passed at 1440 and 360 px, but at 360 px choosing a party moves the focus out of the screen, so the reader of a phone loses the place."
+evaluation("A party held twice is called twice", "CHANGES_REQUESTED", raised=rev(1, 2))
+evaluation("Each party is called once", "APPROVED", resolved=rev(1, 2), judged=[hold])
+evaluation("The call of sixteen parties waits for the host", "CHANGES_REQUESTED", raised=rev(3, 18), judged=[hold])
+evaluation("Fourteen calls are immediate, and a phone loses the place", "CHANGES_REQUESTED", raised=rev(19, 21), resolved=rev(3, 16), kept=rev(17, 18),
+           judged=[{"op": "fail", "ids": ["AC-13"], "findings": ["REV-019"], "text": phone}, hold])
+evaluation("Every party is called at once", "APPROVED", resolved=rev(17, 21), judged=[hold, {"op": "pass", "ids": ["AC-13"], "text": "`TestWaitlist13` passed at 360 px."}])
+PY
 }
 
 # The spec of AC-18, AC-19 and AC-20, after the shapes of two real ones. AC-08 is declared
 # by two validations, and the second alone was reopened: its three entries are a
 # pass, the reopening and a pass again. The evidence holds two reopenings, a limit and one
 # observation. Of five evaluations,
-# the first asks for changes at f0254f2 with AC-08 passing, the third leaves sixteen
-# findings open, and the fourth leaves five open, resolves fourteen and fails AC-13 alone
-# of its 23 results.
+# the first asks for changes with AC-08 passing, the third leaves sixteen findings open, and
+# the fourth leaves five open, resolves fourteen and fails AC-13 alone.
 evening_waitlist() {
-	local id=2026-12/10-evening-waitlist i others=""
+	local id=2026-12/10-evening-waitlist i others="" operations
 	requirements "$id" "Seat the evening waitlist" 23
 	for i in $(seq 3 23); do
 		[ "$i" = 8 ] || others+="$(printf 'AC-%02d, ' "$i")"
@@ -449,72 +340,15 @@ MD
 	event "$id" 'A party that leaves stays on the list' reopen M03.TASK01,M03.VAL01 'A party that leaves stays on the list until the evening ends.'
 	event "$id" 'A party that leaves is dropped at once' 'done' M03.TASK01 '' pass M03.VAL01,M03.CLOSE01 'The suite of the waitlist passed.'
 	event "$id" 'The final validation ran by hand' observe FINAL 'The final validation ran by hand on the floor of the restaurant, with the waitlist of a Friday.'
-	{
-		cat <<MD
-<!-- faber:review v7 en -->
-# Independent review — Seat the evening waitlist
-
-- **Requirements** [requirements.md](requirements.md)
-
-<!-- faber:index -->
-<!-- /faber:index -->
-
-## EVAL-001
-
-- **Verdict** CHANGES_REQUESTED
-- **Date** 2026-12-10
-- **Phase** local
-- **Revision** f0254f2
-
-### 1. Executive Summary
-
-The waitlist holds, and a party held twice is called twice.
-
-### 2. Verification by Axis
-
-Tests.
-
-### 3. AC Traceability
-
-MD
-		waitlist_results
-		printf '### 4. Findings\n\n'
-		waitlist_findings 1 2
-		printf '### 5. Recommended Next Steps\n\nCall each party once.\n\n'
-		printf '## EVAL-002\n\n- **Verdict** APPROVED\n- **Date** 2026-12-11\n- **Phase** local\n- **Revision** 4a1663d\n\n'
-		printf '### 1. Executive Summary\n\nRechecked the revised implementation.\n\n### 2. Verification by Axis\n\nChecked each criterion and prior finding.\n\n### 3. AC Traceability\n\n'
-		waitlist_results
-		printf '### 4. Findings\n\n'
-		printf -- '- REV-001: RESOLVED — A hold reads the party once.\n\n- REV-002: RESOLVED — The call waits no more.\n\n'
-		printf '### 5. Recommended Next Steps\n\nRecheck any open findings.\n\n'
-		printf '## EVAL-003\n\n- **Verdict** CHANGES_REQUESTED\n- **Date** 2026-12-12\n- **Phase** local\n- **Revision** a55d3f2\n\n'
-		printf '### 1. Executive Summary\n\nRechecked the revised implementation.\n\n### 2. Verification by Axis\n\nChecked each criterion and prior finding.\n\n### 3. AC Traceability\n\n'
-		waitlist_results
-		printf '### 4. Findings\n\n'
-		waitlist_findings 3 18
-		printf '### 5. Recommended Next Steps\n\nRecheck any open findings.\n\n'
-		printf '## EVAL-004\n\n- **Verdict** CHANGES_REQUESTED\n- **Date** 2026-12-13\n- **Phase** local\n- **Revision** 69a869e\n\n'
-		printf '### 1. Executive Summary\n\nRechecked the revised implementation.\n\n### 2. Verification by Axis\n\nChecked each criterion and prior finding.\n\n### 3. AC Traceability\n\n'
-		waitlist_results AC-13
-		printf '### 4. Findings\n\n'
-		for n in $(seq 3 16); do printf -- '- REV-%03d: RESOLVED — Party %d is called at once.\n\n' "$n" "$n"; done
-		printf -- '- REV-017: OPEN — The call still waits for the host.\n\n- REV-018: OPEN — The call still waits for the waiter.\n\n'
-		waitlist_findings 19 21
-		printf '### 5. Recommended Next Steps\n\nRecheck any open findings.\n\n'
-		printf '## EVAL-005\n\n- **Verdict** APPROVED\n- **Date** 2026-12-14\n- **Phase** ci\n- **Revision** 8fc6872\n\n'
-		printf '### 1. Executive Summary\n\nRechecked the revised implementation.\n\n### 2. Verification by Axis\n\nChecked each criterion and prior finding.\n\n### 3. AC Traceability\n\n'
-		waitlist_results
-		printf '### 4. Findings\n\n'
-		for n in $(seq 17 21); do printf -- '- REV-%03d: RESOLVED — Party %d is called at once.\n\n' "$n" "$n"; done
-		printf '### 5. Recommended Next Steps\n\nRecheck any open findings.\n\n'
-	} >"$project/specs/$id/review.md"
-	index_review "$id"
+	while IFS= read -r operations; do
+		evaluation "$id" <<<"$operations"
+	done < <(waitlist_evaluations)
 }
 
 # A spec at the length of a real one, for the desk at every width: a title of two lines,
 # criteria of several sentences, a table whose cells hold long paths, items that write
 # long code spans and one that holds a list of fifteen tests, entries of several lines and
-# a revision written in words, findings with long titles, a long passage and a long decision.
+# findings with long titles, a long passage and a long decision.
 long_evening() {
 	local id=2026-12/08-long-evening n dir
 	dir="$project/specs/$id"
@@ -699,103 +533,35 @@ MD
 	event "$id" 'Forty parties are answered in under a second' 'done' M02.TASK01 '' pass M02.VAL01,M02.CLOSE01 'make ci-fast exit 0 on the runner: the forty parties are answered in 0.41 s, a second hold is refused with a message that names the first, and the last bill of the bar closes the evening.'
 	event "$id" 'The answer to the host is late on the runner' reopen M02.VAL01 'TestAssignAnswersInUnderOneSecond took 1.3 s on the runner of CI, whose clock is slower than the laptop of the lab, so the answer to the host was late.'
 	event "$id" 'The floor plan is read once per evening' pass M02.VAL01,M02.CLOSE01 'TestAssignAnswersInUnderOneSecond takes 0.52 s on the runner once the floor plan is read once per evening instead of once per call, and 0.18 s on the laptop of the lab.'
-	{
-		printf '<!-- faber:review v7 en -->\n# Independent review — Book every table of a long evening\n\n'
-		printf -- '- **Requirements** [requirements.md](requirements.md)\n\n<!-- faber:index -->\n<!-- /faber:index -->\n\n## EVAL-001\n\n- **Verdict** CHANGES_REQUESTED\n- **Date** 2026-12-07\n- **Phase** local\n- **Revision** working diff A on d96b230\n\n'
-		cat <<'MD'
-### 1. Executive Summary
-
-The order holds, and the answer to the host is late on CI.
-
-### 2. Verification by Axis
-
-Tests, the floor plan and the clock of the runner.
-
-### 3. AC Traceability
-
-- AC-01: FAIL — The forty parties keep their order on the laptop, but on the runner of CI a party that leaves frees its table one call late, so the next party waits for a table that is already free and the host reads the order of the previous call.
-
-- AC-02: PASS — `TestAssignNeverMovesASeatedParty` seats twelve parties and frees the terrace twice; the twelve keep their tables at every call of the host.
-
-- AC-03: PASS — The three tables write their seats under `internal/booking/evening/floor/`, and a change of the terrace reaches the host in the same minute.
-
-- AC-04: DEFERRED — The answer takes 0.41 s on the laptop; the runner of CI is measured after the change of its clock.
-
-- AC-05: PASS — A second hold is refused with a message that names the first.
-
-- AC-06: PASS — The last bill of the bar closes the evening.
-
-### 4. Findings
-
-#### REV-001: A party that leaves frees its table one call late on the runner of CI, so the next party waits for a table that is already free [MAJOR]
-
-`internal/booking/evening/tables/assign.go:118-131` frees the table of a party that leaves after the next call of the host, not at once. On the runner of CI, whose clock is slower than the laptop of the lab, the next party waits a whole call for a table that is already free, and the host reads the order of the previous call.
-
-Free the table in the same pass that drops the party, and add a check that a table is free before the next call starts.
-
-#### REV-002: The summary of the evening counts the held seats of the terrace twice when a hold is renewed in the same minute [MINOR]
-
-`Summarize` adds the held seats of each hold, so a hold renewed in the same minute counts twice.
-
-#### REV-003: The message of a second hold names the party but not the table it holds [SUGGESTION]
-
-The host has to look the table up.
-
-### 5. Recommended Next Steps
-
-Free the table at once.
-
-## EVAL-002
-
-- **Verdict** CHANGES_REQUESTED
-- **Date** 2026-12-08
-- **Phase** ci
-- **Revision** 5e6f7a8
-
-### 1. Executive Summary
-
-Rechecked the revised implementation.
-
-### 2. Verification by Axis
-
-Checked each criterion and prior finding.
-
-### 3. AC Traceability
-
-- AC-01: PASS — A party that leaves frees its table in the same pass on the laptop and on the runner of CI.
-
-- AC-02: PASS — `TestAssignNeverMovesASeatedParty` passed.
-
-- AC-03: PASS — `TestTerraceWritesItsSeatsInOnePlace` passed.
-
-- AC-04: PASS — 0.52 s on the runner of CI and 0.18 s on the laptop.
-
-- AC-05: PASS — `TestAssignRefusesASecondHold` passed.
-
-- AC-06: FAIL — The last bill of the bar closes the evening, but the waitlist of the next day starts with the parties that left after the last call of the host.
-
-### 4. Findings
-
-- REV-001: RESOLVED — At 5e6f7a8 the table of a party that leaves is freed in the same pass that drops the party: `TestAssignFreesTheTableOfAPartyThatLeaves` seats forty parties, lets every fifth one leave between two calls and checks after each call that the next party takes the table the leaver freed, on the laptop of the lab and on the runner of CI, with `-race -shuffle=on` and a clock slowed by half. The order the host reads after every call is the order the parties came, and no party waits for a table that is already free.
-
-- REV-002: OPEN — The held seats of the terrace still count twice when a hold is renewed in the same minute.
-
-- REV-003: RESOLVED — The message names the table.
-
-#### REV-004: The next evening starts with yesterday's waitlist [MAJOR]
-
-Closing the last bill keeps parties that left after the final call. The host calls them again the next day, failing AC-06.
-
-### 5. Recommended Next Steps
-
-Clear the waitlist at closing and verify that the next evening starts empty.
-MD
-	} >"$dir/review.md"
-	index_review "$id"
+	evaluation "$id" <<'JSON'
+[{"op":"title","text":"The order holds, and the answer to the host is late on the runner of CI"},{"op":"verdict","text":"CHANGES_REQUESTED"},
+ {"op":"limit","text":"The clock of the runner was not changed, so the answer to the host was measured on the laptop of the lab alone."},
+ {"op":"finding","ids":["REV-001"],"severity":"MAJOR","title":"On the runner of CI a party that leaves frees its table one call late, so the next party waits","where":"`internal/booking/evening/tables/assign.go:118-131`","text":"The table of a party that leaves is freed after the next call of the host, not at once. On the runner of CI, whose clock is slower than the laptop of the lab, the next party waits a whole call for a table that is already free, and the host reads the order of the previous call.\n\nThe check below seats forty parties and lets every fifth one leave.","fix":"Free the table in the same pass that drops the party, and add a check that a table is free before the next call starts."},
+ {"op":"finding","ids":["REV-002"],"severity":"MINOR","title":"The summary counts the held seats of the terrace twice when a hold is renewed in the same minute","where":"`Summarize`","text":"It adds the held seats of each hold, so a hold renewed in the same minute counts twice.","fix":"Count each seat once."},
+ {"op":"finding","ids":["REV-003"],"severity":"SUGGESTION","title":"The message of a second hold names the party but not the table it holds","where":"`Hold`","text":"The host has to look the table up.","fix":"Name the table too."},
+ {"op":"fail","ids":["AC-01"],"findings":["REV-001"],"text":"The forty parties keep their order on the laptop, but on the runner of CI a party that leaves frees its table one call late, so the next party waits for a table that is already free and the host reads the order of the previous call."},
+ {"op":"pass","ids":["AC-02"],"text":"`TestAssignNeverMovesASeatedParty` seats twelve parties and frees the terrace twice; the twelve keep their tables at every call of the host."},
+ {"op":"pass","ids":["AC-03"],"text":"The three tables write their seats under `internal/booking/evening/floor/`, and a change of the terrace reaches the host in the same minute."},
+ {"op":"defer","ids":["AC-04"],"text":"The answer takes 0.41 s on the laptop; the runner of CI is measured after the change of its clock."},
+ {"op":"pass","ids":["AC-05","AC-06"],"text":"A second hold is refused with a message that names the first, and the last bill of the bar closes the evening."},
+ {"op":"checks","text":"Tests, the floor plan and the clock of the runner.\n\n| Check | Laptop | Runner |\n| --- | ---: | ---: |\n| `TestAssignFreesTheTableOfAPartyThatLeaves` | 0.18 s | 1.3 s |"}]
+JSON
+	evaluation "$id" <<'JSON'
+[{"op":"title","text":"The table is freed at once, and the next evening starts with the waitlist of the day before"},{"op":"verdict","text":"CHANGES_REQUESTED"},
+ {"op":"finding","ids":["REV-004"],"severity":"MAJOR","title":"The next evening starts with yesterday's waitlist","where":"`internal/booking/evening/close.go:22`","text":"Closing the last bill keeps the parties that left after the final call. The host calls them again the next day.","fix":"Clear the waitlist at closing."},
+ {"op":"resolve","ids":["REV-001"],"text":"The table of a party that leaves is freed in the same pass that drops the party: `TestAssignFreesTheTableOfAPartyThatLeaves` seats forty parties, lets every fifth one leave between two calls and checks after each call that the next party takes the table the leaver freed, on the laptop of the lab and on the runner of CI, with `-race -shuffle=on` and a clock slowed by half. The order the host reads after every call is the order the parties came, and no party waits for a table that is already free."},
+ {"op":"open","ids":["REV-002"],"text":"The held seats of the terrace still count twice when a hold is renewed in the same minute."},
+ {"op":"resolve","ids":["REV-003"],"text":"The message names the table."},
+ {"op":"pass","ids":["AC-01"],"text":"A party that leaves frees its table in the same pass on the laptop and on the runner of CI."},
+ {"op":"carry","ids":["AC-02","AC-03","AC-05"],"text":"`git diff` is empty for the seats, the floor plan and the hold."},
+ {"op":"pass","ids":["AC-04"],"text":"0.52 s on the runner of CI and 0.18 s on the laptop."},
+ {"op":"fail","ids":["AC-06"],"findings":["REV-004"],"text":"The last bill of the bar closes the evening, but the waitlist of the next day starts with the parties that left after the last call of the host."},
+ {"op":"checks","text":"I ran the suite on the runner."}]
+JSON
 }
 
 # The spec of AC-21, which uses every state: in the plan a marked, a reopened, an open and a
-# waiting item, and in the review the four results, the four verdicts, the four severities
+# waiting item, and in the review the five results, the three verdicts, the four severities
 # and the three decisions.
 every_state() {
 	local id=2026-12/09-every-state
@@ -830,172 +596,35 @@ MD
 	start_execution "$id"
 	event "$id" 'Marks and states are drawn' 'done' M01.TASK01,M01.TASK02 '' pass M01.VAL01,M01.VAL02 '`TestMarks` and `TestStates` passed.'
 	event "$id" 'A reopened item loses its mark' reopen M01.TASK02 'The reopened item lost its mark on CI.'
-	cat >"$project/specs/$id/review.md" <<MD
-<!-- faber:review v7 en -->
-# Independent review — Mark every state
-
-- **Requirements** [requirements.md](requirements.md)
-
-<!-- faber:index -->
-<!-- /faber:index -->
-
-## EVAL-001
-
-- **Verdict** BLOCKED
-- **Date** 2026-12-08
-- **Phase** local
-- **Revision** a1b2c3d
-
-### 1. Executive Summary
-
-Every state is drawn, and a blocker stops the work.
-
-### 2. Verification by Axis
-
-Tests.
-
-### 3. AC Traceability
-
-- AC-01: PASS — \`TestMarks\` passed.
-
-- AC-02: FAIL — The reopened item has no mark.
-
-- AC-03: MISSING — No test reads the open item.
-
-- AC-04: DEFERRED — The waiting item waits for the next release.
-
-### 4. Findings
-
-#### REV-001: The marks are not drawn at all [BLOCKER]
-
-No mark is drawn.
-
-#### REV-002: The reopened item has no mark [MAJOR]
-
-The reopened item is drawn as open.
-
-#### REV-003: Name the waiting state [MINOR]
-
-A clearer word.
-
-#### REV-004: Draw the icons a little larger [SUGGESTION]
-
-They read better.
-
-### 5. Recommended Next Steps
-
-Draw the marks.
-
-## EVAL-002
-
-- **Verdict** CHANGES_REQUESTED
-- **Date** 2026-12-09
-- **Phase** ci
-- **Revision** b2c3d4e
-
-### 1. Executive Summary
-
-Rechecked the revised implementation.
-
-### 2. Verification by Axis
-
-Checked each criterion and prior finding.
-
-### 3. AC Traceability
-
-- AC-01: PASS — \`TestMarks\` passed on CI.
-
-- AC-02: FAIL — The reopened item still has no mark on CI.
-
-- AC-03: MISSING — Still no test reads the open item.
-
-- AC-04: DEFERRED — Still for the next release.
-
-### 4. Findings
-
-- REV-001: RESOLVED — The marks are drawn.
-
-- REV-002: PARTIAL — The mark is drawn on the laptop alone.
-
-- REV-003: OPEN — The word is not chosen yet.
-
-- REV-004: OPEN — Not yet.
-
-### 5. Recommended Next Steps
-
-Recheck any open findings.
-
-## EVAL-003
-
-- **Verdict** APPROVED
-- **Date** 2026-12-10
-- **Phase** ci
-- **Revision** c3d4e5f
-
-### 1. Executive Summary
-
-Rechecked the revised implementation.
-
-### 2. Verification by Axis
-
-Checked each criterion and prior finding.
-
-### 3. AC Traceability
-
-- AC-01: PASS — \`TestMarks\` passed on CI.
-
-- AC-02: PASS — \`TestReopened\` passed on CI.
-
-- AC-03: PASS — \`TestOpen\` passed on CI.
-
-- AC-04: DEFERRED — For the next release.
-
-### 4. Findings
-
-- REV-002: RESOLVED — The mark is drawn on CI too.
-
-- REV-003: RESOLVED — The state is named Waiting.
-
-- REV-004: OPEN — Kept for later.
-
-### 5. Recommended Next Steps
-
-Recheck any open findings.
-
-## EVAL-004
-
-- **Verdict** PENDING
-- **Date** 2026-12-11
-- **Phase** ci
-- **Revision** d4e5f6a
-
-### 1. Executive Summary
-
-Rechecked the revised implementation.
-
-### 2. Verification by Axis
-
-Checked each criterion and prior finding.
-
-### 3. AC Traceability
-
-- AC-01: PENDING — ...
-
-- AC-02: PENDING — ...
-
-- AC-03: PENDING — ...
-
-- AC-04: PENDING — ...
-
-### 4. Findings
-
-- REV-004: OPEN — ...
-
-### 5. Recommended Next Steps
-
-Recheck any open findings.
-MD
-	index_review "$id"
+	evaluation "$id" <<'JSON'
+[{"op":"title","text":"Every state is drawn on the laptop"},{"op":"verdict","text":"APPROVED"},
+ {"op":"limit","text":"The icons were read at one size."},
+ {"op":"finding","ids":["REV-001"],"severity":"SUGGESTION","title":"Draw the icons a little larger","where":"`icons.go:2`","text":"They read better.","fix":"Add two pixels."},
+ {"op":"finding","ids":["REV-002"],"severity":"MINOR","title":"Name the waiting state","where":"`marks.go:14`","text":"A clearer word.","fix":"Call it waiting."},
+ {"op":"pass","ids":["AC-01","AC-02","AC-03"],"text":"`TestMarks`, `TestReopened` and `TestOpen` passed."},
+ {"op":"defer","ids":["AC-04"],"text":"The waiting item waits for the next release."},
+ {"op":"checks","text":"I ran the tests."}]
+JSON
+	evaluation "$id" <<'JSON'
+[{"op":"title","text":"On CI the reopened item has no mark"},{"op":"verdict","text":"CHANGES_REQUESTED"},
+ {"op":"finding","ids":["REV-003"],"severity":"MAJOR","title":"The reopened item has no mark","where":"`marks.go:9`","text":"The reopened item is drawn as open.","fix":"Draw its own mark."},
+ {"op":"resolve","ids":["REV-002"],"text":"The state is named Waiting."},
+ {"op":"carry","ids":["AC-01","AC-03"],"text":"The marks did not change."},
+ {"op":"fail","ids":["AC-02"],"findings":["REV-003"],"text":"The reopened item has no mark on CI."},
+ {"op":"defer","ids":["AC-04"],"text":"Still for the next release."},
+ {"op":"checks","text":"I ran the tests on CI."}]
+JSON
+	evaluation "$id" <<'JSON'
+[{"op":"title","text":"No mark is drawn on a phone, which stops the work"},{"op":"verdict","text":"BLOCKED"},
+ {"op":"finding","ids":["REV-004"],"severity":"BLOCKER","title":"The marks are not drawn on a phone","where":"`marks.go:3`","text":"No mark is drawn.","fix":"Draw them."},
+ {"op":"partial","ids":["REV-003"],"text":"The mark is drawn on the laptop alone."},
+ {"op":"open","ids":["REV-001"],"text":"The icons have the size they had."},
+ {"op":"pass","ids":["AC-01"],"text":"`TestMarks` passed on CI."},
+ {"op":"fail","ids":["AC-02"],"findings":["REV-003"],"text":"The reopened item still has no mark on CI."},
+ {"op":"missing","ids":["AC-03"],"findings":["REV-004"],"text":"No test reads the open item on a phone."},
+ {"op":"defer","ids":["AC-04"],"text":"Still for the next release."},
+ {"op":"checks","text":"I ran the tests on CI and on a phone."}]
+JSON
 }
 
 # A compact record with multiple targets, untrusted text and an unanswered risk.
@@ -1220,45 +849,67 @@ unmarked_plan() {
 		plan_head "$id" "Hold seats" | sed 1d
 		printf '### M01: Hold a seat\n\n- [x] M01.TASK01: Hold it.\n'
 	} >"$project/specs/$id/plan.md"
-	cat >"$project/specs/$id/review.md" <<MD
-<!-- faber:review v7 en -->
-# Independent review — Hold seats
+	evaluation "$id" <<'JSON'
+[{"op":"title","text":"A seat is held and released"},{"op":"verdict","text":"APPROVED"},
+ {"op":"pass","ids":["AC-01","AC-02"],"text":"`TestHold` and `TestRelease` passed."},
+ {"op":"checks","text":"I ran both tests."}]
+JSON
+}
+
+# Two reviews that no command writes: one converted from a record that kept neither a verdict
+# nor a date, and one that a person broke by hand.
+kept_reviews() {
+	local id=2026-11/20-import-old-notes broken=2026-11/21-break-the-review
+	requirements "$id" "Import old notes" 1
+	cat >"$project/specs/$id/review.md" <<'MD'
+<!-- faber:review v8 en -->
+# Independent review — Import old notes
 
 - **Requirements** [requirements.md](requirements.md)
 
-<!-- faber:index -->
-<!-- /faber:index -->
+## 1. Verdict
 
-## EVAL-001
+**The import was read in part**
 
-- **Verdict** APPROVED
-- **Date** 2026-12-13
-- **Phase** local
-- **Revision** 3c4d5e6
+- **Verdict** Unrecorded · [EVAL-001](#eval-001)
+- **Reviewed** Unrecorded on the second draft
+- **Limit** none stated · [EVAL-001](#eval-001)
 
-### 1. Executive Summary
+### Findings
 
-The seat holds.
+No findings.
 
-### 2. Verification by Axis
+### Criteria
 
-Tests.
+No criterion has a result.
 
-### 3. AC Traceability
+### History
 
-- AC-01: PASS — \`TestHold\` passed.
+| Evaluation | Reviewed | Verdict | Open |
+| --- | --- | --- | ---: |
+| [EVAL-001](#eval-001) The import was read in part | Unrecorded on the second draft | Unrecorded | — |
 
-- AC-02: PASS — \`TestRelease\` passed.
+## 2. Evaluations
 
-### 4. Findings
+### EVAL-001
 
-None.
+**The import was read in part**
 
-### 5. Recommended Next Steps
+- **Verdict** Unrecorded
+- **Reviewed** Unrecorded on the second draft
 
-Ship it.
+#### Checks
+
+Someone read the notes.
 MD
-	index_review "$id"
+	bin/faber -C "$project" review check "$id" >/dev/null
+	requirements "$broken" "Break the review" 1
+	evaluation "$broken" <<'JSON'
+[{"op":"title","text":"The name is unclear"},{"op":"verdict","text":"APPROVED"},
+ {"op":"finding","ids":["REV-001"],"severity":"MINOR","title":"Name it","where":"`name.go:1`","text":"Nobody knows it.","fix":"Rename it."},
+ {"op":"pass","ids":["AC-01"],"text":"`TestName` passed."},{"op":"checks","text":"I ran the test."}]
+JSON
+	sed -i '/^Nobody knows it\.$/d' "$project/specs/$broken/review.md"
 }
 
 # The record of AC-09: requirements whose purpose holds a script, an image that runs one and

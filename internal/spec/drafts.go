@@ -5,7 +5,6 @@ import (
 	"io/fs"
 	"os"
 	"strings"
-	"time"
 
 	"github.com/opus-domini/faber/internal/lang"
 	"github.com/opus-domini/faber/internal/markdown"
@@ -36,11 +35,6 @@ func form(kind string, compact, pt bool) layout {
 			return layout{"Requisitos", []string{"Resumo e problema", "Contexto atual e evidências", "Objetivos", "Fora de escopo", "Requisitos funcionais", "Requisitos não funcionais e invariantes", "Critérios de aceitação", "Consequências esperadas", "Riscos e mitigação", "Decisões e questões em aberto"}}
 		}
 		return layout{"Requirements", []string{"Summary and Problem", "Current Context (Repository Evidence)", "Goals", "Out of Scope (Non-Goals)", "Functional Requirements", "Non-Functional Requirements and Invariants", "Acceptance Criteria", "Expected Impacts (Architecture, Contracts, CLI/API, Docs)", "Risks and Mitigations", "Decisions and Open Questions"}}
-	case Review:
-		if pt {
-			return layout{"Revisão técnica", []string{"Resumo", "Verificação por dimensão", "Rastreabilidade", "Achados", "Próximos passos"}}
-		}
-		return layout{"Independent review", []string{"Executive Summary", "Verification by Axis", "AC Traceability", "Findings", "Recommended Next Steps"}}
 	case Plan:
 		if pt {
 			return layout{"Plano de implementação", []string{"Resumo e objetivo", "Decisões e limites", "Estratégia e sequência", "Marcos de implementação", "Validação integrada final"}}
@@ -48,6 +42,8 @@ func form(kind string, compact, pt bool) layout {
 		return layout{"Implementation plan", []string{"Summary and Goal", "Decisions and Boundaries", "Strategy and Order", "Milestones", "Final Validation"}}
 	case Execution:
 		return layout{title: executionForm(pt).title}
+	case Review:
+		return layout{title: reviewForm(pt).title}
 	case Research:
 		if pt {
 			return layout{"Pesquisa", []string{"Pergunta e escopo", "Fontes consultadas", "Comparação com o projeto", "Recomendação, riscos e incertezas"}}
@@ -83,6 +79,9 @@ func (r Record) render(root *os.Root, opts Options) ([]byte, []*Document, error)
 	if err := r.checkDraftStart(report); err != nil {
 		return nil, nil, err
 	}
+	if r.Kind == Review {
+		return r.reviewDraft(opts.Language, pt), inputs, nil
+	}
 	f := form(r.Kind, opts.Compact, pt)
 	if len(f.sections) == 0 {
 		return nil, nil, fmt.Errorf("no template for %s", r.Kind)
@@ -98,14 +97,6 @@ func (r Record) render(root *os.Root, opts Options) ([]byte, []*Document, error)
 		fmt.Fprintf(&body, "\n- **%s** %s\n%s\n", trackLabel, track, statusLine(GatePending))
 	case Plan:
 		fmt.Fprintf(&body, "\n%s\n%s\n", scopeLink, statusLine(GatePending))
-	case Review:
-		fmt.Fprintf(&body, "\n%s\n", scopeLink)
-	}
-	if r.Kind == Review {
-		body.WriteString("\n" + indexStart + "\n" + indexEnd + "\n")
-		date := time.Now().Format(time.DateOnly)
-		body.WriteString(roundDraft(pt, 1, date, "...", "...", scope.Criteria, nil))
-		return indexedDraft(body.String(), date, pt), inputs, nil
 	}
 	r.writeSections(&body, f, scope, pt)
 	return []byte(body.String()), inputs, nil

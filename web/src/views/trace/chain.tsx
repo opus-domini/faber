@@ -11,8 +11,8 @@ import { BackRow, useScreen } from "../../navigation/screen";
 import { useSpec } from "../../spec/context";
 import { CriterionBody, CriterionTitle } from "../../spec/criterion";
 import { LineLink } from "../../spec/line-link";
-import { Status } from "../../spec/marks";
-import { nestedContent, resultContent } from "../../spec/nested";
+import { ResultWord } from "../../spec/marks";
+import { nestedContent } from "../../spec/nested";
 import { CheckCard, ItemEntries, JudgementCard, Words } from "./cards";
 import { Declaration, Links, Part, Thread } from "./parts";
 import type { Chosen } from "./selection";
@@ -28,7 +28,6 @@ export function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Cr
   const chain = chainOf(spec, criterion.id);
   const at = visible.findIndex((c) => c.id === criterion.id);
   const planDetails = nestedContent(spec.records.plan.html);
-  const reviewDetails = resultContent(spec.records.review.html);
   useScreen("trace-back", criterion.id);
   const toList = () =>
     void router.navigate({
@@ -122,11 +121,7 @@ export function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Cr
                 </p>
               ) : (
                 chain.judgements.map((judgement) => (
-                  <JudgementCard
-                    key={judgement.number}
-                    judgement={judgement}
-                    details={reviewDetails.get(judgement.result.line)}
-                  />
+                  <JudgementCard key={judgement.number} judgement={judgement} />
                 ))
               )}
             </Part>
@@ -195,7 +190,7 @@ function Glance({ chain, criterion }: { chain: Chain; criterion: Criterion }) {
               <code className="text-xs" translate="no">
                 {evaluation.id}
               </code>
-              <Status token={result.status} ground={false} />
+              <ResultWord word={result.word} />
             </span>
           ))}
           {judgements.length > 0 && judgements.length < evaluated && (

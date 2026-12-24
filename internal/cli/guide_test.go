@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/opus-domini/faber/internal/spec"
 )
 
 // Read example Markdown as data. Never execute commands taken from a guide.
@@ -29,7 +31,7 @@ func guideRecord(t *testing.T, page, start string) string {
 }
 
 var (
-	exampleDate    = regexp.MustCompile(`(EVAL-[0-9]+  )[0-9]{4}-[0-9]{2}-[0-9]{2}`)
+	exampleDate    = regexp.MustCompile(`(EVAL-[0-9]+  |Reviewed\*\* )[0-9]{4}-[0-9]{2}-[0-9]{2}(  | on )[0-9a-f]{7}`)
 	exampleDigest  = regexp.MustCompile(`sha256:[0-9a-f]+…?`)
 	exampleProject = regexp.MustCompile(`/home/you/[a-z-]+`)
 	exampleVersion = regexp.MustCompile(`\(faber [^,]+,`)
@@ -37,11 +39,11 @@ var (
 )
 
 // comparable removes what differs between a page and a run for reasons other than format:
-// the digest, the project path and the version.
+// the digest, the date and commit of a review, the project path and the version.
 func comparable(text, project string) []string {
 	text = strings.ReplaceAll(text, project, "<project>")
 	text = exampleProject.ReplaceAllString(text, "<project>")
-	text = exampleDate.ReplaceAllString(text, "${1}<date>")
+	text = exampleDate.ReplaceAllString(text, "${1}<date>${2}<commit>")
 	text = exampleDigest.ReplaceAllString(text, "sha256:<digest>")
 	text = exampleVersion.ReplaceAllString(text, "(faber <version>,")
 	text = exampleHarness.ReplaceAllString(text, "Harness$1 <version>")
@@ -141,8 +143,7 @@ func TestDocumentedWorkflow(t *testing.T) {
 	requirements := guideRecord(t, "guides/first-feature", "## 1.")
 	plan := guideRecord(t, "guides/plan-a-feature", "## 1.")
 	shown := guideRecord(t, "guides/record-evidence", "### EV-001")
-	blocked := guideRecord(t, "workflow/review", "- **Verdict** BLOCKED")
-	approved := guideRecord(t, "workflow/review", "- **Verdict** APPROVED")
+	blocked := guideRecord(t, "workflow/review", "### EVAL-001")
 
 	repo, err := filepath.Abs("../..")
 	if err != nil {
@@ -233,24 +234,27 @@ func TestDocumentedWorkflow(t *testing.T) {
 		example{page: "docs/README.md", marker: "$ faber status " + slug, excerpt: true})
 
 	// The guide switches to an illustrative service review after the lab.
+	gitRun(t, "init", "-q")
+	commitAll(t)
 	cliResult(t, 0, "review", "new", id)
-	header, _, _ = strings.Cut(cliResult(t, 0, "review", "show", id), "- **Verdict** ")
-	first := header + blocked
-	putFile(t, dir+"review.md", first)
-	first = indexReview(t, id)
-	pages.shows(t, cliResult(t, 0, "review", "check", id),
-		example{page: review, marker: "Faber review check · " + id})
-	cliResult(t, 0, "review", "reassess", id, "--expect", digest(first), "--phase", "local", "--revision", "service diff B")
-	pending := cliResult(t, 0, "review", "show", id)
-	if !strings.HasPrefix(evaluationBodies(pending), evaluationBodies(first)) || !strings.Contains(pending, "- **Verdict** PENDING") {
-		t.Fatal(pending)
+	evaluation := func(input string) string {
+		t.Helper()
+		var state sessionReport
+		if err := json.Unmarshal([]byte(cliResult(t, 0, "status", id, "--summary", "--json")), &state); err != nil {
+			t.Fatal(err)
+		}
+		return callEdit(t, 0, input, "review", "record", id, "--expect", state.Records[spec.Review].Digest, "--read", state.Project, "--input", "-")
 	}
-	cliResult(t, 1, "review", "check", id)
-	header, _, _ = strings.Cut(pending, "- **Verdict** PENDING")
-	putFile(t, dir+"review.md", header+approved)
-	indexReview(t, id)
-	pages.shows(t, cliResult(t, 0, "review", "check", id),
-		example{page: review, marker: "Faber review check · " + id, nth: 2})
+	pages.shows(t, evaluation(input(t, pages.repo, review, "faber review record "+slug)), example{page: review, marker: "Faber review record · " + id})
+	if got := comparable(cliResult(t, 0, "review", "show", id), project); !strings.HasSuffix(strings.Join(got, "\n"), strings.Join(comparable(blocked, project), "\n")) {
+		t.Fatal(strings.Join(got, "\n"))
+	}
+	pages.shows(t, cliResult(t, 0, "review", "check", id), example{page: review, marker: "Faber review check · " + id})
+	_, repaired, _ := strings.Cut(readFile(t, filepath.Join(pages.repo, review)), "The second evaluation says")
+	_, repaired, _ = strings.Cut(repaired, "```json\n")
+	repaired, _, _ = strings.Cut(repaired, "\n```")
+	evaluation(repaired)
+	pages.shows(t, cliResult(t, 0, "review", "check", id), example{page: review, marker: "Faber review check · " + id, nth: 2})
 
 	// The documentation guide follows the same lab into the optional portal. A site of an
 	// earlier release is refused first, the way the upgrade guide shows.

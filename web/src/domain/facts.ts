@@ -1,4 +1,4 @@
-import type { Document, Evaluation, Finding, Result, Spec } from "../api.gen";
+import type { Document, Evaluation, Judgement, Spec } from "../api.gen";
 
 // The six views of a spec, in the order of their tabs.
 export const views = ["overview", "read", "plan", "trace", "evidence", "review"] as const;
@@ -55,48 +55,20 @@ export function entryOf(spec: Spec): "overview" | "read" {
   return locks(spec).overview ? "read" : "overview";
 }
 
-// openFindings are the findings that an evaluation leaves open, in the order
-// the review raised them.
-export function openFindings(spec: Spec, evaluation: Evaluation): Finding[] {
-  const findings = spec.records.review.findings;
-  return evaluation.open.flatMap((id) => findings.filter((finding) => finding.id === id));
-}
-
-// failing are the results of an evaluation that are not a pass and not
-// pending: a FAIL, a MISSING or a DEFERRED.
-export function failing(evaluation: Evaluation): Result[] {
-  return evaluation.results.filter(
-    (result) => result.status !== "PASS" && result.status !== "PENDING",
-  );
-}
-
-// Standing is what the Overview says first: the latest completed evaluation,
-// with the results that do not pass, and the one pending after it when there
-// is one. Their numbers count from 1.
+// Standing is what the Overview says first: the latest evaluation, with where
+// each criterion that does not pass stands after it.
 export interface Standing {
-  latest?: { number: number; evaluation: Evaluation; failing: Result[] };
-  pending?: { number: number; evaluation: Evaluation };
+  evaluation: Evaluation;
+  failing: Judgement[];
 }
 
-export function standing(spec: Spec): Standing {
-  const evaluations = spec.records.review.evaluations;
-  const out: Standing = {};
-  const latest = evaluations[spec.summary.latest];
-  if (latest) {
-    out.latest = {
-      number: spec.summary.latest + 1,
-      evaluation: latest,
-      failing: failing(latest),
-    };
-  }
-  const last = evaluations.at(-1);
-  if (spec.summary.pending && last) {
-    out.pending = { number: evaluations.length, evaluation: last };
-  }
-  return out;
+export function standing(spec: Spec): Standing | undefined {
+  const { evaluations, judgements } = spec.records.review;
+  const evaluation = evaluations[spec.summary.latest];
+  return evaluation && { evaluation, failing: judgements.filter(({ word }) => word !== "Passed") };
 }
 
-// shortRevision is the revision an evaluation or an entry names, for the
+// shortRevision is the revision an entry of the evidence names, for the
 // places that show it beside other facts: the commit alone when the revision
 // starts with one, "69872f5" for "69872f5 on feat/x: the fixes of …", cut to
 // seven characters as Git abbreviates it; otherwise the whole revision, as
@@ -113,15 +85,25 @@ export function shortRevision(revision: string): string {
   );
 }
 
+const uncommitted = ", uncommitted";
+
+// revisionOf takes apart the revision an evaluation read: its name, whether
+// that is a commit, and whether it had changes that no commit holds.
+export function revisionOf(revision: string) {
+  const dirty = revision.endsWith(uncommitted);
+  const name = dirty ? revision.slice(0, -uncommitted.length) : revision;
+  return { name, commit: /^[0-9a-f]{4,64}$/.test(name), uncommitted: dirty };
+}
+
 // milestoneOf is the milestone of an item: M05 for M05.VAL03.
 export function milestoneOf(id: string): string {
   return id.startsWith("FINAL") ? "final" : (id.split(".")[0] ?? id);
 }
 
 // counted says what the inspection counted in a record. The inspection gives
-// criteria, milestones, items and entries for a recognized record alone, and
-// the evaluations of a partial review too, so any other record counts nothing,
-// and the interface never shows a count of zero for work it could not read.
+// criteria, milestones, items, entries and evaluations for a recognized record
+// alone, so any other counts nothing, and the interface never shows a count of
+// zero for work it could not read. A partial review has no evaluation yet.
 export interface Counted {
   criteria?: number;
   milestones?: number;

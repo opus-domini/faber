@@ -1,114 +1,103 @@
-<!-- faber:review v7 en -->
+<!-- faber:review v8 en -->
 # Independent review — expire stale reservations
 
 - **Requirements** [requirements.md](requirements.md)
 
-<!-- faber:index -->
-**Last complete** · [EVAL-002](#eval-002) · **Pending** · [EVAL-003](#eval-003)
+## 1. Verdict
 
-| Evaluation | Date | Phase | Revision | Verdict | Open |
-| --- | --- | --- | --- | --- | ---: |
-| [EVAL-003](#eval-003) | 2026-12-17 | ci | e5f6a7b | PENDING | — |
-| [EVAL-002](#eval-002) | 2026-12-16 | ci | d4e5f6a | APPROVED | 1 |
-| [EVAL-001](#eval-001) | Unrecorded | local | c3d4e5f | CHANGES_REQUESTED | 2 |
-<!-- /faber:index -->
+**The sweep keeps a seat that a guest confirms**
 
-## EVAL-001
+- **Verdict** APPROVED · [EVAL-002](#eval-002)
+- **Reviewed** 2026-12-16 on d4e5f6a
+- **Limit** One region, with `now` fixed. · [EVAL-002](#eval-002)
+- **Limit** The mobile client was read and not run. · [EVAL-001](#eval-001)
+
+### Findings
+
+- [ ] [REV-002](#rev-002) [MINOR]: Name the clock `now` · resolved in part in [EVAL-002](#eval-002)
+- [x] [REV-001](#rev-001) [MAJOR]: A confirmation during the sweep loses its seat · resolved in [EVAL-002](#eval-002)
+
+### Criteria
+
+- **Passed** AC-01 · [EVAL-001](#eval-001)
+- **Passed** AC-02 · [EVAL-002](#eval-002)
+
+### History
+
+| Evaluation | Reviewed | Verdict | Open |
+| --- | --- | --- | ---: |
+| [EVAL-002](#eval-002) The sweep keeps a seat that a guest confirms | 2026-12-16 on d4e5f6a | APPROVED | 1 |
+| [EVAL-001](#eval-001) A confirmed seat can still be released | Unrecorded on c3d4e5f, uncommitted | CHANGES_REQUESTED | 2 |
+
+## 2. Evaluations
+
+### EVAL-001
+
+**A confirmed seat can still be released**
 
 - **Verdict** CHANGES_REQUESTED
-- **Date** Unrecorded
-- **Phase** local
-- **Revision** c3d4e5f
-
-### 1. Executive Summary
+- **Reviewed** Unrecorded on c3d4e5f, uncommitted
+- **Limit** The mobile client was read and not run.
 
 The sweep works, and a confirmed seat can still be released.
 
-### 2. Verification by Axis
+#### Findings
 
-Tests, then a reading of the scheduler.
+##### REV-001
 
-### 3. AC Traceability
+**A confirmation during the sweep loses its seat**
 
-- AC-01: PASS — `TestSweepReleases` passed.
+- **Severity** MAJOR
+- **Where** `internal/sweep/sweep.go:41`
 
-- AC-02: FAIL — A confirmed reservation lost its seat when it was confirmed during the sweep.
+The sweep reads the reservation, then releases it after the confirmation. \<img src=x onerror="window.ran=1">
 
-### 4. Findings
+- Confirm while the sweep runs.
+- **Read** the seat again.
 
-#### REV-001: A confirmation during the sweep loses its seat [MAJOR]
+- **Fix** Hold the row while the sweep decides.
 
-The sweep reads the reservation, then releases it after the confirmation.
-![trace](https://example.invalid/trace.png) and <img src=x onerror="window.ran=1">
+##### REV-002
 
-##### Reproduction
+**Name the clock `now`**
 
-1. Confirm while the sweep runs.
-
-#### REV-002: Name the clock `now` [MINOR]
+- **Severity** MINOR
 
 A clearer name.
 
-### 5. Recommended Next Steps
+#### Criteria
 
-Hold the row while the sweep decides.
+- **Failed** AC-02 ([REV-001](#rev-001)): A confirmed reservation lost its seat when it was confirmed during the sweep.
+- **Passed** AC-01: `TestSweepReleases` passed.
 
-## EVAL-002
+#### Checks
+
+Tests, then a reading of the scheduler.
+
+### EVAL-002
+
+**The sweep keeps a seat that a guest confirms**
 
 - **Verdict** APPROVED
-- **Date** 2026-12-16
-- **Phase** ci
-- **Revision** d4e5f6a
+- **Reviewed** 2026-12-16 on d4e5f6a
+- **Limit** One region, with `now` fixed.
 
-### 1. Executive Summary
+<!-- faber:reviewed content sha256:1b4f0e9851971998e732078544c96b36c3d01cedf7caa332359d6f1d83567014 after EV-003 -->
 
-Criteria · 2 pass. Findings · 1 resolved · 1 open.
+#### Findings
 
-### 2. Verification by Axis
+- **Resolved** [REV-001](#rev-001): The sweep locks the row, see [EV-003](execution.md#ev-003).
+- **Partial** [REV-002](#rev-002): Renamed in the sweep and not in the tests.
 
-The verification evidence is recorded with the individual results below.
+#### Criteria
 
-### 3. AC Traceability
+- **Passed** AC-02: `TestSweepKeepsConfirmed` holds the row.
+- **Carried** AC-01 from [EVAL-001](#eval-001): `git diff` is empty for the release of a seat.
 
-- AC-01: PASS — `TestSweepReleases` passed on CI.
+#### Checks
 
-- AC-02: PASS — `TestSweepKeepsConfirmed` holds the row.
+I ran the sweep twice.
 
-### 4. Findings
-
-- REV-001: RESOLVED — The sweep locks the row.
-
-- REV-002: PARTIAL — Renamed in the sweep and not in the tests.
-
-### 5. Recommended Next Steps
-
-Open at this revision · `REV-002`.
-
-## EVAL-003
-
-- **Verdict** PENDING
-- **Date** 2026-12-17
-- **Phase** ci
-- **Revision** e5f6a7b
-
-### 1. Executive Summary
-
-...
-
-### 2. Verification by Axis
-
-...
-
-### 3. AC Traceability
-
-- AC-01: PENDING — ...
-
-- AC-02: PENDING — ...
-
-### 4. Findings
-
-- REV-002: OPEN — ...
-
-### 5. Recommended Next Steps
-
-...
+| Run | Seats |
+| --- | ---: |
+| first | 1 |

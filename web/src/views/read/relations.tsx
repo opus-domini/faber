@@ -33,6 +33,10 @@ const incoming = new Set<keyof Labels>([
   "proof",
   "repairedBy",
   "correctedByEntry",
+  "raised",
+  "repair",
+  "decisionResolved",
+  "decisionPartial",
 ]);
 
 const scopeRelations: Record<string, keyof Labels> = {

@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/opus-domini/faber/internal/markdown"
 	"github.com/opus-domini/faber/pkg/faber"
@@ -121,17 +122,41 @@ var citedRecord = regexp.MustCompile(`\bEV-[0-9]{3,}\b`)
 
 // linkEntries turns the plain mention of an earlier entry into a link to it.
 func (d *Document) linkEntries(text string) string {
+	return linkMentions(text, citedRecord, func(id string) string {
+		if !slices.Contains(d.past.seen, id) {
+			return ""
+		}
+		return "#" + strings.ToLower(id)
+	})
+}
+
+// linkMentions links each ID in the prose of a text. An ID without a target, in
+// code or already in a link stays as it is.
+func linkMentions(text string, mention *regexp.Regexp, target func(id string) string) string {
 	source := []byte(text)
 	for _, span := range slices.Backward(markdown.PlainText(source)) {
-		linked := citedRecord.ReplaceAllFunc(source[span.Start:span.End], func(id []byte) []byte {
-			if !slices.Contains(d.past.seen, string(id)) {
-				return id
+		plain := source[span.Start:span.End]
+		for _, at := range slices.Backward(mention.FindAllIndex(plain, -1)) {
+			id := string(plain[at[0]:at[1]])
+			if insideAddress(plain, at[0], at[1]) {
+				continue
 			}
-			return []byte(eventLink(string(id)))
-		})
-		source = slices.Concat(source[:span.Start], linked, source[span.End:])
+			if to := target(id); to != "" {
+				source = slices.Concat(source[:span.Start+at[0]], fmt.Appendf(nil, "[%s](%s)", id, to), source[span.Start+at[1]:])
+			}
+		}
 	}
 	return string(source)
+}
+
+// insideAddress tells whether a mention is part of a URL, a path or a longer name.
+func insideAddress(text []byte, start, end int) bool {
+	word := text[bytes.LastIndexAny(text[:start], " \t\n")+1 : start]
+	if bytes.Contains(word, []byte("://")) || start > 0 && bytes.IndexByte([]byte("/#=-"), text[start-1]) >= 0 {
+		return true
+	}
+	rest := text[end:]
+	return len(rest) > 0 && bytes.IndexByte([]byte("/=-"), rest[0]) >= 0 || len(rest) > 1 && rest[0] == '.' && (unicode.IsLetter(rune(rest[1])) || unicode.IsDigit(rune(rest[1])))
 }
 
 // Record adds one entry and computes section 1 again. Neither the plan nor the
@@ -151,6 +176,9 @@ func (r Report) Record(root *os.Root, c Change, edits []EntryEdit) (Edit, error)
 		return Edit{}, fmt.Errorf("review.md already cites the unrecorded %s. Correct the citation before recording", e.ID)
 	}
 	for _, o := range e.Outcomes {
+		if review := r.Records[Review]; len(o.Findings) > 0 && review != nil && review.State == markdown.Unrecognized {
+			return Edit{}, fmt.Errorf("%s: cannot read the findings of review.md. %s", o.Word, review.Issues[0].Message)
+		}
 		if !validFindings(o.Findings, r.Records[Review]) {
 			return Edit{}, fmt.Errorf("%s: name distinct findings that review.md declares, not %s", o.Word, strings.Join(o.Findings, ", "))
 		}
@@ -159,7 +187,7 @@ func (r Report) Record(root *os.Root, c Change, edits []EntryEdit) (Edit, error)
 	if err := past.apply(e); err != nil {
 		return Edit{}, err
 	}
-	data, appended := d.withEntry(past, e)
+	data, appended := d.withEntry(past.progress(d.portuguese()), e.markdown())
 	candidate := Document{source: data}
 	r.analyze(Execution, &candidate)
 	if !candidate.Valid() {
@@ -174,11 +202,11 @@ func (r Report) Record(root *os.Root, c Change, edits []EntryEdit) (Edit, error)
 	return edit, err
 }
 
-// withEntry replaces section 1 and appends the entry to section 2.
-func (d *Document) withEntry(past *history, e Event) (data []byte, appended string) {
-	section := ending(d.source, past.progress(d.portuguese())+"\n")
-	data = slices.Concat(d.source[:d.progressAt], []byte(section), d.source[d.evidenceAt:])
-	appended = ending(d.source, gap(data)+e.markdown())
+// withEntry replaces section 1 and appends an entry to section 2.
+func (d *Document) withEntry(section, entry string) (data []byte, appended string) {
+	section = ending(d.source, section+"\n")
+	data = slices.Concat(d.source[:d.computedAt], []byte(section), d.source[d.entriesAt:])
+	appended = ending(d.source, gap(data)+entry)
 	return append(bytes.TrimRight(data, " \t"), appended...), appended
 }
 

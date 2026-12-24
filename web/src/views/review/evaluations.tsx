@@ -2,25 +2,23 @@ import { Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import type { Evaluation } from "../../api.gen";
 import { Icon } from "../../components/icons";
+import { Inline } from "../../components/inline";
 import { Panel } from "../../components/panel";
-import { shortRevision } from "../../domain/facts";
-import { resolutions } from "../../domain/verdicts";
 import { count, fill, useLabels } from "../../i18n/labels";
 import { useNavigation } from "../../navigation/place";
-import { Verdict } from "../../spec/marks";
+import { OpenCount, Verdict } from "../../spec/marks";
 import type { Chosen } from "./selection";
 
-// Evaluations is the list of the evaluations, from the latest to the first. Each
-// keeps the number of its place in the record.
+// Evaluations is the list of the evaluations, from the latest to the first,
+// each with its verdict and what it left open.
 export function Evaluations({ chosen }: { chosen: Chosen }) {
   const l = useLabels();
   const { revealInColumn } = useNavigation();
-  const { evaluations, params, evaluation } = chosen;
-  const last = evaluations.length - 1;
+  const { evaluations, params, evaluation: shown } = chosen;
   // The chosen evaluation is brought into sight in its column.
   useEffect(
-    () => revealInColumn(() => document.getElementById(`review-rv-${evaluation.line}`)),
-    [evaluation.line, revealInColumn],
+    () => revealInColumn(() => document.getElementById(`review-rv-${shown.line}`)),
+    [shown.line, revealInColumn],
   );
   return (
     <Panel
@@ -28,8 +26,8 @@ export function Evaluations({ chosen }: { chosen: Chosen }) {
       id="review-evaluations"
       aside={count(l, "evaluations", evaluations.length)}
     >
-      <ul className="p-1.5">
-        {evaluations.toReversed().map((evaluation, i) => (
+      <ul className="space-y-0.5 p-1.5">
+        {evaluations.toReversed().map((evaluation) => (
           <li key={evaluation.line}>
             <Link
               to="/specs/$month/$day/review"
@@ -38,35 +36,20 @@ export function Evaluations({ chosen }: { chosen: Chosen }) {
               resetScroll={false}
               id={`review-rv-${evaluation.line}`}
               className="block space-y-1 rounded-control px-2.5 py-2 text-sm text-ink hover:bg-hover"
-              data-chosen={last - i === chosen.index ? "" : undefined}
+              data-chosen={evaluation === shown ? "" : undefined}
               data-evaluation-line={evaluation.line}
             >
-              <span className="flex items-center gap-2">
-                <b className="whitespace-nowrap">{fill(l.evaluation, { n: last - i + 1 })}</b>
-                {last - i === chosen.latest && (
-                  <span className="ml-auto text-xs font-semibold text-muted">{l.latest}</span>
-                )}
+              <span className="flex justify-between gap-2 text-xs text-muted">
+                <code translate="no">{evaluation.id}</code>
+                {evaluation.date === "Unrecorded" ? l.unrecorded : evaluation.date}
               </span>
-              <span className="block font-mono text-xs text-muted" translate="no">
-                {evaluation.id}
-                {/^\d/.test(evaluation.date) && ` · ${evaluation.date}`}
+              <span className="block leading-snug font-semibold break-words" data-written="">
+                <Inline text={evaluation.title} />
               </span>
-              <span className="flex flex-wrap items-center gap-x-2">
+              <span className="flex flex-wrap items-center justify-between gap-x-2">
                 <Verdict verdict={evaluation.verdict} ground={false} />
-                {evaluation.complete && (
-                  <span className="text-muted">
-                    {fill(l.openCount, { n: evaluation.open.length })} ·{" "}
-                    {count(l, "resolved", resolutions(evaluation))}
-                  </span>
-                )}
+                <OpenCount evaluation={evaluation} />
               </span>
-              <code
-                className="block truncate text-xs text-muted"
-                title={evaluation.revision}
-                translate="no"
-              >
-                {shortRevision(evaluation.revision)}
-              </code>
             </Link>
           </li>
         ))}

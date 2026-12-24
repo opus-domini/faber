@@ -11,7 +11,7 @@ import { useReveal } from "../../navigation/place";
 import { ResultIcon } from "../../spec/marks";
 import type { Chosen } from "./selection";
 
-// Criteria lists the criteria with one mark for the result of each completed
+// Criteria lists the criteria with one mark for the result of each
 // evaluation, under the filters of those that do not pass and those whose
 // result changed. A filter that leaves the chosen criterion out leaves it
 // unchosen.
@@ -91,8 +91,8 @@ export function Criteria({
                       {criterion.id}
                     </code>
                     <span className="flex gap-1" data-marks="">
-                      {resultsAcross(spec, criterion.id).map(({ evaluation, status }) => (
-                        <ResultIcon key={evaluation} evaluation={evaluation} status={status} />
+                      {resultsAcross(spec, criterion.id).map(({ evaluation, word }) => (
+                        <ResultIcon key={evaluation} evaluation={evaluation} word={word} />
                       ))}
                     </span>
                   </span>

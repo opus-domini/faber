@@ -52,7 +52,7 @@ func git(dir, input string, args ...string) ([]byte, error) {
 func gitWith(env []string, dir, input string, args ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), gitLimit)
 	defer cancel()
-	flags := []string{"--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=" + os.DevNull}
+	flags := []string{"--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=" + os.DevNull, "-c", "core.safecrlf=false", "-c", "core.compression=0"}
 	cmd := exec.CommandContext(ctx, "git", append(flags, args...)...) //nolint:gosec // Fixed Git plumbing and canonical paths only.
 	cmd.Dir = dir
 	cmd.Stdin = strings.NewReader(input)

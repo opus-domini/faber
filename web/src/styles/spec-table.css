@@ -16,13 +16,6 @@
   .spec-row:has(a:focus-visible) {
     background-color: var(--color-hover);
   }
-  .spec-recheck [role="tooltip"] {
-    visibility: hidden;
-  }
-  .spec-recheck:hover [role="tooltip"],
-  .spec-row:has(.spec-more button:focus-visible) .spec-recheck [role="tooltip"] {
-    visibility: visible;
-  }
   @variant desk {
     .spec-table {
       table-layout: fixed;

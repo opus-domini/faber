@@ -20,38 +20,39 @@ type Document struct {
 	unscoredItems, unscoredFinal []Item
 	missingProof                 []string
 	citations                    []ChoiceLink
-	findingLinks                 map[string][]ChoiceLink
 	markdown.Report
-	Impacts            []Impact       `json:"impacts,omitempty"`
-	NoImpacts          *Rule          `json:"no_impacts,omitempty"`
-	ImpactPlan         string         `json:"impact_plan,omitempty"`
-	Retired            []RuleLocation `json:"retired,omitempty"`
-	identities         map[string]string
-	ambiguous          map[string]bool
-	Scope              []ScopeItem             `json:"scope,omitempty"`
-	ScopeLinks         map[string][]ChoiceLink `json:"scope_links,omitempty"`
-	Choices            []Choice                `json:"choices,omitempty"`
-	Criteria           []string                `json:"criteria,omitempty"`
-	Items              []Item                  `json:"items,omitempty"`
-	Final              []Item                  `json:"final_checks,omitempty"`
-	Evaluations        []Evaluation            `json:"evaluations,omitempty"`
-	Declarations       []Criterion             `json:"declarations,omitempty"`
-	Rules              map[string]Rule         `json:"-"` // FR and NFR declarations by ID.
-	Milestones         []Milestone             `json:"-"`
-	Boundaries         []Boundary              `json:"boundaries,omitempty"`
-	Branch             *Rule                   `json:"branch,omitempty"`
-	OpenRisks          []Rule                  `json:"open_risks,omitempty"`
-	Evidence           []Event                 `json:"events,omitempty"`
-	Limits             []Standing              `json:"limits,omitempty"`
-	past               *history
-	progressAt         int
-	evidenceAt         int
-	Findings           []Finding           `json:"findings,omitempty"`
-	UncoveredRules     []RuleLocation      `json:"uncovered_rules,omitempty"`
-	Coverage           map[string][]string `json:"coverage,omitempty"`
-	References         []string            `json:"references,omitempty"`
-	indexFrom, indexTo int
-	index              string
+	Impacts      []Impact       `json:"impacts,omitempty"`
+	NoImpacts    *Rule          `json:"no_impacts,omitempty"`
+	ImpactPlan   string         `json:"impact_plan,omitempty"`
+	Retired      []RuleLocation `json:"retired,omitempty"`
+	identities   map[string]string
+	ambiguous    map[string]bool
+	Scope        []ScopeItem             `json:"scope,omitempty"`
+	ScopeLinks   map[string][]ChoiceLink `json:"scope_links,omitempty"`
+	Choices      []Choice                `json:"choices,omitempty"`
+	Criteria     []string                `json:"criteria,omitempty"`
+	Items        []Item                  `json:"items,omitempty"`
+	Final        []Item                  `json:"final_checks,omitempty"`
+	Evaluations  []Evaluation            `json:"evaluations,omitempty"`
+	Declarations []Criterion             `json:"declarations,omitempty"`
+	Rules        map[string]Rule         `json:"-"` // FR and NFR declarations by ID.
+	Milestones   []Milestone             `json:"-"`
+	Boundaries   []Boundary              `json:"boundaries,omitempty"`
+	Branch       *Rule                   `json:"branch,omitempty"`
+	OpenRisks    []Rule                  `json:"open_risks,omitempty"`
+	Evidence     []Event                 `json:"events,omitempty"`
+	Limits       []Standing              `json:"limits,omitempty"`
+	past         *history
+	judged       *verdicts
+	// raised names each finding of a review, even of one that breaks its format.
+	raised []string
+	// computedAt is where the section starts that Faber computes, and entriesAt
+	// the one after it, which only grows.
+	computedAt, entriesAt int
+	Findings              []Finding           `json:"findings,omitempty"`
+	UncoveredRules        []RuleLocation      `json:"uncovered_rules,omitempty"`
+	Coverage              map[string][]string `json:"coverage,omitempty"`
+	References            []string            `json:"references,omitempty"`
 	// Purpose is the first paragraph of the summary of the requirements.
 	Purpose Section `json:"-"`
 	source  []byte
@@ -124,9 +125,11 @@ func InspectSnapshot(id string, files map[string]string) Report {
 func (r Report) finish() {
 	plan, execution := r.Records[Plan], r.Records[Execution]
 	r.Records[Requirements].traceImpacts(plan)
+	review := r.Records[Review]
 	for _, ev := range execution.Evidence {
 		for _, o := range ev.Outcomes {
-			if !validFindings(o.Findings, r.Records[Review]) {
+			// A review in an unknown format says so itself.
+			if review.State != markdown.Unrecognized && !validFindings(o.Findings, review) {
 				execution.Problem(o.Line, "finding", "Expected distinct, declared review findings")
 			}
 		}
@@ -134,7 +137,6 @@ func (r Report) finish() {
 	if len(execution.Evidence) > 0 && !execution.Valid() {
 		// Finding IDs are known only after reading the review. If they break
 		// the history, its events can no longer support a review decision.
-		review := r.Records[Review]
 		if len(review.Evaluations) > 0 {
 			*review = Document{Report: markdown.Report{Path: review.Path, Digest: review.Digest}, source: review.source}
 			r.analyze(Review, review)
@@ -173,14 +175,14 @@ func (r Report) analyze(kind string, d *Document) {
 		literalTags = outlineParameters(d.source)
 	}
 	lines := markdown.ParseWithLiteralTags(d.source, literalTags)
-	d.findingLinks = findingReferences(kind, d.Path, lines)
 	var known bool
 	if d.language, known = recordLanguage(kind, d.source); !known {
 		d.State = markdown.Unrecognized
-		message := "Unknown format. Read the original Markdown before proceeding."
+		unavailable := ""
 		if kind == Requirements || kind == Plan {
-			message = "Unsupported format. Expected " + marker(kind, lang.Default) + ". Impact and traceability projections are unavailable. Read the original Markdown before any explicit conversion."
+			unavailable = "Impact and traceability projections are unavailable. "
 		}
+		message := "Unsupported format. Expected " + marker(kind, lang.Default) + ". " + unavailable + "Read the original Markdown before any explicit conversion."
 		d.Problem(1, "format", message)
 		return
 	}

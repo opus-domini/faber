@@ -1,396 +1,599 @@
 package spec
 
 import (
+	"bytes"
 	"fmt"
-	"html"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/opus-domini/faber/internal/markdown"
 )
 
-// Evaluation records the reviewer's claims in file order. They never grant permission.
+// Words that open the lines of an evaluation. They stay the same in every
+// language, like the labels under the title.
+const (
+	verdictWord  = "Verdict"
+	reviewedWord = "Reviewed"
+	severityWord = "Severity"
+	whereWord    = "Where"
+	fixWord      = "Fix"
+	carriedWord  = "Carried"
+	missingWord  = "Missing"
+	deferredWord = "Deferred"
+	resolvedWord = "Resolved"
+	partialWord  = "Partial"
+	openWord     = "Open"
+)
+
+// Verdicts of an evaluation. A round that nobody finished has none, and only a
+// conversion writes unrecorded for it.
+const (
+	approved         = "APPROVED"
+	changesRequested = "CHANGES_REQUESTED"
+	blocked          = "BLOCKED"
+)
+
+var (
+	verdictWords = []string{approved, changesRequested, blocked, unrecorded}
+	// resultWords and decisionWords give the order in which Faber writes the
+	// lines: first what a reader has to know.
+	resultWords   = []string{failedWord, missingWord, deferredWord, passedWord, carriedWord}
+	decisionWords = []string{resolvedWord, partialWord, openWord}
+	severities    = []string{"BLOCKER", "MAJOR", "MINOR", "SUGGESTION"}
+)
+
+// Evaluation is one round of a review: what the reviewer read, what they
+// concluded and how they checked it. It never grants permission.
 type Evaluation struct {
-	Sources  map[string][]string `json:"sources,omitempty"`
-	ID       string              `json:"id"`
-	Date     string              `json:"date"`
-	Line     int                 `json:"line"`
-	Phase    string              `json:"phase"`
-	Revision string              `json:"revision"`
-	Verdict  string              `json:"verdict"`
-	Open     []string            `json:"open_findings"`
-	Results  []Result            `json:"results,omitempty"`
-	// Decisions holds, in file order, each decision the inspection accepted.
+	ID      string `json:"id"`
+	Line    int    `json:"line"`
+	Title   string `json:"title"`
+	Verdict string `json:"verdict"`
+	Date    string `json:"date"`
+	// Revision, Content and After say what the reviewer read: the commit, the
+	// digest of the project outside specs/ and the last entry of evidence.
+	Revision string   `json:"revision,omitempty"`
+	Content  string   `json:"content,omitempty"`
+	After    string   `json:"after,omitempty"`
+	Limits   []string `json:"limits,omitempty"`
+	Text     string   `json:"text,omitempty"`
+	// Open lists the findings that stay open after this evaluation.
+	Open      []string   `json:"open_findings"`
 	Decisions []Decision `json:"decisions,omitempty"`
-	Complete  bool       `json:"complete"`
-	// Summary and Next hold the prose of the first and the last section of a
-	// complete evaluation. An evaluation in progress concludes nothing yet.
-	Summary Section `json:"-"`
-	Next    Section `json:"-"`
-	trace   map[string]string
-	// declared holds the line of each metadata field the evaluation states.
-	declared map[string]int
+	Results   []Result   `json:"results,omitempty"`
+	Checks    string     `json:"checks,omitempty"`
+
+	Raised             []Finding `json:"-"`
+	Opening, Procedure Section   `json:"-"`
+}
+
+// Result is what an evaluation concluded about some criteria. From names the
+// evaluation that checked them, when this one only carried its result.
+type Result struct {
+	Word     string   `json:"word"`
+	IDs      []string `json:"ids"`
+	Findings []string `json:"findings,omitempty"`
+	From     string   `json:"from,omitempty"`
+	Text     string   `json:"text"`
+	Line     int      `json:"line"`
+	Sources  []string `json:"sources,omitempty"`
+}
+
+// Decision is what an evaluation decided about findings raised earlier.
+type Decision struct {
+	Word    string   `json:"word"`
+	IDs     []string `json:"ids"`
+	Text    string   `json:"text"`
+	Line    int      `json:"line"`
+	Sources []string `json:"sources,omitempty"`
+}
+
+// Finding is a problem that a reviewer raised. Word says where it stands now
+// and Evaluation which one said so. End is exclusive, or zero at the end of the file.
+type Finding struct {
+	ID         string  `json:"id"`
+	Line       int     `json:"line"`
+	End        int     `json:"end"`
+	Title      string  `json:"title"`
+	Severity   string  `json:"severity"`
+	Where      string  `json:"where,omitempty"`
+	Text       string  `json:"text,omitempty"`
+	Fix        string  `json:"fix,omitempty"`
+	Raised     string  `json:"raised"`
+	Word       string  `json:"word"`
+	Evaluation string  `json:"evaluation"`
+	Body       Section `json:"-"`
 }
 
 var (
-	resultStart = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s+AC-`)
-
-	findingStart  = regexp.MustCompile(`^\s*#{1,6}\s+REV-`)
-	decisionStart = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s+REV-`)
-	reviewField   = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s+\*\*(Verdict|Date|Phase|Revision)\b`)
-
-	finding  = regexp.MustCompile(`^#### (REV-[0-9]{3,}): (.+) \[(BLOCKER|MAJOR|MINOR|SUGGESTION)\]$`)
-	decision = regexp.MustCompile(`^- (REV-[0-9]{3,}): (RESOLVED|PARTIAL|OPEN) — (.+)$`)
-	result   = regexp.MustCompile(`^- (AC-[0-9]{2,}): (PASS|FAIL|MISSING|DEFERRED) — (.+)$`)
-	resultID = regexp.MustCompile(`^- (AC-[0-9]{2,}):`)
+	evaluationHeading = regexp.MustCompile(`^### (EVAL-[0-9]{3,})$`)
+	findingHeading    = regexp.MustCompile(`^##### (REV-[0-9]{3,})$`)
+	reviewedValue     = regexp.MustCompile(`^([0-9]{4}-[0-9]{2}-[0-9]{2}|` + unrecorded + `)(?: on (\S.*))?$`)
+	reviewedNote      = regexp.MustCompile(`^<!-- faber:reviewed(?: content (sha256:[0-9a-f]{64}))?(?: after (EV-[0-9]{3,}))? -->$`)
+	decisionValue     = regexp.MustCompile(`^((?:\[REV-[0-9]{3,}\]\(#rev-[0-9]{3,}\)(?:, )?)+): +(\S.*)$`)
+	resultValue       = regexp.MustCompile(`^(AC-[0-9]{2,}[AC0-9–, -]*?)(?: \(((?:\[REV-[0-9]{3,}\]\(#rev-[0-9]{3,}\)(?:, )?)+)\))?(?: from (\[EVAL-[0-9]{3,}\]\(#eval-[0-9]{3,}\)))?: +(\S.*)$`)
 )
 
-// pending marks a criterion whose result line exists and still lacks a result.
-const pending = "PENDING"
+func evaluationID(index int) string { return fmt.Sprintf("EVAL-%03d", index+1) }
 
-func writeTrace(b *strings.Builder, criteria []string) {
-	for _, ac := range criteria {
-		fmt.Fprintf(b, "\n- %s: PENDING — ...\n", ac)
+type reviewLayout struct {
+	title, verdict, findings, criteria, history, evaluations, checks string
+	table, none, noLimit, noFindings, noCriteria, resolved, partial  string
+}
+
+func reviewForm(pt bool) reviewLayout {
+	if pt {
+		return reviewLayout{
+			title: "Revisão técnica", verdict: "## 1. Veredito", findings: "Achados", criteria: "Critérios", history: "Histórico",
+			evaluations: "## 2. Avaliações", checks: "Verificação", table: "| Avaliação | Revisado | Veredito | Em aberto |",
+			none: "Nenhuma avaliação ainda.", noLimit: "nenhum declarado", noFindings: "Nenhum achado.", noCriteria: "Nenhum critério avaliado.", resolved: "resolvido em ", partial: "resolvido em parte em ",
+		}
+	}
+	return reviewLayout{
+		title: "Independent review", verdict: "## 1. Verdict", findings: "Findings", criteria: "Criteria", history: "History",
+		evaluations: "## 2. Evaluations", checks: "Checks", table: "| Evaluation | Reviewed | Verdict | Open |",
+		none: "No evaluation yet.", noLimit: "none stated", noFindings: "No findings.", noCriteria: "No criterion has a result.", resolved: "resolved in ", partial: "resolved in part in ",
 	}
 }
 
+// reviewDraft writes a review without an evaluation.
+func (r Record) reviewDraft(language string, pt bool) []byte {
+	f := reviewForm(pt)
+	return []byte(r.title(language, f.title) + "\n" + scopeLink + "\n\n" + newVerdicts(nil).section(pt) + "\n" + f.evaluations + "\n")
+}
+
+// inspectReview reads every evaluation and then replays them. Section 1 is
+// computed, so it has to be, line by line, what the evaluations say. A review that
+// breaks its format concludes nothing.
 func (d *Document) inspectReview(lines []markdown.Line, scope, execution *Document) {
+	defer func() {
+		if d.State == markdown.Invalid {
+			d.Evaluations, d.Findings = nil, nil
+		}
+	}()
 	if !scope.Valid() {
 		d.Problem(1, "requirements", "Check the requirements before reviewing")
 		return
 	}
-	groups := d.evaluationGroups(lines)
-	if len(groups) == 0 {
-		d.Problem(1, "evaluation", "Expected ## EVAL-001")
+	f := reviewForm(d.portuguese())
+	first := slices.IndexFunc(lines, func(l markdown.Line) bool { return l.Level == 2 })
+	last := slices.IndexFunc(lines, func(l markdown.Line) bool { return l.Level == 2 && l.Raw == f.evaluations })
+	if first < 0 || last <= first || lines[first].Raw != f.verdict {
+		d.Problem(1, "header", "Expected the sections "+f.verdict+" and "+f.evaluations+", in this order")
 		return
 	}
-	findings := map[string]string{}
-	for i, group := range groups {
-		id := evaluationID(i + 1)
-		if h := group[0]; h.Raw != "## "+id || h.WithLabels != id {
-			d.Problem(h.Number, "evaluation", "Expected ## "+id)
-		}
-		d.checkRoundOutline(group, i == len(groups)-1)
-		e := Evaluation{ID: id, Line: group[0].Number, trace: map[string]string{}, declared: map[string]int{}, Open: []string{}}
-		resolved := map[string]bool{}
-		d.reviewClaims(group, &e, scope, execution, findings, resolved)
-		if len(d.Evaluations) > 0 {
-			for _, id := range d.Evaluations[len(d.Evaluations)-1].Open {
-				if !resolved[id] {
-					d.Incomplete(e.Line, "the status and evidence for "+id)
-				}
-			}
-		}
-		d.finishEvaluation(&e, findings, scope.Criteria)
-		// A verdict applies only to a valid sequence of rounds. Check
-		// the generated index separately after inspecting their contents.
-		e.Complete = d.Valid()
-		if e.Complete {
-			end := 0
-			if i+1 < len(groups) {
-				end = groups[i+1][0].Number
-			}
-			e.Summary, e.Next = conclusions(group, end)
-		} else {
-			e.pending()
-			if i < len(groups)-1 {
-				d.Problem(e.Line, "evaluation", "Complete each evaluation before starting the next")
-			}
-		}
-		d.Evaluations = append(d.Evaluations, e)
-	}
-	d.inspectIndex(d.source[:groups[0][0].Offset])
-}
-
-// conclusions locates the summary that opens an evaluation and the next steps
-// that close it, each below its heading. end is the first line after the
-// evaluation, or zero at the end of the file.
-func conclusions(group []markdown.Line, end int) (summary, next Section) {
-	for _, l := range group {
-		if l.Level != 3 {
-			continue
-		}
-		if summary.Start == 0 {
-			summary.Start = l.Number + 1
-		} else if summary.End == 0 {
-			summary.End = l.Number
-		}
-		next = Section{Start: l.Number + 1, End: end}
-	}
-	return summary, next
-}
-
-// A draft can describe a proposed resolution, but only a complete round
-// can change what readers see as resolved. Its text stays available in Read.
-func (e *Evaluation) pending() {
-	for _, decision := range e.Decisions {
-		if decision.Status == "RESOLVED" {
-			e.Open = append(e.Open, decision.ID)
-		}
-	}
-	slices.Sort(e.Open)
-	e.Verdict = "PENDING"
-	e.Decisions, e.Results, e.Sources = nil, nil, nil
-}
-
-func (d *Document) evaluationGroups(lines []markdown.Line) [][]markdown.Line {
-	var groups [][]markdown.Line
-	start := -1
-	for i, l := range lines {
-		if l.Level != 2 {
-			if start < 0 && (findingStart.MatchString(l.Raw) || decisionStart.MatchString(l.Raw) || resultStart.MatchString(l.Raw) || reviewField.MatchString(l.Raw)) {
-				d.Problem(l.Number, "evaluation", "Place review metadata and decisions inside an evaluation")
-			}
-			continue
-		}
-		if start >= 0 {
-			groups = append(groups, lines[start:i])
-		}
-		start = i
-	}
-	if start >= 0 {
-		groups = append(groups, lines[start:])
-	}
-	return groups
-}
-
-// evaluationFields opens every evaluation, in this order.
-var evaluationFields = []string{"Verdict", choiceDateField, "Phase", "Revision"}
-
-func (d *Document) metadata(e *Evaluation, lines []markdown.Line) {
-	fields, issues := readFields(lines, evaluationFields)
-	for _, issue := range issues {
-		d.Problem(issue.Line, "metadata", issue.Message)
-	}
-	for _, f := range fields {
-		p := map[string]*string{choiceDateField: &e.Date, "Phase": &e.Phase, "Revision": &e.Revision, "Verdict": &e.Verdict}[f.label]
-		*p = html.UnescapeString(f.value)
-		e.declared[f.label] = f.line
-		if markdown.EmptyInline(f.value) {
-			d.Incomplete(f.line, f.label)
-		} else if !singleLine(*p) {
-			d.Problem(f.line, "metadata", "Use a single line for "+f.label)
-		}
-	}
-}
-
-func (d *Document) trace(e *Evaluation, l markdown.Line, criteria []string) {
-	parts := result.FindStringSubmatch(l.Raw)
-	if parts == nil || markdown.Empty(parts[3]) {
-		d.Incomplete(l.Number, "the AC result and evidence")
-		if named := resultID.FindStringSubmatch(l.Raw); named != nil && e.trace[named[1]] == "" {
-			e.trace[named[1]] = pending
-		}
-		return
-	}
-	id := parts[1]
-	if !slices.Contains(criteria, id) || e.trace[id] != "" {
-		d.Problem(l.Number, "trace", "Unknown or repeated "+id)
-	}
-	e.trace[id] = parts[2]
-	e.Results = append(e.Results, Result{Passage{id, parts[3], l.Number}, parts[2]})
-}
-
-// A finding starts at its title and ends before any neighboring claim.
-// Introductory prose or an earlier decision cannot stand in for its evidence.
-func findingBoundary(l markdown.Line) bool {
-	return l.Level > 0 && l.Level <= 4 || l.List && (resultStart.MatchString(l.Raw) || decisionStart.MatchString(l.Raw))
-}
-
-func reviewContent(l markdown.Line) bool {
-	return l.Level == 0 && !l.NestedHeading && !markdown.Empty(l.WithLabels)
-}
-
-func (d *Document) readFinding(l markdown.Line, rest []markdown.Line, findings map[string]string, resolved map[string]bool) {
-	if l.Level > 0 && findingStart.MatchString(l.Raw) {
-		parts := finding.FindStringSubmatch(l.Raw)
-		if parts == nil || markdown.Empty(l.WithLabels) || markdown.EmptyInline(parts[2]) {
-			d.Problem(l.Number, "finding", "Use #### REV-001: title [MAJOR]")
+	d.readEvaluations(lines[last+1:], lines[last], execution)
+	d.judged = newVerdicts(scope.Criteria)
+	for i := range d.Evaluations {
+		if !d.Valid() {
 			return
 		}
-		id := parts[1]
-		d.claimID(id, l.Number)
-		findings[id] = parts[3]
-		resolved[id] = true
-		f := Finding{Passage: Passage{id, parts[2], l.Number}, Severity: parts[3]}
-		hasEvidence := false
-		for _, line := range rest {
-			if findingBoundary(line) {
-				f.End = line.Number
-				break
-			}
-			hasEvidence = hasEvidence || reviewContent(line)
+		if line, err := d.judged.apply(&d.Evaluations[i]); err != nil {
+			d.Problem(line, "evaluation", sentence(err.Error()))
 		}
-		if !hasEvidence {
-			d.Incomplete(l.Number, "the evidence for "+id)
-		}
-		d.Findings = append(d.Findings, f)
+	}
+	d.Findings = d.judged.stand(d.Findings)
+	d.computedAt, d.entriesAt = lines[first].Offset, lines[last].Offset
+	if d.Valid() && d.checkComputed(lines[first].Number, d.judged.section(d.portuguese()), "verdict", "the evaluations") && len(d.Evaluations) == 0 {
+		d.Incomplete(lines[last].Number, "the first evaluation, with `faber review record`")
 	}
 }
 
-func (d *Document) readFindingDecision(e *Evaluation, l markdown.Line, findings map[string]string, resolved map[string]bool) {
-	if !l.List || !decisionStart.MatchString(l.Raw) {
+func (d *Document) readEvaluations(lines []markdown.Line, section markdown.Line, execution *Document) {
+	if len(lines) > 0 && lines[0].Level != 3 || len(lines) == 0 && strings.TrimSpace(string(d.source[section.Offset+len(section.Raw):])) != "" {
+		d.Problem(section.Number+1, "evaluation", "Expected the evaluations under "+section.Raw)
 		return
 	}
-	parts := decision.FindStringSubmatch(l.Raw)
-	if parts == nil || markdown.Empty(parts[3]) {
-		d.Incomplete(l.Number, "the finding status and evidence")
-		return
-	}
-	id := parts[1]
-	if findings[id] == "" || resolved[id] {
-		d.Problem(l.Number, "resolution", "Expected one status per previous open finding: "+id)
-		return
-	}
-	resolved[id] = true
-	e.Decisions = append(e.Decisions, Decision{Passage{id, parts[3], l.Number}, parts[2]})
-	if parts[2] == "RESOLVED" {
-		findings[id] = ""
+	for len(lines) > 0 {
+		n := groupEnd(lines, 3)
+		e := d.readEvaluation(lines[:n], d.offsetAt(lines, n))
+		if want := evaluationID(len(d.Evaluations)); e.ID != want {
+			d.Problem(lines[0].Number, "evaluation", "Expected ### "+want+" here. Evaluations follow each other and none is removed")
+		}
+		d.checkProofs(&e, lines[:n], execution)
+		d.Evaluations = append(d.Evaluations, e)
+		lines = lines[n:]
 	}
 }
 
-func (d *Document) finishEvaluation(e *Evaluation, findings map[string]string, criteria []string) {
-	d.checkIdentity(e)
-	for _, ac := range criteria {
-		status := e.trace[ac]
-		if status == "" {
-			d.Incomplete(e.Line, ac)
-		}
-		if e.Verdict == "APPROVED" && (status == "FAIL" || status == "MISSING") {
-			d.Problem(e.Line, "verdict", "Approval conflicts with "+ac)
-		}
+// groupEnd counts the lines of the first heading and of all that belongs to it.
+func groupEnd(lines []markdown.Line, level int) int {
+	n := 1
+	for n < len(lines) && (lines[n].Level == 0 || lines[n].Level > level) {
+		n++
 	}
-	open := make(map[string]int)
-	for id, severity := range findings {
-		if severity == "" {
-			continue
-		}
-		e.Open = append(e.Open, id)
-		open[severity]++
-	}
-	slices.Sort(e.Open)
-	d.verdict(e, open)
+	return n
 }
 
-func (d *Document) verdict(e *Evaluation, open map[string]int) {
-	at := e.declared["Verdict"]
+// offsetAt is where line n starts, or the end of the file.
+func (d *Document) offsetAt(lines []markdown.Line, n int) int {
+	if n < len(lines) {
+		return lines[n].Offset
+	}
+	return len(d.source)
+}
+
+// passage returns the text between two offsets and the lines that it takes.
+func (d *Document) passage(from, to int) (string, Section) {
+	text := d.source[from:to]
+	trimmed := bytes.TrimSpace(text)
+	if len(trimmed) == 0 {
+		return "", Section{}
+	}
+	start := 1 + bytes.Count(d.source[:from+bytes.Index(text, trimmed)], []byte("\n"))
+	return newlines(trimmed), Section{Start: start, End: start + bytes.Count(trimmed, []byte("\n")) + 1}
+}
+
+// readFieldLines reads the list right under a title and returns the offset where it ends.
+func readFieldLines(lines []markdown.Line, at int) (fields []field, end int) {
+	for _, l := range lines {
+		m := fieldLine.FindStringSubmatch(l.Raw)
+		if m == nil || !l.List || len(fields) > 0 && l.Number != fields[len(fields)-1].line+1 {
+			break
+		}
+		at = l.Offset + len(l.Raw)
+		if l.ItemLines != 1 {
+			// The rest of the item is not a value on one line.
+			m[2] = ""
+		}
+		fields = append(fields, field{label: m[1], value: strings.TrimSpace(m[2]), line: l.Number, end: at})
+	}
+	return fields, at
+}
+
+func boldTitle(lines []markdown.Line) (string, bool) {
+	if len(lines) < 3 || lines[1].Level != 0 || lines[2].Number < lines[1].Number+2 {
+		return "", false
+	}
+	title, bold := strings.CutPrefix(lines[1].Raw, "**")
+	title, closed := strings.CutSuffix(title, "**")
+	return title, bold && closed && markdown.OneParagraph(title) && !strings.Contains(title, "**")
+}
+
+// readEvaluation reads one evaluation and reports what is wrong at its line. It
+// goes on after a problem, because execution.md names findings of the whole file.
+func (d *Document) readEvaluation(lines []markdown.Line, end int) Evaluation {
+	head := lines[0]
+	e := Evaluation{Line: head.Number, Open: []string{}}
+	problem := func(line int, format string, args ...any) {
+		d.Problem(line, "evaluation", fmt.Sprintf(format, args...))
+	}
+	if m := evaluationHeading.FindStringSubmatch(head.Raw); m != nil {
+		e.ID = m[1]
+	}
+	title, ok := boldTitle(lines)
+	if !ok || utf8.RuneCountInString(title) > titleLimit {
+		problem(head.Number, "Give %s a visible title in bold, on a line of its own and with up to %d characters", e.ID, titleLimit)
+	}
+	e.Title = title
+	body := lines[min(2, len(lines)):]
+	fields, at := readFieldLines(body, head.Offset+len(head.Raw))
+	body = body[len(fields):]
+	for i, f := range fields {
+		if message := e.readField(i, f); message != "" {
+			problem(f.line, "%s", message)
+		}
+	}
+	if e.Verdict == "" || e.Date == "" {
+		problem(head.Number, "Open %s with - **Verdict** and - **Reviewed** YYYY-MM-DD, and then each - **Limit**", e.ID)
+	}
+	next := slices.IndexFunc(body, func(l markdown.Line) bool { return l.Level > 0 })
+	if next < 0 {
+		next = len(body)
+	}
+	opening := d.offsetAt(body, next)
+	if next == len(body) {
+		opening = end
+	}
+	e.Text, e.Opening = d.passage(at, opening)
+	d.readNote(&e)
+	if e.Text != "" && !markdown.Passage(e.Text) {
+		problem(e.Opening.Start, "Open the text of %s with a sentence, and use paragraphs, lists, tables and code only: no headings, images, checkboxes or HTML", e.ID)
+	}
+	d.readParts(&e, body[next:], end)
+	return e
+}
+
+func (e *Evaluation) readField(index int, f field) string {
 	switch {
-	case at == 0:
-		d.Incomplete(e.Line, "Verdict")
-	case markdown.Empty(e.Verdict):
-		// The placeholder is already reported on its own line.
-	case e.Verdict == pending:
-		d.Incomplete(at, "a reviewer verdict")
-	case e.Verdict == "APPROVED" || e.Verdict == "CHANGES_REQUESTED" || e.Verdict == "BLOCKED":
-		if (open["BLOCKER"] > 0) != (e.Verdict == "BLOCKED") || open["MAJOR"] > 0 && e.Verdict == "APPROVED" {
-			d.Problem(at, "verdict", "Verdict conflicts with open findings")
-		} else if e.Verdict == "CHANGES_REQUESTED" && open["MAJOR"] == 0 && open["MINOR"] < 2 {
-			d.Problem(at, "verdict", "CHANGES_REQUESTED requires at least one open MAJOR or two open MINOR findings")
+	case index == 0 && f.label == verdictWord:
+		if !slices.Contains(verdictWords, f.value) {
+			return "Expected - **Verdict** APPROVED, CHANGES_REQUESTED or BLOCKED"
 		}
+		e.Verdict = f.value
+	case index == 1 && f.label == reviewedWord:
+		m := reviewedValue.FindStringSubmatch(f.value)
+		if m == nil || m[2] != "" && !markdown.OneParagraph(m[2]) {
+			return "Expected - **Reviewed** YYYY-MM-DD on the revision"
+		}
+		if _, err := time.Parse(time.DateOnly, m[1]); err != nil && m[1] != unrecorded {
+			return "The date of " + e.ID + " is not valid"
+		}
+		e.Date, e.Revision = m[1], m[2]
+	case index > 1 && f.label == limitWord:
+		if !markdown.OneParagraph(f.value) {
+			return "Write the limit on one line of visible text, without HTML or images"
+		}
+		e.Limits = append(e.Limits, f.value)
 	default:
-		d.Problem(at, "verdict", "Unknown verdict")
+		return "Open " + e.ID + " with - **Verdict** and - **Reviewed** YYYY-MM-DD, and then each - **Limit**"
+	}
+	return ""
+}
+
+// readNote takes the comment that says what the reviewer read off the opening.
+func (d *Document) readNote(e *Evaluation) {
+	first, rest, _ := strings.Cut(e.Text, "\n")
+	if !strings.HasPrefix(first, "<!-- faber:reviewed") {
+		return
+	}
+	m := reviewedNote.FindStringSubmatch(first)
+	if m == nil || m[1]+m[2] == "" {
+		d.Problem(e.Opening.Start, "evaluation", "Only `faber review record` writes the comment about what "+e.ID+" covers")
+		return
+	}
+	e.Content, e.After = m[1], m[2]
+	text := strings.TrimLeft(rest, "\n")
+	e.Opening.Start += 1 + strings.Count(rest[:len(rest)-len(text)], "\n")
+	e.Text = text
+	if text == "" {
+		e.Opening = Section{}
 	}
 }
 
-func (d *Document) checkRoundOutline(group []markdown.Line, last bool) {
-	// Require the same visible prose as a focused read. A heading,
-	// code sample or raw HTML block alone cannot complete a review.
-	outline := make([]markdown.Line, 0, len(group)-1)
-	var finalHeading markdown.Line
-	for _, l := range group[1:] {
-		if l.Level == 3 {
-			finalHeading = l
-			if markdown.Empty(l.WithLabels) {
-				d.Problem(l.Number, "section", "Expected a visible review section heading")
-			}
-			l.Level--
-			l.Raw = strings.TrimPrefix(l.Raw, "#")
-		} else if !reviewContent(l) {
-			continue
-		}
-		outline = append(outline, l)
-	}
-	d.CheckSections(outline, len(form(Review, false, false).sections))
-	if last && finalHeading.Number != 0 {
-		if _, closed := markdown.ParseFragment(string(d.source[finalHeading.Offset:])); !closed {
-			d.Incomplete(finalHeading.Number, "the closing markup before the next evaluation")
-		}
-	}
-}
-
-func (d *Document) checkIdentity(e *Evaluation) {
-	for _, name := range []string{"Date", "Phase", "Revision"} {
-		if e.declared[name] == 0 {
-			d.Incomplete(e.Line, name)
-		}
-	}
-	if _, err := time.Parse(time.DateOnly, e.Date); err != nil && e.Date != "" && (e.ID != "EVAL-001" || e.Date != "Unrecorded") {
-		d.Problem(e.Line, "date", "Use YYYY-MM-DD for the evaluation date")
-	}
-	for _, old := range d.Evaluations {
-		if old.Phase == e.Phase && old.Revision == e.Revision {
-			d.Problem(e.Line, "duplicate", "Identify a distinct phase and revision")
-		}
-	}
-}
-
-func claimLine(group []markdown.Line, i int) (markdown.Line, int) {
-	l := group[i]
-	if l.List && i+1 < len(group) && group[i+1].Continued {
-		var paragraph strings.Builder
-		paragraph.WriteString(l.Raw)
-		for i+1 < len(group) && group[i+1].Continued {
-			i++
-			paragraph.WriteByte(' ')
-			paragraph.WriteString(strings.TrimSpace(group[i].Raw))
-		}
-		l.Raw = paragraph.String()
-	}
-	return l, i
-}
-
-func (d *Document) reviewClaims(group []markdown.Line, e *Evaluation, scope, execution *Document, findings map[string]string, resolved map[string]bool) {
-	d.metadata(e, group[1:])
-	section := 0
-	for i := 0; i < len(group); i++ {
-		l, end := claimLine(group, i)
-		i = end
-		if l.Level == 3 {
-			section++
-		}
-		if !d.claimInSection(l, section) {
-			continue
-		}
-		if l.List && resultStart.MatchString(l.Raw) {
-			d.trace(e, l, scope.Criteria)
-			if parts := result.FindStringSubmatch(l.Raw); parts != nil && !markdown.Empty(parts[3]) {
-				d.proof(e, l, parts[1], execution)
+// readParts reads the findings, the criteria and the checks, in this order.
+func (d *Document) readParts(e *Evaluation, lines []markdown.Line, end int) {
+	f := reviewForm(d.portuguese())
+	names := []string{f.findings, f.criteria, f.checks}
+	next := 0
+	var missing []string
+	for i, name := range names {
+		if len(lines) == 0 || lines[0].Raw != "#### "+name {
+			if i > 0 && e.Verdict != unrecorded {
+				missing = append(missing, "#### "+name)
 			}
 			continue
 		}
-		d.readFinding(l, group[i+1:], findings, resolved)
-		d.readFindingDecision(e, l, findings, resolved)
-		if parts := decision.FindStringSubmatch(l.Raw); l.List && parts != nil && !markdown.Empty(parts[3]) {
-			d.proof(e, l, parts[1], execution)
-		} else if section > 0 {
-			// Shared verification can cite evidence outside an individual result.
-			d.proof(e, l, "", execution)
+		next = groupEnd(lines, 4)
+		to := d.offsetAt(lines, next)
+		if next == len(lines) {
+			to = end
 		}
+		switch i {
+		case 0:
+			d.readFindings(e, lines[1:next], to)
+		case 1:
+			d.readResults(e, lines[1:next])
+		case 2:
+			e.Checks, e.Procedure = d.passage(lines[0].Offset+len(lines[0].Raw), to)
+			if !markdown.Passage(e.Checks) {
+				d.Problem(lines[0].Number, "evaluation", "Say how "+e.ID+" was checked. Open with a sentence, and use paragraphs, lists, tables and code only: no headings, images, checkboxes or HTML")
+			}
+		}
+		lines = lines[next:]
+	}
+	if len(missing) > 0 {
+		d.Problem(e.Line, "evaluation", e.ID+" needs "+strings.Join(missing, " and "))
+	}
+	if len(lines) > 0 {
+		d.Problem(lines[0].Number, "evaluation", "Expected only #### "+strings.Join(names, ", #### ")+" in "+e.ID+", in this order")
 	}
 }
 
-func (d *Document) claimInSection(l markdown.Line, section int) bool {
-	switch {
-	case l.List && reviewField.MatchString(l.Raw) && section != 0:
-		d.Problem(l.Number, "location", "Place evaluation metadata before the numbered sections")
-	case l.List && resultStart.MatchString(l.Raw) && section != 3:
-		d.Problem(l.Number, "location", "Place criterion results in section 3")
-	case section != 4 && (l.List && decisionStart.MatchString(l.Raw) || l.Level > 0 && findingStart.MatchString(l.Raw)):
-		d.Problem(l.Number, "location", "Place findings and their decisions in section 4")
-	default:
-		return true
+// listLine reads one line of a list as a word and what follows it.
+func (d *Document) listLine(e *Evaluation, l markdown.Line, words []string) (word, value string, ok bool) {
+	m := fieldLine.FindStringSubmatch(l.Raw)
+	if !l.List || m == nil || l.ItemLines != 1 || !slices.Contains(words, m[1]) {
+		d.Problem(l.Number, "evaluation", "Write each line of "+e.ID+" here as - **Word**, with one of "+strings.Join(words, ", "))
+		return "", "", false
 	}
-	return false
+	return m[1], strings.TrimSpace(m[2]), true
+}
+
+func (d *Document) readFindings(e *Evaluation, lines []markdown.Line, end int) {
+	for len(lines) > 0 && lines[0].Level == 0 {
+		l := lines[0]
+		lines = lines[1:]
+		word, value, ok := d.listLine(e, l, decisionWords)
+		if !ok {
+			continue
+		}
+		m := decisionValue.FindStringSubmatch(value)
+		if m == nil || !markdown.OneParagraph(m[2]) {
+			d.Problem(l.Number, "resolution", "Write - **"+word+"** [REV-001](#rev-001): what was checked, on one line")
+			continue
+		}
+		ids, err := readLinks(m[1])
+		if err != nil {
+			d.Problem(l.Number, "resolution", sentence(err.Error()))
+			continue
+		}
+		e.Decisions = append(e.Decisions, Decision{Word: word, IDs: ids, Text: m[2], Line: l.Number})
+	}
+	for len(lines) > 0 {
+		n := groupEnd(lines, 5)
+		to := d.offsetAt(lines, n)
+		if n == len(lines) {
+			to = end
+		}
+		d.readFinding(e, lines[:n], to)
+		lines = lines[n:]
+	}
+}
+
+func (d *Document) readFinding(e *Evaluation, lines []markdown.Line, end int) {
+	head := lines[0]
+	m := findingHeading.FindStringSubmatch(head.Raw)
+	title, ok := boldTitle(lines)
+	if m == nil || !ok {
+		d.Problem(head.Number, "finding", "Use ##### REV-001, a visible title in bold on a line of its own, and - **Severity**")
+		if m == nil {
+			return
+		}
+	}
+	f := Finding{ID: m[1], Line: head.Number, Title: title, Raised: e.ID, Word: openWord, Evaluation: e.ID}
+	d.claimID(f.ID, f.Line)
+	d.raised = append(d.raised, f.ID)
+	body := lines[min(2, len(lines)):]
+	fields, at := readFieldLines(body, head.Offset+len(head.Raw))
+	d.readFindingFields(&f, fields)
+	to := d.readFix(&f, body[len(fields):], end)
+	f.Text, f.Body = d.passage(at, to)
+	if f.Text == "" {
+		d.Problem(head.Number, "finding", "Say what is wrong in "+f.ID+" under its fields")
+	} else if !markdown.Passage(f.Text) {
+		d.Problem(f.Body.Start, "finding", "Open the text of "+f.ID+" with a sentence, and use paragraphs, lists, tables and code only: no headings, images, checkboxes or HTML")
+	}
+	if end < len(d.source) {
+		f.End = 1 + bytes.Count(d.source[:end], []byte("\n"))
+	}
+	e.Raised = append(e.Raised, f)
+	d.Findings = append(d.Findings, f)
+}
+
+// readFindingFields reads what opens a finding: its severity and, if the reviewer
+// gave one, where it is.
+func (d *Document) readFindingFields(f *Finding, fields []field) {
+	for i, value := range fields {
+		switch {
+		case i == 0 && value.label == severityWord && slices.Contains(severities, value.value):
+			f.Severity = value.value
+		case i == 1 && value.label == whereWord && markdown.OneParagraph(value.value):
+			f.Where = value.value
+		default:
+			d.Problem(value.line, "finding", "Open "+f.ID+" with - **Severity** "+strings.Join(severities, ", ")+", and then - **Where** on one line")
+		}
+	}
+	if len(fields) == 0 {
+		d.Problem(f.Line, "finding", "Give "+f.ID+" a - **Severity**")
+	}
+}
+
+// readFix reads the line that closes a finding, and says where the text ends.
+func (d *Document) readFix(f *Finding, body []markdown.Line, end int) int {
+	prefix := "- **" + fixWord + "** "
+	last := slices.IndexFunc(body, func(l markdown.Line) bool { return l.List && strings.HasPrefix(l.Raw, prefix) })
+	if last < 0 {
+		return end
+	}
+	l := body[last]
+	f.Fix = strings.TrimPrefix(l.Raw, prefix)
+	if last != len(body)-1 || l.ItemLines != 1 || !markdown.OneParagraph(f.Fix) {
+		d.Problem(l.Number, "finding", "Close "+f.ID+" with - **Fix** on one line")
+	}
+	return l.Offset
+}
+
+func (d *Document) readResults(e *Evaluation, lines []markdown.Line) {
+	for _, l := range lines {
+		word, value, ok := d.listLine(e, l, resultWords)
+		if !ok {
+			continue
+		}
+		r := Result{Word: word, Line: l.Number}
+		m := resultValue.FindStringSubmatch(value)
+		judged := word == failedWord || word == missingWord
+		if m == nil || !markdown.OneParagraph(m[4]) || (m[3] != "") != (word == carriedWord) || m[2] != "" && !judged {
+			d.Problem(l.Number, "trace", "Write - **"+word+"** AC-01"+map[string]string{carriedWord: " from [EVAL-001](#eval-001)", failedWord: " ([REV-001](#rev-001))", missingWord: " ([REV-001](#rev-001))"}[word]+": what was seen, on one line")
+			continue
+		}
+		var err error
+		if r.IDs, err = expandIDs(m[1]); err == nil && m[2] != "" {
+			r.Findings, err = readLinks(m[2])
+		}
+		if err == nil && m[3] != "" {
+			var from []string
+			if from, err = readLinks(m[3]); err == nil {
+				r.From = from[0]
+			}
+		}
+		if err != nil {
+			d.Problem(l.Number, "trace", sentence(err.Error()))
+			continue
+		}
+		r.Text = m[4]
+		e.Results = append(e.Results, r)
+	}
+}
+
+// explains tells whether a text says more than which record it cites.
+func explains(l markdown.Line) bool {
+	_, text, _ := strings.Cut(l.Prose, ":")
+	return strings.IndexFunc(text, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) }) >= 0
+}
+
+// markdown writes the evaluation the way readEvaluation reads it.
+func (e Evaluation) markdown(pt bool) string {
+	f := reviewForm(pt)
+	var b strings.Builder
+	fmt.Fprintf(&b, "### %s\n\n**%s**\n\n- **%s** %s\n- **%s** %s\n", e.ID, e.Title, verdictWord, e.Verdict, reviewedWord, e.reviewed())
+	for _, limit := range e.Limits {
+		fmt.Fprintf(&b, "- **%s** %s\n", limitWord, limit)
+	}
+	if e.Content != "" || e.After != "" {
+		b.WriteString("\n<!-- faber:reviewed")
+		if e.Content != "" {
+			b.WriteString(" content " + e.Content)
+		}
+		if e.After != "" {
+			b.WriteString(" after " + e.After)
+		}
+		b.WriteString(" -->\n")
+	}
+	if e.Text != "" {
+		b.WriteString("\n" + e.Text + "\n")
+	}
+	if len(e.Decisions)+len(e.Raised) > 0 {
+		b.WriteString("\n#### " + f.findings + "\n")
+	}
+	for i, d := range e.Decisions {
+		if i == 0 {
+			b.WriteString("\n")
+		}
+		fmt.Fprintf(&b, "- **%s** %s: %s\n", d.Word, idLinks(d.IDs), d.Text)
+	}
+	for _, r := range e.Raised {
+		b.WriteString("\n" + r.markdown())
+	}
+	b.WriteString("\n#### " + f.criteria + "\n\n")
+	for _, r := range e.Results {
+		b.WriteString(r.markdown() + "\n")
+	}
+	b.WriteString("\n#### " + f.checks + "\n\n" + e.Checks + "\n")
+	return b.String()
+}
+
+func (e Evaluation) reviewed() string {
+	if e.Revision == "" {
+		return e.Date
+	}
+	return e.Date + " on " + e.Revision
+}
+
+func (f Finding) markdown() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "##### %s\n\n**%s**\n\n- **%s** %s\n", f.ID, f.Title, severityWord, f.Severity)
+	if f.Where != "" {
+		fmt.Fprintf(&b, "- **%s** %s\n", whereWord, f.Where)
+	}
+	b.WriteString("\n" + f.Text + "\n")
+	if f.Fix != "" {
+		fmt.Fprintf(&b, "\n- **%s** %s\n", fixWord, f.Fix)
+	}
+	return b.String()
+}
+
+func (r Result) markdown() string {
+	line := "- **" + r.Word + "** " + compactIDs(r.IDs)
+	if len(r.Findings) > 0 {
+		line += " (" + idLinks(r.Findings) + ")"
+	}
+	if r.From != "" {
+		line += " from " + idLink(r.From)
+	}
+	return line + ": " + r.Text
 }

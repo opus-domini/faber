@@ -108,7 +108,7 @@ func (h *history) apply(e Event) error {
 		return fmt.Errorf("%s: %w", e.ID, err)
 	}
 	if want := h.repairs(e); !slices.Equal(e.Repairs, want) {
-		return fmt.Errorf("%s in %s: expected %s", repairsWord, e.ID, map[bool]string{true: "no such line", false: eventLinks(want)}[len(want) == 0])
+		return fmt.Errorf("%s in %s: expected %s", repairsWord, e.ID, map[bool]string{true: "no such line", false: idLinks(want)}[len(want) == 0])
 	}
 	h.marks, h.limits, h.seen = next, limits, append(h.seen, e.ID)
 	for _, o := range e.Outcomes {
@@ -325,7 +325,7 @@ func (h *history) progress(pt bool) string {
 		if i == 0 {
 			b.WriteString("\n")
 		}
-		fmt.Fprintf(&b, "- **%s** %s: %s · %s\n", limitWord, compactIDs(l.IDs), l.Text, eventLink(l.Entry))
+		fmt.Fprintf(&b, "- **%s** %s: %s · %s\n", limitWord, compactIDs(l.IDs), l.Text, idLink(l.Entry))
 	}
 	phases := map[string]bool{}
 	for _, item := range h.plan.Final {
@@ -400,9 +400,9 @@ func (h *history) item(item Item, pt bool) string {
 	case !m.checked:
 		how = "reopened in "
 	}
-	line += " · " + how + eventLink(m.entry)
+	line += " · " + how + idLink(m.entry)
 	if later := h.corrected[m.entry]; len(later) > 0 {
-		line += ", " + map[bool]string{true: "corrigida em ", false: "corrected in "}[pt] + eventLinks(later)
+		line += ", " + map[bool]string{true: "corrigida em ", false: "corrected in "}[pt] + idLinks(later)
 	}
 	return line
 }

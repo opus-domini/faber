@@ -40,7 +40,7 @@ sequenceDiagram
 | `internal/lang` | Language tags and choice of template language |
 | `internal/workspace` and `internal/audit` | Workspace protection, cleanup and shared verification |
 | `internal/markdown` | Top-level source lines, numbered sections and structural diagnostics |
-| `internal/spec` | Dated identity, criteria, evidence history, evaluation rounds, summaries and guarded edits |
+| `internal/spec` | Dated identity, criteria, evidence history, evaluations, summaries and guarded edits |
 | `internal/ui` | The embedded interface bundle, loopback server, read-only JSON API and inert rendering of records |
 | `web/` | Browser application, views, navigation and interface tests |
 | `internal/portal` | The team's starter files, navigation, decision catalogs, preview checks and local server |
@@ -94,11 +94,11 @@ The [Markdown records](adr/0005-executable-engineering-workflow.md) are the sour
 | `requirements.md` | Each [criterion](adr/0014-structured-acceptance-criteria.md) links to requirement IDs and owns its constraints, scenarios and examples. The inspector preserves each step's keyword and the phase that `And` or `But` continues. |
 | `plan.md` | Milestone tasks linked to their intended impacts, validations linked to criteria, closure criteria and final checks grouped by phase. Each declaration has a stable ID and a source line. |
 | `execution.md` | The [execution](adr/0022-compute-the-progress-of-an-execution.md) records digests of the plan and requirements. Faber replays its entries in order, computes section 1 from them and compares it with the file. |
-| `review.md` | Each evaluation judges one phase and revision. It gives a result per AC and a decision on each prior open finding. A pending draft leaves the latest complete verdict and prior unresolved findings visible. |
+| `review.md` | Each [evaluation](adr/0023-compute-the-verdict-of-a-review.md) judges one revision and gives a result per AC. Faber replays the evaluations in order, computes section 1 from them and compares it with the file. A carried result names the evaluation that checked the criterion directly. |
 
 With a recognized plan and no execution, all items start open. A valid execution supplies their marks. A broken execution makes progress unknown. In this case [status JSON](../reference/cli.md#status) omits the item lists. The interface API retains the plan declarations and source lines with `checked: null` so **Read** can still link to them. Each item also carries the line of its box in `execution.md` as `mark`, which is zero without a readable execution.
 
-The [execution writer](../reference/cli.md#faber-execution-record) updates the checklist and appends evidence in one file. The review writers [refresh the index](../reference/cli.md#faber-review-index) or [append an evaluation](../reference/cli.md#faber-review-reassess) without rewriting earlier evaluation bodies. These commands check the target digest, validate the proposed record and recheck the inputs before replacing the file.
+The [execution writer](../reference/cli.md#faber-execution-record) updates the checklist and appends evidence in one file. The [review writer](../reference/cli.md#faber-review-record) computes the verdict and appends an evaluation the same way. Neither changes what is already recorded. These commands check the target digest, validate the proposed record and recheck the inputs before replacing the file.
 
 ### Writing a pending draft
 
@@ -146,8 +146,8 @@ The [request guard](../reference/cli.md#errors-and-refusals) accepts `GET` and `
 | Request | Response |
 |---|---|
 | `GET /api/project` | Directory name, template language for specs, and Git branch or short detached commit when available. |
-| `GET /api/specs` | Specs in reverse ID order, each with record states, separate milestone and final counts, and the latest completed verdict and pending status. |
-| `GET /api/specs/<YYYY-MM>/<DD-slug>` | One spec with summary, purpose, source, rendered records, diagnostics and inspected declarations, events and evaluations. An evaluation carries its executive summary and next steps as rendered passages with their lines. |
+| `GET /api/specs` | Specs in reverse ID order, each with record states, separate milestone and final counts, and the latest verdict with what is open. |
+| `GET /api/specs/<YYYY-MM>/<DD-slug>` | One spec with summary, purpose, source, rendered records, diagnostics and inspected declarations, events and evaluations. An evaluation carries its opening text and its checks as rendered passages with their lines, and says whether the project still holds the content that it covered. |
 
 The API sends `Cache-Control: no-store`. `TestAPIContract` checks the TypeScript types in `web/src/api.gen.ts` against the Go response structs and compares sample responses with the committed fixtures. The CLI and API share the inspection. Their JSON shapes serve different readers.
 
@@ -171,12 +171,14 @@ These tests cover the main contracts of the CLI, records, interface and portal.
 | The installed skills exercise the operations the binary advertises | `TestInstalledSkillCommands` (`internal/cli`) |
 | New defaults require [evidence by risk](../reference/skills.md#how-an-operation-becomes-a-default) and acceptance of the exact operation | `TestOperationAdoption` (`internal/cli`) |
 | Neighbors and reserved IDs survive corrections and removals | `TestAuthorDependencies` (`internal/spec`) |
-| Dated records preserve task references, checked work and prior reviews | `TestPlanTrace`, `TestRecordGuardedBatch` and `TestIndependentReview` (`internal/cli`) |
+| Dated records preserve task references, checked work and prior reviews | `TestPlanTrace`, `TestRecordGuardedBatch` and `TestReviewRecord` (`internal/cli`) |
 | Criteria own their scenarios and examples, and each step keeps its phase and source line | `TestCriterionTrace`, `TestCriterionBoundaries` and `TestCriterionOwnership` (`internal/spec`) |
 | The plan holds declarations, and the entries of an execution decide every mark | `TestPlanDeclaresGroupedWorkWithoutProgress`, `TestExecutionHistory` and `TestExecutionRefusesWhatTheHistoryDoesNotAllow` (`internal/spec`) |
 | The progress of an execution cannot differ from its entries, and a limit stands until an entry lifts it | `TestExecutionRefusesTamperedHistory` and `TestExecutionLimitsStandUntilLifted` (`internal/spec`) |
-| Reassessment preserves prior bodies, checks citations and leaves draft resolutions pending | `TestReviewRoundTrip` and `TestReviewRechecksSnapshot` (`internal/spec`) |
-| The summary counts final checks separately and keeps the latest complete evaluation beside a draft | `TestSummarizeCountsAndTheLatestEvaluation` (`internal/spec`) |
+| The verdict section cannot differ from the evaluations, and a verdict cannot contradict its findings | `TestReviewRefusesHandEdits` and `TestVerdictHasToMatchTheFindings` (`internal/spec`) |
+| A carried result rests on a check that nothing broke since | `TestCarriedResultNeedsALivingCheck` (`internal/spec`) |
+| An evaluation covers what its reviewer read, even when the project changed meanwhile | `TestReviewCoversWhatWasRead` (`internal/cli`) |
+| The summary counts final checks separately and reports the latest evaluation | `TestSummarizeCountsAndTheLatestEvaluation` (`internal/spec`) |
 | Published examples become valid records and expose open client checks | `TestDocumentedWorkflow` (`internal/cli`) |
 | The output shown in the README and the guides is what the commands print | `TestDocumentedWorkflow` (`internal/cli`) |
 | Every report has one layout: title, aligned rows, result, hints | `TestReportLayout` and `TestAlignRows` (`internal/cli`) |
@@ -194,7 +196,7 @@ These tests cover the main contracts of the CLI, records, interface and portal.
 | The interface answers loopback alone and reads without writing | `TestServerAnswersLoopbackHostsAlone` and `TestServingWritesNothing` (`internal/ui`) |
 | Browser navigation to a page can come from another site, while cross-site API reads and write methods are refused | `TestServerRefusesOtherSites` and `TestServerRefusesEveryOtherMethod` (`internal/ui`) |
 | Compressed scripts keep the same URL for clients with or without gzip support | `TestBundleServesCompressedScripts` (`internal/ui`) |
-| The API agrees with status and keeps declarations readable when progress is unknown | `TestAPIAgreesWithStatus` and `TestIncompleteReviewAndInvalidExecution` (`internal/ui`) |
+| The API agrees with status and keeps declarations readable when progress is unknown | `TestAPIAgreesWithStatus` and `TestInvalidExecutionKeepsThePlan` (`internal/ui`) |
 | The answers of the API and the types the interface reads are one contract | `TestAPIContract` (`internal/ui`) |
 | `faber ui` refuses before it listens, and a binary without the interface runs every other command | `TestUIRefusesBeforeListening` and `TestUIRefusesWithoutInterface` (`internal/cli`) |
 | The eight skills supply complete commands and valid JSON examples in both fresh and upgraded projects | `TestInstalledSkillCommands` (`internal/cli`) |

@@ -24,9 +24,10 @@ func newStatusCmd() *cobra.Command {
 			"For guarded requirements edits, run faber version --json first. Check for\n" +
 			"both requirements edit and requirements reconcile before using status.\n\n" +
 			"Use the record digest as --expect for faber execution record and\n" +
-			"faber review reassess.\n\n" +
+			"faber review record.\n\n" +
 			"The optional --summary --json view for one spec shows digests, diagnostics,\n" +
-			"unlinked rules, open IDs and the latest complete and pending reviews.",
+			"unlinked rules, open IDs, the latest evaluation and the state of the project.\n" +
+			"A reviewer takes project before reading and hands it to faber review record.",
 		Example: "  faber status\n  faber status expire-stale-reservations --summary --json\n  faber status 2026-12/13-expire-stale-reservations --json",
 		Args: func(cmd *cobra.Command, args []string) error {
 			if summary && (len(args) != 1 || !asJSON(cmd)) {
@@ -39,36 +40,20 @@ func newStatusCmd() *cobra.Command {
 		}, RunE: func(cmd *cobra.Command, args []string) error {
 			return readProject(cmd, func(root *os.Root) error {
 				if len(args) == 0 {
-					entries, err := spec.Discover(root)
-					if err != nil {
-						return err
-					}
-					if len(entries) == 0 {
-						// An empty list in a directory nobody adopted would point at the wrong next step.
-						if _, err := projectInfo(root); err != nil {
-							return err
-						}
-					}
-					if asJSON(cmd) {
-						return writeJSON(cmd.OutOrStdout(), entries)
-					}
-					out := cmd.OutOrStdout()
-					printTitle(out, commandName(cmd), root.Name())
-					if len(entries) == 0 {
-						_, _ = fmt.Fprintln(out, "No specs yet.")
-						printHint(out, stylerOf(cmd), "Start one with `"+invocation(root.Name())+" spec new <slug>`")
-						return nil
-					}
-					printRows(out, rowIndent, specRows(entries))
-					_, _ = fmt.Fprintln(out, counted(len(entries), "spec"))
-					return nil
+					return listSpecs(cmd, root)
 				}
 				r, err := inspect(root, args[0])
 				if err != nil {
 					return err
 				}
 				if summary {
-					return writeJSON(cmd.OutOrStdout(), sessionStatus(r))
+					report := sessionStatus(r)
+					snapshot, unread, err := projectSnapshot(root, r)
+					if err != nil {
+						return err
+					}
+					report.Project, report.Unread = snapshot.String(), unread
+					return writeJSON(cmd.OutOrStdout(), report)
 				}
 				if asJSON(cmd) {
 					return writeJSON(cmd.OutOrStdout(), r)
@@ -85,13 +70,43 @@ func newStatusCmd() *cobra.Command {
 	return cmd
 }
 
+func listSpecs(cmd *cobra.Command, root *os.Root) error {
+	entries, err := spec.Discover(root)
+	if err != nil {
+		return err
+	}
+	if len(entries) == 0 {
+		// An empty list in a directory nobody adopted would point at the wrong next step.
+		if _, err := projectInfo(root); err != nil {
+			return err
+		}
+	}
+	if asJSON(cmd) {
+		return writeJSON(cmd.OutOrStdout(), entries)
+	}
+	out := cmd.OutOrStdout()
+	printTitle(out, commandName(cmd), root.Name())
+	if len(entries) == 0 {
+		_, _ = fmt.Fprintln(out, "No specs yet.")
+		printHint(out, stylerOf(cmd), "Start one with `"+invocation(root.Name())+" spec new <slug>`")
+		return nil
+	}
+	printRows(out, rowIndent, specRows(entries))
+	_, _ = fmt.Fprintln(out, counted(len(entries), "spec"))
+	return nil
+}
+
 type sessionReport struct {
 	ID             string                     `json:"id"`
 	Records        map[string]markdown.Report `json:"records"`
 	UncoveredRules []spec.RuleLocation        `json:"uncovered_rules,omitempty"`
 	OpenItems      []string                   `json:"open_items"`
-	Latest         *spec.Evaluation           `json:"latest_complete"`
-	Pending        *spec.Evaluation           `json:"pending"`
+	Latest         *spec.ReviewRound          `json:"latest_evaluation"`
+	NextFinding    string                     `json:"next_finding,omitempty"`
+	// Project says what the project holds, for the reviewer who starts to read.
+	Project string `json:"project"`
+	// Unread says why Project has no digest.
+	Unread string `json:"project_unread,omitempty"`
 }
 
 func sessionStatus(r spec.Report) sessionReport {
@@ -110,22 +125,15 @@ func sessionStatus(r spec.Report) sessionReport {
 			}
 		}
 	}
-	evaluations := r.Records[spec.Review].Evaluations
+	review := r.Records[spec.Review]
 	if s.Latest >= 0 {
-		out.Latest = reviewHeader(evaluations[s.Latest])
+		latest := review.Evaluations[s.Latest].Header()
+		out.Latest = &latest
 	}
-	if s.Pending {
-		out.Pending = reviewHeader(evaluations[len(evaluations)-1])
+	if review.Valid() || review.State == markdown.Partial {
+		out.NextFinding = review.NextFinding()
 	}
 	return out
-}
-
-func reviewHeader(e spec.Evaluation) *spec.Evaluation {
-	e.Sources, e.Results, e.Decisions = nil, nil, nil
-	if !e.Complete {
-		e.Verdict = "PENDING"
-	}
-	return &e
 }
 
 func inspect(root *os.Root, query string) (spec.Report, error) {
@@ -214,11 +222,7 @@ func printDetails(w io.Writer, d *spec.Document) {
 		if len(e.Open) > 0 {
 			findings = "open: " + strings.Join(e.Open, ", ")
 		}
-		verdict := e.Verdict
-		if !e.Complete {
-			verdict = "PENDING"
-		}
-		evaluations[i] = []string{lineRef(e.Line, widest), e.ID, e.Date, e.Phase, e.Revision, verdict, findings}
+		evaluations[i] = []string{lineRef(e.Line, widest), e.ID, e.Date, e.Revision, e.Verdict, findings}
 	}
 	printRows(w, detailIndent, evaluations)
 

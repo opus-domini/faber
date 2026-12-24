@@ -67,7 +67,7 @@ Canonical skills live in `.agents/skills/`:
 2. `faber-research`: comparative analysis of external references in `.work/refs/` (`specs/.../research.md`), read-only.
 3. `faber-plan`: technical design and milestone declarations grouped into tasks, validations and closure criteria (`specs/.../plan.md`), read-only.
 4. `faber-execution`: incremental milestone execution on a feature branch with verified evidence in `execution.md`, post-review `fix(review):` remediation, and local commits only with explicit user authorization.
-5. `faber-review`: independent adversarial audit of the diff against requirements, plan, architecture and test quality (writes only `specs/.../review.md`, with numbered `## EVAL-001` rounds and a generated Markdown index).
+5. `faber-review`: independent adversarial audit of the diff against requirements, plan, architecture and test quality (writes only `specs/.../review.md`, with one `### EVAL-001` per evaluation and a computed verdict section).
 6. `faber-docs`: living documentation sync in `docs/` (Mermaid first, durable images in `docs/assets/<topic>/`) and `docs/internals/adr/`.
 7. `faber-preview` *(optional, read-only)*: uses `faber ui` to read a whole spec in a browser. Hypothetical designs stay in separate mockups under `.work/tmp/previews/` and must pass `faber preview check`. Record accepted decisions in Markdown.
 8. `faber-challenge` *(optional, read-only)*: bounded adversarial review of a hard-to-reverse decision before implementation, summarized in the existing `specs/` record or ADR.

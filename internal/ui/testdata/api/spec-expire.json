@@ -34,8 +34,7 @@
     },
     "latest": 1,
     "verdict": "APPROVED",
-    "revision": "d4e5f6a",
-    "pending": true
+    "revision": "d4e5f6a"
   },
   "purpose": {
     "line": 16,
@@ -267,7 +266,8 @@
       "events": [],
       "limits": [],
       "evaluations": [],
-      "findings": []
+      "findings": [],
+      "judgements": []
     },
     "research": {
       "kind": "research",
@@ -298,7 +298,8 @@
       "events": [],
       "limits": [],
       "evaluations": [],
-      "findings": []
+      "findings": [],
+      "judgements": []
     },
     "plan": {
       "kind": "plan",
@@ -463,7 +464,8 @@
       "events": [],
       "limits": [],
       "evaluations": [],
-      "findings": []
+      "findings": [],
+      "judgements": []
     },
     "execution": {
       "kind": "execution",
@@ -640,61 +642,21 @@
         }
       ],
       "evaluations": [],
-      "findings": []
+      "findings": [],
+      "judgements": []
     },
     "review": {
       "kind": "review",
       "path": "specs/2026-12/15-expire-stale-reservations/review.md",
-      "state": "partial",
-      "digest": "sha256:7909e0d18bbbcbde5d808e7e829b29ac3e648d386618b2d978199aba2b561dcf",
-      "diagnostics": [
-        {
-          "line": 87,
-          "code": "incomplete",
-          "message": "Complete the status and evidence for REV-002"
-        },
-        {
-          "line": 89,
-          "code": "incomplete",
-          "message": "Complete a reviewer verdict"
-        },
-        {
-          "line": 94,
-          "code": "incomplete",
-          "message": "Complete the empty section"
-        },
-        {
-          "line": 98,
-          "code": "incomplete",
-          "message": "Complete the empty section"
-        },
-        {
-          "line": 104,
-          "code": "incomplete",
-          "message": "Complete the AC result and evidence"
-        },
-        {
-          "line": 106,
-          "code": "incomplete",
-          "message": "Complete the AC result and evidence"
-        },
-        {
-          "line": 110,
-          "code": "incomplete",
-          "message": "Complete the finding status and evidence"
-        },
-        {
-          "line": 112,
-          "code": "incomplete",
-          "message": "Complete the final section"
-        }
-      ],
+      "state": "recognized",
+      "digest": "sha256:0faf30e4d9162a4a7c3008bc6f80b659b6dc769c61e90bff91d6d4cb740c4aac",
+      "diagnostics": [],
       "title": "expire stale reservations",
-      "lines": 114,
+      "lines": 103,
       "approval": "",
-      "source": "\u003c!-- faber:review v7 en --\u003e\n# Independent review — expire stale reservations\n\n- **Requirements** [requirements.md](requirements.md)\n\n\u003c!-- faber:index --\u003e\n**Last complete** · [EVAL-002](#eval-002) · **Pending** · [EVAL-003](#eval-003)\n\n| Evaluation | Date | Phase | Revision | Verdict | Open |\n| --- | --- | --- | --- | --- | ---: |\n| [EVAL-003](#eval-003) | 2026-12-17 | ci | e5f6a7b | PENDING | — |\n| [EVAL-002](#eval-002) | 2026-12-16 | ci | d4e5f6a | APPROVED | 1 |\n| [EVAL-001](#eval-001) | Unrecorded | local | c3d4e5f | CHANGES_REQUESTED | 2 |\n\u003c!-- /faber:index --\u003e\n\n## EVAL-001\n\n- **Verdict** CHANGES_REQUESTED\n- **Date** Unrecorded\n- **Phase** local\n- **Revision** c3d4e5f\n\n### 1. Executive Summary\n\nThe sweep works, and a confirmed seat can still be released.\n\n### 2. Verification by Axis\n\nTests, then a reading of the scheduler.\n\n### 3. AC Traceability\n\n- AC-01: PASS — `TestSweepReleases` passed.\n\n- AC-02: FAIL — A confirmed reservation lost its seat when it was confirmed during the sweep.\n\n### 4. Findings\n\n#### REV-001: A confirmation during the sweep loses its seat [MAJOR]\n\nThe sweep reads the reservation, then releases it after the confirmation.\n![trace](https://example.invalid/trace.png) and \u003cimg src=x onerror=\"window.ran=1\"\u003e\n\n##### Reproduction\n\n1. Confirm while the sweep runs.\n\n#### REV-002: Name the clock `now` [MINOR]\n\nA clearer name.\n\n### 5. Recommended Next Steps\n\nHold the row while the sweep decides.\n\n## EVAL-002\n\n- **Verdict** APPROVED\n- **Date** 2026-12-16\n- **Phase** ci\n- **Revision** d4e5f6a\n\n### 1. Executive Summary\n\nCriteria · 2 pass. Findings · 1 resolved · 1 open.\n\n### 2. Verification by Axis\n\nThe verification evidence is recorded with the individual results below.\n\n### 3. AC Traceability\n\n- AC-01: PASS — `TestSweepReleases` passed on CI.\n\n- AC-02: PASS — `TestSweepKeepsConfirmed` holds the row.\n\n### 4. Findings\n\n- REV-001: RESOLVED — The sweep locks the row.\n\n- REV-002: PARTIAL — Renamed in the sweep and not in the tests.\n\n### 5. Recommended Next Steps\n\nOpen at this revision · `REV-002`.\n\n## EVAL-003\n\n- **Verdict** PENDING\n- **Date** 2026-12-17\n- **Phase** ci\n- **Revision** e5f6a7b\n\n### 1. Executive Summary\n\n...\n\n### 2. Verification by Axis\n\n...\n\n### 3. AC Traceability\n\n- AC-01: PENDING — ...\n\n- AC-02: PENDING — ...\n\n### 4. Findings\n\n- REV-002: OPEN — ...\n\n### 5. Recommended Next Steps\n\n...\n",
+      "source": "\u003c!-- faber:review v8 en --\u003e\n# Independent review — expire stale reservations\n\n- **Requirements** [requirements.md](requirements.md)\n\n## 1. Verdict\n\n**The sweep keeps a seat that a guest confirms**\n\n- **Verdict** APPROVED · [EVAL-002](#eval-002)\n- **Reviewed** 2026-12-16 on d4e5f6a\n- **Limit** One region, with `now` fixed. · [EVAL-002](#eval-002)\n- **Limit** The mobile client was read and not run. · [EVAL-001](#eval-001)\n\n### Findings\n\n- [ ] [REV-002](#rev-002) [MINOR]: Name the clock `now` · resolved in part in [EVAL-002](#eval-002)\n- [x] [REV-001](#rev-001) [MAJOR]: A confirmation during the sweep loses its seat · resolved in [EVAL-002](#eval-002)\n\n### Criteria\n\n- **Passed** AC-01 · [EVAL-001](#eval-001)\n- **Passed** AC-02 · [EVAL-002](#eval-002)\n\n### History\n\n| Evaluation | Reviewed | Verdict | Open |\n| --- | --- | --- | ---: |\n| [EVAL-002](#eval-002) The sweep keeps a seat that a guest confirms | 2026-12-16 on d4e5f6a | APPROVED | 1 |\n| [EVAL-001](#eval-001) A confirmed seat can still be released | Unrecorded on c3d4e5f, uncommitted | CHANGES_REQUESTED | 2 |\n\n## 2. Evaluations\n\n### EVAL-001\n\n**A confirmed seat can still be released**\n\n- **Verdict** CHANGES_REQUESTED\n- **Reviewed** Unrecorded on c3d4e5f, uncommitted\n- **Limit** The mobile client was read and not run.\n\nThe sweep works, and a confirmed seat can still be released.\n\n#### Findings\n\n##### REV-001\n\n**A confirmation during the sweep loses its seat**\n\n- **Severity** MAJOR\n- **Where** `internal/sweep/sweep.go:41`\n\nThe sweep reads the reservation, then releases it after the confirmation. \\\u003cimg src=x onerror=\"window.ran=1\"\u003e\n\n- Confirm while the sweep runs.\n- **Read** the seat again.\n\n- **Fix** Hold the row while the sweep decides.\n\n##### REV-002\n\n**Name the clock `now`**\n\n- **Severity** MINOR\n\nA clearer name.\n\n#### Criteria\n\n- **Failed** AC-02 ([REV-001](#rev-001)): A confirmed reservation lost its seat when it was confirmed during the sweep.\n- **Passed** AC-01: `TestSweepReleases` passed.\n\n#### Checks\n\nTests, then a reading of the scheduler.\n\n### EVAL-002\n\n**The sweep keeps a seat that a guest confirms**\n\n- **Verdict** APPROVED\n- **Reviewed** 2026-12-16 on d4e5f6a\n- **Limit** One region, with `now` fixed.\n\n\u003c!-- faber:reviewed content sha256:1b4f0e9851971998e732078544c96b36c3d01cedf7caa332359d6f1d83567014 after EV-003 --\u003e\n\n#### Findings\n\n- **Resolved** [REV-001](#rev-001): The sweep locks the row, see [EV-003](execution.md#ev-003).\n- **Partial** [REV-002](#rev-002): Renamed in the sweep and not in the tests.\n\n#### Criteria\n\n- **Passed** AC-02: `TestSweepKeepsConfirmed` holds the row.\n- **Carried** AC-01 from [EVAL-001](#eval-001): `git diff` is empty for the release of a seat.\n\n#### Checks\n\nI ran the sweep twice.\n\n| Run | Seats |\n| --- | ---: |\n| first | 1 |\n",
       "invalid_utf8": false,
-      "html": "\u003ch1 data-line=\"2\"\u003eIndependent review — expire stale reservations\u003c/h1\u003e\n\u003cul data-line=\"4\"\u003e\n\u003cli data-line=\"4\"\u003e\u003cstrong\u003eRequirements\u003c/strong\u003e \u003cspan data-record-link=\"requirements.md\"\u003erequirements.md\u003c/span\u003e\u003c/li\u003e\n\u003c/ul\u003e\n\u003cp data-line=\"7\"\u003e\u003cstrong\u003eLast complete\u003c/strong\u003e · \u003cspan data-record-link=\"#eval-002\"\u003eEVAL-002\u003c/span\u003e · \u003cstrong\u003ePending\u003c/strong\u003e · \u003cspan data-record-link=\"#eval-003\"\u003eEVAL-003\u003c/span\u003e\u003c/p\u003e\n\u003ctable data-line=\"9\"\u003e\n\u003cthead data-line=\"9\"\u003e\n\u003ctr\u003e\n\u003cth data-line=\"9\"\u003eEvaluation\u003c/th\u003e\n\u003cth data-line=\"9\"\u003eDate\u003c/th\u003e\n\u003cth data-line=\"9\"\u003ePhase\u003c/th\u003e\n\u003cth data-line=\"9\"\u003eRevision\u003c/th\u003e\n\u003cth data-line=\"9\"\u003eVerdict\u003c/th\u003e\n\u003cth align=\"right\" data-line=\"9\"\u003eOpen\u003c/th\u003e\n\u003c/tr\u003e\n\u003c/thead\u003e\n\u003ctbody\u003e\n\u003ctr data-line=\"11\"\u003e\n\u003ctd data-line=\"11\"\u003e\u003cspan data-record-link=\"#eval-003\"\u003eEVAL-003\u003c/span\u003e\u003c/td\u003e\n\u003ctd data-line=\"11\"\u003e2026-12-17\u003c/td\u003e\n\u003ctd data-line=\"11\"\u003eci\u003c/td\u003e\n\u003ctd data-line=\"11\"\u003ee5f6a7b\u003c/td\u003e\n\u003ctd data-line=\"11\"\u003ePENDING\u003c/td\u003e\n\u003ctd align=\"right\" data-line=\"11\"\u003e—\u003c/td\u003e\n\u003c/tr\u003e\n\u003ctr data-line=\"12\"\u003e\n\u003ctd data-line=\"12\"\u003e\u003cspan data-record-link=\"#eval-002\"\u003eEVAL-002\u003c/span\u003e\u003c/td\u003e\n\u003ctd data-line=\"12\"\u003e2026-12-16\u003c/td\u003e\n\u003ctd data-line=\"12\"\u003eci\u003c/td\u003e\n\u003ctd data-line=\"12\"\u003ed4e5f6a\u003c/td\u003e\n\u003ctd data-line=\"12\"\u003eAPPROVED\u003c/td\u003e\n\u003ctd align=\"right\" data-line=\"12\"\u003e1\u003c/td\u003e\n\u003c/tr\u003e\n\u003ctr data-line=\"13\"\u003e\n\u003ctd data-line=\"13\"\u003e\u003cspan data-record-link=\"#eval-001\"\u003eEVAL-001\u003c/span\u003e\u003c/td\u003e\n\u003ctd data-line=\"13\"\u003eUnrecorded\u003c/td\u003e\n\u003ctd data-line=\"13\"\u003elocal\u003c/td\u003e\n\u003ctd data-line=\"13\"\u003ec3d4e5f\u003c/td\u003e\n\u003ctd data-line=\"13\"\u003eCHANGES_REQUESTED\u003c/td\u003e\n\u003ctd align=\"right\" data-line=\"13\"\u003e2\u003c/td\u003e\n\u003c/tr\u003e\n\u003c/tbody\u003e\n\u003c/table\u003e\n\u003ch2 data-line=\"16\"\u003eEVAL-001\u003c/h2\u003e\n\u003cul data-line=\"18\"\u003e\n\u003cli data-line=\"18\"\u003e\u003cstrong\u003eVerdict\u003c/strong\u003e CHANGES_REQUESTED\u003c/li\u003e\n\u003cli data-line=\"19\"\u003e\u003cstrong\u003eDate\u003c/strong\u003e Unrecorded\u003c/li\u003e\n\u003cli data-line=\"20\"\u003e\u003cstrong\u003ePhase\u003c/strong\u003e local\u003c/li\u003e\n\u003cli data-line=\"21\"\u003e\u003cstrong\u003eRevision\u003c/strong\u003e c3d4e5f\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch3 data-line=\"23\"\u003e1. Executive Summary\u003c/h3\u003e\n\u003cp data-line=\"25\"\u003eThe sweep works, and a confirmed seat can still be released.\u003c/p\u003e\n\u003ch3 data-line=\"27\"\u003e2. Verification by Axis\u003c/h3\u003e\n\u003cp data-line=\"29\"\u003eTests, then a reading of the scheduler.\u003c/p\u003e\n\u003ch3 data-line=\"31\"\u003e3. AC Traceability\u003c/h3\u003e\n\u003cul data-line=\"33\"\u003e\n\u003cli data-line=\"33\"\u003e\n\u003cp data-line=\"33\"\u003eAC-01: PASS — \u003ccode\u003e\u003cspan\u003eTestSweepReleases\u003c/span\u003e\u003c/code\u003e passed.\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"35\"\u003e\n\u003cp data-line=\"35\"\u003eAC-02: FAIL — A confirmed reservation lost its seat when it was confirmed during the sweep.\u003c/p\u003e\n\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch3 data-line=\"37\"\u003e4. Findings\u003c/h3\u003e\n\u003ch4 data-line=\"39\"\u003eREV-001: A confirmation during the sweep loses its seat [MAJOR]\u003c/h4\u003e\n\u003cp data-line=\"41\"\u003eThe sweep reads the reservation, then releases it after the confirmation.\ntrace (https://example.invalid/trace.png) and \u0026lt;img src=x onerror=\u0026#34;window.ran=1\u0026#34;\u0026gt;\u003c/p\u003e\n\u003ch5 data-line=\"44\"\u003eReproduction\u003c/h5\u003e\n\u003col data-line=\"46\"\u003e\n\u003cli data-line=\"46\"\u003eConfirm while the sweep runs.\u003c/li\u003e\n\u003c/ol\u003e\n\u003ch4 data-line=\"48\"\u003eREV-002: Name the clock \u003ccode\u003e\u003cspan\u003enow\u003c/span\u003e\u003c/code\u003e [MINOR]\u003c/h4\u003e\n\u003cp data-line=\"50\"\u003eA clearer name.\u003c/p\u003e\n\u003ch3 data-line=\"52\"\u003e5. Recommended Next Steps\u003c/h3\u003e\n\u003cp data-line=\"54\"\u003eHold the row while the sweep decides.\u003c/p\u003e\n\u003ch2 data-line=\"56\"\u003eEVAL-002\u003c/h2\u003e\n\u003cul data-line=\"58\"\u003e\n\u003cli data-line=\"58\"\u003e\u003cstrong\u003eVerdict\u003c/strong\u003e APPROVED\u003c/li\u003e\n\u003cli data-line=\"59\"\u003e\u003cstrong\u003eDate\u003c/strong\u003e 2026-12-16\u003c/li\u003e\n\u003cli data-line=\"60\"\u003e\u003cstrong\u003ePhase\u003c/strong\u003e ci\u003c/li\u003e\n\u003cli data-line=\"61\"\u003e\u003cstrong\u003eRevision\u003c/strong\u003e d4e5f6a\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch3 data-line=\"63\"\u003e1. Executive Summary\u003c/h3\u003e\n\u003cp data-line=\"65\"\u003eCriteria · 2 pass. Findings · 1 resolved · 1 open.\u003c/p\u003e\n\u003ch3 data-line=\"67\"\u003e2. Verification by Axis\u003c/h3\u003e\n\u003cp data-line=\"69\"\u003eThe verification evidence is recorded with the individual results below.\u003c/p\u003e\n\u003ch3 data-line=\"71\"\u003e3. AC Traceability\u003c/h3\u003e\n\u003cul data-line=\"73\"\u003e\n\u003cli data-line=\"73\"\u003e\n\u003cp data-line=\"73\"\u003eAC-01: PASS — \u003ccode\u003e\u003cspan\u003eTestSweepReleases\u003c/span\u003e\u003c/code\u003e passed on CI.\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"75\"\u003e\n\u003cp data-line=\"75\"\u003eAC-02: PASS — \u003ccode\u003e\u003cspan\u003eTestSweepKeepsConfirmed\u003c/span\u003e\u003c/code\u003e holds the row.\u003c/p\u003e\n\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch3 data-line=\"77\"\u003e4. Findings\u003c/h3\u003e\n\u003cul data-line=\"79\"\u003e\n\u003cli data-line=\"79\"\u003e\n\u003cp data-line=\"79\"\u003eREV-001: RESOLVED — The sweep locks the row.\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"81\"\u003e\n\u003cp data-line=\"81\"\u003eREV-002: PARTIAL — Renamed in the sweep and not in the tests.\u003c/p\u003e\n\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch3 data-line=\"83\"\u003e5. Recommended Next Steps\u003c/h3\u003e\n\u003cp data-line=\"85\"\u003eOpen at this revision · \u003ccode\u003e\u003cspan\u003eREV-002\u003c/span\u003e\u003c/code\u003e.\u003c/p\u003e\n\u003ch2 data-line=\"87\"\u003eEVAL-003\u003c/h2\u003e\n\u003cul data-line=\"89\"\u003e\n\u003cli data-line=\"89\"\u003e\u003cstrong\u003eVerdict\u003c/strong\u003e PENDING\u003c/li\u003e\n\u003cli data-line=\"90\"\u003e\u003cstrong\u003eDate\u003c/strong\u003e 2026-12-17\u003c/li\u003e\n\u003cli data-line=\"91\"\u003e\u003cstrong\u003ePhase\u003c/strong\u003e ci\u003c/li\u003e\n\u003cli data-line=\"92\"\u003e\u003cstrong\u003eRevision\u003c/strong\u003e e5f6a7b\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch3 data-line=\"94\"\u003e1. Executive Summary\u003c/h3\u003e\n\u003cp data-line=\"96\"\u003e...\u003c/p\u003e\n\u003ch3 data-line=\"98\"\u003e2. Verification by Axis\u003c/h3\u003e\n\u003cp data-line=\"100\"\u003e...\u003c/p\u003e\n\u003ch3 data-line=\"102\"\u003e3. AC Traceability\u003c/h3\u003e\n\u003cul data-line=\"104\"\u003e\n\u003cli data-line=\"104\"\u003e\n\u003cp data-line=\"104\"\u003eAC-01: PENDING — ...\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"106\"\u003e\n\u003cp data-line=\"106\"\u003eAC-02: PENDING — ...\u003c/p\u003e\n\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch3 data-line=\"108\"\u003e4. Findings\u003c/h3\u003e\n\u003cul data-line=\"110\"\u003e\n\u003cli data-line=\"110\"\u003eREV-002: OPEN — ...\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch3 data-line=\"112\"\u003e5. Recommended Next Steps\u003c/h3\u003e\n\u003cp data-line=\"114\"\u003e...\u003c/p\u003e\n",
+      "html": "\u003ch1 data-line=\"2\"\u003eIndependent review — expire stale reservations\u003c/h1\u003e\n\u003cul data-line=\"4\"\u003e\n\u003cli data-line=\"4\"\u003e\u003cstrong\u003eRequirements\u003c/strong\u003e \u003cspan data-record-link=\"requirements.md\"\u003erequirements.md\u003c/span\u003e\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"6\"\u003e1. Verdict\u003c/h2\u003e\n\u003cp data-line=\"8\"\u003e\u003cstrong\u003eThe sweep keeps a seat that a guest confirms\u003c/strong\u003e\u003c/p\u003e\n\u003cul data-line=\"10\"\u003e\n\u003cli data-line=\"10\"\u003e\u003cstrong\u003eVerdict\u003c/strong\u003e APPROVED · \u003cspan data-record-link=\"#eval-002\"\u003eEVAL-002\u003c/span\u003e\u003c/li\u003e\n\u003cli data-line=\"11\"\u003e\u003cstrong\u003eReviewed\u003c/strong\u003e 2026-12-16 on d4e5f6a\u003c/li\u003e\n\u003cli data-line=\"12\"\u003e\u003cstrong\u003eLimit\u003c/strong\u003e One region, with \u003ccode\u003e\u003cspan\u003enow\u003c/span\u003e\u003c/code\u003e fixed. · \u003cspan data-record-link=\"#eval-002\"\u003eEVAL-002\u003c/span\u003e\u003c/li\u003e\n\u003cli data-line=\"13\"\u003e\u003cstrong\u003eLimit\u003c/strong\u003e The mobile client was read and not run. · \u003cspan data-record-link=\"#eval-001\"\u003eEVAL-001\u003c/span\u003e\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch3 data-line=\"15\"\u003eFindings\u003c/h3\u003e\n\u003cul data-line=\"17\"\u003e\n\u003cli data-line=\"17\"\u003e\u003cinput disabled=\"\" type=\"checkbox\"\u003e \u003cspan data-record-link=\"#rev-002\"\u003eREV-002\u003c/span\u003e [MINOR]: Name the clock \u003ccode\u003e\u003cspan\u003enow\u003c/span\u003e\u003c/code\u003e · resolved in part in \u003cspan data-record-link=\"#eval-002\"\u003eEVAL-002\u003c/span\u003e\u003c/li\u003e\n\u003cli data-line=\"18\"\u003e\u003cinput checked=\"\" disabled=\"\" type=\"checkbox\"\u003e \u003cspan data-record-link=\"#rev-001\"\u003eREV-001\u003c/span\u003e [MAJOR]: A confirmation during the sweep loses its seat · resolved in \u003cspan data-record-link=\"#eval-002\"\u003eEVAL-002\u003c/span\u003e\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch3 data-line=\"20\"\u003eCriteria\u003c/h3\u003e\n\u003cul data-line=\"22\"\u003e\n\u003cli data-line=\"22\"\u003e\u003cstrong\u003ePassed\u003c/strong\u003e AC-01 · \u003cspan data-record-link=\"#eval-001\"\u003eEVAL-001\u003c/span\u003e\u003c/li\u003e\n\u003cli data-line=\"23\"\u003e\u003cstrong\u003ePassed\u003c/strong\u003e AC-02 · \u003cspan data-record-link=\"#eval-002\"\u003eEVAL-002\u003c/span\u003e\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch3 data-line=\"25\"\u003eHistory\u003c/h3\u003e\n\u003ctable data-line=\"27\"\u003e\n\u003cthead data-line=\"27\"\u003e\n\u003ctr\u003e\n\u003cth data-line=\"27\"\u003eEvaluation\u003c/th\u003e\n\u003cth data-line=\"27\"\u003eReviewed\u003c/th\u003e\n\u003cth data-line=\"27\"\u003eVerdict\u003c/th\u003e\n\u003cth align=\"right\" data-line=\"27\"\u003eOpen\u003c/th\u003e\n\u003c/tr\u003e\n\u003c/thead\u003e\n\u003ctbody\u003e\n\u003ctr data-line=\"29\"\u003e\n\u003ctd data-line=\"29\"\u003e\u003cspan data-record-link=\"#eval-002\"\u003eEVAL-002\u003c/span\u003e The sweep keeps a seat that a guest confirms\u003c/td\u003e\n\u003ctd data-line=\"29\"\u003e2026-12-16 on d4e5f6a\u003c/td\u003e\n\u003ctd data-line=\"29\"\u003eAPPROVED\u003c/td\u003e\n\u003ctd align=\"right\" data-line=\"29\"\u003e1\u003c/td\u003e\n\u003c/tr\u003e\n\u003ctr data-line=\"30\"\u003e\n\u003ctd data-line=\"30\"\u003e\u003cspan data-record-link=\"#eval-001\"\u003eEVAL-001\u003c/span\u003e A confirmed seat can still be released\u003c/td\u003e\n\u003ctd data-line=\"30\"\u003eUnrecorded on c3d4e5f, uncommitted\u003c/td\u003e\n\u003ctd data-line=\"30\"\u003eCHANGES_REQUESTED\u003c/td\u003e\n\u003ctd align=\"right\" data-line=\"30\"\u003e2\u003c/td\u003e\n\u003c/tr\u003e\n\u003c/tbody\u003e\n\u003c/table\u003e\n\u003ch2 data-line=\"32\"\u003e2. Evaluations\u003c/h2\u003e\n\u003ch3 data-line=\"34\"\u003eEVAL-001\u003c/h3\u003e\n\u003cp data-line=\"36\"\u003e\u003cstrong\u003eA confirmed seat can still be released\u003c/strong\u003e\u003c/p\u003e\n\u003cul data-line=\"38\"\u003e\n\u003cli data-line=\"38\"\u003e\u003cstrong\u003eVerdict\u003c/strong\u003e CHANGES_REQUESTED\u003c/li\u003e\n\u003cli data-line=\"39\"\u003e\u003cstrong\u003eReviewed\u003c/strong\u003e Unrecorded on c3d4e5f, uncommitted\u003c/li\u003e\n\u003cli data-line=\"40\"\u003e\u003cstrong\u003eLimit\u003c/strong\u003e The mobile client was read and not run.\u003c/li\u003e\n\u003c/ul\u003e\n\u003cp data-line=\"42\"\u003eThe sweep works, and a confirmed seat can still be released.\u003c/p\u003e\n\u003ch4 data-line=\"44\"\u003eFindings\u003c/h4\u003e\n\u003ch5 data-line=\"46\"\u003eREV-001\u003c/h5\u003e\n\u003cp data-line=\"48\"\u003e\u003cstrong\u003eA confirmation during the sweep loses its seat\u003c/strong\u003e\u003c/p\u003e\n\u003cul data-line=\"50\"\u003e\n\u003cli data-line=\"50\"\u003e\u003cstrong\u003eSeverity\u003c/strong\u003e MAJOR\u003c/li\u003e\n\u003cli data-line=\"51\"\u003e\u003cstrong\u003eWhere\u003c/strong\u003e \u003ccode\u003e\u003cspan\u003einternal/\u003c/span\u003e\u003cwbr\u003e\u003cspan\u003esweep/\u003c/span\u003e\u003cwbr\u003e\u003cspan\u003esweep.go:41\u003c/span\u003e\u003c/code\u003e\u003c/li\u003e\n\u003c/ul\u003e\n\u003cp data-line=\"53\"\u003eThe sweep reads the reservation, then releases it after the confirmation. \u0026lt;img src=x onerror=\u0026quot;window.ran=1\u0026quot;\u0026gt;\u003c/p\u003e\n\u003cul data-line=\"55\"\u003e\n\u003cli data-line=\"55\"\u003e\n\u003cp data-line=\"55\"\u003eConfirm while the sweep runs.\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"56\"\u003e\n\u003cp data-line=\"56\"\u003e\u003cstrong\u003eRead\u003c/strong\u003e the seat again.\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"58\"\u003e\n\u003cp data-line=\"58\"\u003e\u003cstrong\u003eFix\u003c/strong\u003e Hold the row while the sweep decides.\u003c/p\u003e\n\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch5 data-line=\"60\"\u003eREV-002\u003c/h5\u003e\n\u003cp data-line=\"62\"\u003e\u003cstrong\u003eName the clock \u003ccode\u003e\u003cspan\u003enow\u003c/span\u003e\u003c/code\u003e\u003c/strong\u003e\u003c/p\u003e\n\u003cul data-line=\"64\"\u003e\n\u003cli data-line=\"64\"\u003e\u003cstrong\u003eSeverity\u003c/strong\u003e MINOR\u003c/li\u003e\n\u003c/ul\u003e\n\u003cp data-line=\"66\"\u003eA clearer name.\u003c/p\u003e\n\u003ch4 data-line=\"68\"\u003eCriteria\u003c/h4\u003e\n\u003cul data-line=\"70\"\u003e\n\u003cli data-line=\"70\"\u003e\u003cstrong\u003eFailed\u003c/strong\u003e AC-02 (\u003cspan data-record-link=\"#rev-001\"\u003eREV-001\u003c/span\u003e): A confirmed reservation lost its seat when it was confirmed during the sweep.\u003c/li\u003e\n\u003cli data-line=\"71\"\u003e\u003cstrong\u003ePassed\u003c/strong\u003e AC-01: \u003ccode\u003e\u003cspan\u003eTestSweepReleases\u003c/span\u003e\u003c/code\u003e passed.\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch4 data-line=\"73\"\u003eChecks\u003c/h4\u003e\n\u003cp data-line=\"75\"\u003eTests, then a reading of the scheduler.\u003c/p\u003e\n\u003ch3 data-line=\"77\"\u003eEVAL-002\u003c/h3\u003e\n\u003cp data-line=\"79\"\u003e\u003cstrong\u003eThe sweep keeps a seat that a guest confirms\u003c/strong\u003e\u003c/p\u003e\n\u003cul data-line=\"81\"\u003e\n\u003cli data-line=\"81\"\u003e\u003cstrong\u003eVerdict\u003c/strong\u003e APPROVED\u003c/li\u003e\n\u003cli data-line=\"82\"\u003e\u003cstrong\u003eReviewed\u003c/strong\u003e 2026-12-16 on d4e5f6a\u003c/li\u003e\n\u003cli data-line=\"83\"\u003e\u003cstrong\u003eLimit\u003c/strong\u003e One region, with \u003ccode\u003e\u003cspan\u003enow\u003c/span\u003e\u003c/code\u003e fixed.\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch4 data-line=\"87\"\u003eFindings\u003c/h4\u003e\n\u003cul data-line=\"89\"\u003e\n\u003cli data-line=\"89\"\u003e\u003cstrong\u003eResolved\u003c/strong\u003e \u003cspan data-record-link=\"#rev-001\"\u003eREV-001\u003c/span\u003e: The sweep locks the row, see \u003cspan data-record-link=\"execution.md#ev-003\"\u003eEV-003\u003c/span\u003e.\u003c/li\u003e\n\u003cli data-line=\"90\"\u003e\u003cstrong\u003ePartial\u003c/strong\u003e \u003cspan data-record-link=\"#rev-002\"\u003eREV-002\u003c/span\u003e: Renamed in the sweep and not in the tests.\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch4 data-line=\"92\"\u003eCriteria\u003c/h4\u003e\n\u003cul data-line=\"94\"\u003e\n\u003cli data-line=\"94\"\u003e\u003cstrong\u003ePassed\u003c/strong\u003e AC-02: \u003ccode\u003e\u003cspan\u003eTestSweepKeepsConfirmed\u003c/span\u003e\u003c/code\u003e holds the row.\u003c/li\u003e\n\u003cli data-line=\"95\"\u003e\u003cstrong\u003eCarried\u003c/strong\u003e AC-01 from \u003cspan data-record-link=\"#eval-001\"\u003eEVAL-001\u003c/span\u003e: \u003ccode\u003e\u003cspan\u003egit\u003c/span\u003e \u003cspan\u003ediff\u003c/span\u003e\u003c/code\u003e is empty for the release of a seat.\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch4 data-line=\"97\"\u003eChecks\u003c/h4\u003e\n\u003cp data-line=\"99\"\u003eI ran the sweep twice.\u003c/p\u003e\n\u003ctable data-line=\"101\"\u003e\n\u003cthead data-line=\"101\"\u003e\n\u003ctr\u003e\n\u003cth data-line=\"101\"\u003eRun\u003c/th\u003e\n\u003cth align=\"right\" data-line=\"101\"\u003eSeats\u003c/th\u003e\n\u003c/tr\u003e\n\u003c/thead\u003e\n\u003ctbody\u003e\n\u003ctr data-line=\"103\"\u003e\n\u003ctd data-line=\"103\"\u003efirst\u003c/td\u003e\n\u003ctd align=\"right\" data-line=\"103\"\u003e1\u003c/td\u003e\n\u003c/tr\u003e\n\u003c/tbody\u003e\n\u003c/table\u003e\n",
       "rules": {},
       "scope": [],
       "impacts": [],
@@ -714,115 +676,138 @@
       "evaluations": [
         {
           "id": "EVAL-001",
-          "date": "Unrecorded",
-          "line": 16,
-          "phase": "local",
-          "revision": "c3d4e5f",
+          "line": 34,
+          "title": "A confirmed seat can still be released",
           "verdict": "CHANGES_REQUESTED",
-          "complete": true,
-          "summary": {
-            "line": 25,
-            "html": "\u003cp data-line=\"25\"\u003eThe sweep works, and a confirmed seat can still be released.\u003c/p\u003e\n"
+          "date": "Unrecorded",
+          "revision": "c3d4e5f, uncommitted",
+          "after": "",
+          "held": {
+            "known": false,
+            "now": false,
+            "commit": ""
           },
-          "next": {
-            "line": 54,
-            "html": "\u003cp data-line=\"54\"\u003eHold the row while the sweep decides.\u003c/p\u003e\n"
+          "limits": [
+            "The mobile client was read and not run."
+          ],
+          "text": {
+            "line": 42,
+            "html": "\u003cp data-line=\"42\"\u003eThe sweep works, and a confirmed seat can still be released.\u003c/p\u003e\n"
           },
+          "checks": {
+            "line": 75,
+            "html": "\u003cp data-line=\"75\"\u003eTests, then a reading of the scheduler.\u003c/p\u003e\n"
+          },
+          "raised": [
+            "REV-001",
+            "REV-002"
+          ],
           "open": [
             "REV-001",
             "REV-002"
           ],
           "results": [
             {
-              "sources": [],
-              "id": "AC-01",
-              "status": "PASS",
-              "text": "`TestSweepReleases` passed.",
-              "line": 33
+              "word": "Failed",
+              "ids": [
+                "AC-02"
+              ],
+              "findings": [
+                "REV-001"
+              ],
+              "from": "",
+              "text": "A confirmed reservation lost its seat when it was confirmed during the sweep.",
+              "line": 70,
+              "sources": []
             },
             {
-              "sources": [],
-              "id": "AC-02",
-              "status": "FAIL",
-              "text": "A confirmed reservation lost its seat when it was confirmed during the sweep.",
-              "line": 35
+              "word": "Passed",
+              "ids": [
+                "AC-01"
+              ],
+              "findings": [],
+              "from": "",
+              "text": "`TestSweepReleases` passed.",
+              "line": 71,
+              "sources": []
             }
           ],
           "decisions": []
         },
         {
           "id": "EVAL-002",
-          "date": "2026-12-16",
-          "line": 56,
-          "phase": "ci",
-          "revision": "d4e5f6a",
+          "line": 77,
+          "title": "The sweep keeps a seat that a guest confirms",
           "verdict": "APPROVED",
-          "complete": true,
-          "summary": {
-            "line": 65,
-            "html": "\u003cp data-line=\"65\"\u003eCriteria · 2 pass. Findings · 1 resolved · 1 open.\u003c/p\u003e\n"
+          "date": "2026-12-16",
+          "revision": "d4e5f6a",
+          "after": "EV-003",
+          "held": {
+            "known": false,
+            "now": false,
+            "commit": ""
           },
-          "next": {
-            "line": 85,
-            "html": "\u003cp data-line=\"85\"\u003eOpen at this revision · \u003ccode\u003e\u003cspan\u003eREV-002\u003c/span\u003e\u003c/code\u003e.\u003c/p\u003e\n"
+          "limits": [
+            "One region, with `now` fixed."
+          ],
+          "text": {
+            "line": 0,
+            "html": ""
           },
+          "checks": {
+            "line": 99,
+            "html": "\u003cp data-line=\"99\"\u003eI ran the sweep twice.\u003c/p\u003e\n\u003ctable data-line=\"101\"\u003e\n\u003cthead data-line=\"101\"\u003e\n\u003ctr\u003e\n\u003cth data-line=\"101\"\u003eRun\u003c/th\u003e\n\u003cth align=\"right\" data-line=\"101\"\u003eSeats\u003c/th\u003e\n\u003c/tr\u003e\n\u003c/thead\u003e\n\u003ctbody\u003e\n\u003ctr data-line=\"103\"\u003e\n\u003ctd data-line=\"103\"\u003efirst\u003c/td\u003e\n\u003ctd align=\"right\" data-line=\"103\"\u003e1\u003c/td\u003e\n\u003c/tr\u003e\n\u003c/tbody\u003e\n\u003c/table\u003e\n"
+          },
+          "raised": [],
           "open": [
             "REV-002"
           ],
           "results": [
             {
-              "sources": [],
-              "id": "AC-01",
-              "status": "PASS",
-              "text": "`TestSweepReleases` passed on CI.",
-              "line": 73
+              "word": "Passed",
+              "ids": [
+                "AC-02"
+              ],
+              "findings": [],
+              "from": "",
+              "text": "`TestSweepKeepsConfirmed` holds the row.",
+              "line": 94,
+              "sources": []
             },
             {
-              "sources": [],
-              "id": "AC-02",
-              "status": "PASS",
-              "text": "`TestSweepKeepsConfirmed` holds the row.",
-              "line": 75
+              "word": "Carried",
+              "ids": [
+                "AC-01"
+              ],
+              "findings": [],
+              "from": "EVAL-001",
+              "text": "`git diff` is empty for the release of a seat.",
+              "line": 95,
+              "sources": []
             }
           ],
           "decisions": [
             {
-              "sources": [],
-              "id": "REV-001",
-              "status": "RESOLVED",
-              "text": "The sweep locks the row.",
-              "line": 79
+              "word": "Resolved",
+              "ids": [
+                "REV-001"
+              ],
+              "text": "The sweep locks the row, see [EV-003](execution.md#ev-003).",
+              "line": 89,
+              "sources": [
+                "EV-003"
+              ]
             },
             {
-              "sources": [],
-              "id": "REV-002",
-              "status": "PARTIAL",
+              "word": "Partial",
+              "ids": [
+                "REV-002"
+              ],
               "text": "Renamed in the sweep and not in the tests.",
-              "line": 81
+              "line": 90,
+              "sources": []
             }
           ]
-        },
-        {
-          "id": "EVAL-003",
-          "date": "2026-12-17",
-          "line": 87,
-          "phase": "ci",
-          "revision": "e5f6a7b",
-          "verdict": "PENDING",
-          "complete": false,
-          "summary": {
-            "line": 0,
-            "html": ""
-          },
-          "next": {
-            "line": 0,
-            "html": ""
-          },
-          "open": [
-            "REV-002"
-          ],
-          "results": [],
-          "decisions": []
         }
       ],
       "findings": [
@@ -830,23 +815,49 @@
           "id": "REV-001",
           "title": "A confirmation during the sweep loses its seat",
           "severity": "MAJOR",
-          "line": 39,
-          "end": 48,
-          "passage": {
-            "line": 41,
-            "html": "\u003cp data-line=\"41\"\u003eThe sweep reads the reservation, then releases it after the confirmation.\ntrace (https://example.invalid/trace.png) and \u0026lt;img src=x onerror=\u0026#34;window.ran=1\u0026#34;\u0026gt;\u003c/p\u003e\n\u003ch5 data-line=\"44\"\u003eReproduction\u003c/h5\u003e\n\u003col data-line=\"46\"\u003e\n\u003cli data-line=\"46\"\u003eConfirm while the sweep runs.\u003c/li\u003e\n\u003c/ol\u003e\n"
-          }
+          "line": 46,
+          "end": 60,
+          "where": "`internal/sweep/sweep.go:41`",
+          "text": {
+            "line": 53,
+            "html": "\u003cp data-line=\"53\"\u003eThe sweep reads the reservation, then releases it after the confirmation. \u0026lt;img src=x onerror=\u0026quot;window.ran=1\u0026quot;\u0026gt;\u003c/p\u003e\n\u003cul data-line=\"55\"\u003e\n\u003cli data-line=\"55\"\u003eConfirm while the sweep runs.\u003c/li\u003e\n\u003cli data-line=\"56\"\u003e\u003cstrong\u003eRead\u003c/strong\u003e the seat again.\u003c/li\u003e\n\u003c/ul\u003e\n"
+          },
+          "fix": "Hold the row while the sweep decides.",
+          "raised": "EVAL-001",
+          "word": "Resolved",
+          "evaluation": "EVAL-002"
         },
         {
           "id": "REV-002",
           "title": "Name the clock `now`",
           "severity": "MINOR",
-          "line": 48,
-          "end": 52,
-          "passage": {
-            "line": 50,
-            "html": "\u003cp data-line=\"50\"\u003eA clearer name.\u003c/p\u003e\n"
-          }
+          "line": 60,
+          "end": 68,
+          "where": "",
+          "text": {
+            "line": 66,
+            "html": "\u003cp data-line=\"66\"\u003eA clearer name.\u003c/p\u003e\n"
+          },
+          "fix": "",
+          "raised": "EVAL-001",
+          "word": "Partial",
+          "evaluation": "EVAL-002"
+        }
+      ],
+      "judgements": [
+        {
+          "id": "AC-01",
+          "word": "Passed",
+          "evaluation": "EVAL-001",
+          "findings": [],
+          "text": "`TestSweepReleases` passed."
+        },
+        {
+          "id": "AC-02",
+          "word": "Passed",
+          "evaluation": "EVAL-002",
+          "findings": [],
+          "text": "`TestSweepKeepsConfirmed` holds the row."
         }
       ]
     }

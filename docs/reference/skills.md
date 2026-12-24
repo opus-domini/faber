@@ -24,7 +24,7 @@ flowchart LR
 | `faber-research` | Compare [cited evidence](cli.md#faber-research-edit) with current behavior. Optional. | `research.md` |
 | `faber-plan` | Turn [approved requirements](cli.md#faber-plan-edit) into milestones, impact responses, validations and final checks. | `plan.md` |
 | `faber-execution` | Build one milestone at a time and [record evidence](../guides/record-evidence.md) against the approved plan. | Code, tests and `execution.md` |
-| `faber-review` | Audit a revision independently, [complete a pending round](cli.md#faber-review-edit) or [reassess a repair](../workflow/review.md#close-the-loop). | `review.md` |
+| `faber-review` | [Audit a revision independently](../workflow/review.md#record-a-verdict) or [check a repair](../workflow/review.md#close-the-loop). | `review.md` |
 | `faber-docs` | Update living documentation, [ADRs and their catalog](cli.md#faber-adr), and [navigation](cli.md#faber-docs). | `docs/` and `README.md` |
 | `faber-preview` | Read a spec in [`faber ui`](../guides/spec-ui.md) or compare proposed designs. Optional. | Nothing for a spec. Disposable HTML for a mockup. |
 | `faber-challenge` | Examine a hard-to-reverse choice and [return a recommendation](cli.md#faber-challenge-handoff) to the author. Optional. | Nothing |
@@ -49,7 +49,7 @@ flowchart LR
 | `faber-research` | `research.md`, authorized reference material in `.work/refs/` and disposable analysis in `.work/tmp/` | Product files, other records and existing reference edits |
 | `faber-plan` | `plan.md` | Code, `docs/`, branches and commits |
 | `faber-execution` | Code, tests and the evidence in `execution.md` | Anything outside the approved plan |
-| `faber-review` | The selected `review.md` only | All other checkout files. Keep proposals and receipts outside it. |
+| `faber-review` | The selected `review.md` only | All other checkout files. Only `faber review record` writes the review. |
 | `faber-docs` | `docs/`, ADRs, `README.md` | Product code and tests |
 | `faber-preview` | Mockups in `.work/tmp/previews/` and local screenshots in `.work/tmp/screenshots/` | Code, `specs/`, `docs/` |
 | `faber-challenge` | Nothing. Work in memory. | All project and workspace files. The owning author considers the summary. |
@@ -105,7 +105,7 @@ Start with [the installed capabilities](cli.md#version). For planning, execution
 | Read `.faber.json` | [`faber config show`](cli.md#faber-config) prints the languages, from any directory. |
 | Guess a record's path | `status` and [focused reads](cli.md#focused-reads) identify the dated record. Create one only when authorized. |
 | Edit progress marks by hand | [`faber execution record`](cli.md#faber-execution-record) adds one entry of evidence and computes the marks from it. |
-| Rebuild the review index by hand | [`faber review index`](cli.md#faber-review-index) refreshes the table after the reviewer edits a draft. |
+| Write in `review.md` by hand | [`faber review record`](cli.md#faber-review-record) adds a whole evaluation and computes the verdict section from all of them. |
 | Compute milestone counts or trace a criterion to its evidence | [`faber ui`](cli.md#faber-ui) shows them from the same inspection as `faber status`. |
 | Decide whether `.work/` is safe | Check `work-gitignored` with `faber check` and inspect `faber work prepare --dry-run --json` before writing to a fresh checkout. Prepare only authorized paths. |
 | Infer support from help | `faber version --json` lists commands and operation details. Help explains the syntax once support is established. |
@@ -119,10 +119,10 @@ The skills use [focused reads](cli.md#focused-reads) by default. Select a known 
 | Record | Default selection |
 |---|---|
 | Requirements, research and plan | `show` with `--index`, `--item` or `--section` for each record |
-| Review | `show` with `--index`, `--round` or `--round` and `--item` together |
+| Review | `show` with `--index` or `--item` |
 | ADR | `show` with `--index` for one four-digit ID |
 
-These thirteen queries and the [challenge handoff](cli.md#faber-challenge-handoff) are read-only. Use the handoff when a challenge has a clear destination and field. Otherwise keep the recommendation in the conversation. Only the owning author can propose an edit.
+These twelve queries and the [challenge handoff](cli.md#faber-challenge-handoff) are read-only. Use the handoff when a challenge has a clear destination and field. Otherwise keep the recommendation in the conversation. Only the owning author can propose an edit.
 
 ### Draft editing
 
@@ -135,7 +135,6 @@ Check each operation against the original request. Some changes require a separa
 | `requirements edit` | This editor changes an approved rule only after a [sourced amendment and its confirmation](cli.md#approvals-and-amendments). The owner can also have the rule [edited by hand](../project/specs.md#change-an-approved-rule) and approve again. |
 | `research edit` | Before retiring a source, check citations in research, requirements and the plan. |
 | `plan edit` | A validation names the criteria it tests. This editor leaves an approved plan alone. |
-| `review edit` | Only the independent reviewer can withdraw a new finding, resolve a prior one or complete the evaluation. |
 | `adr edit` | Changing a Proposed decision's status needs the owner's explicit decision and matching catalog metadata. Update the row only if missing or different. Finish authorized relationship edits first. |
 | `docs edit` | Changing a sidebar link needs authority for both the old and new destinations. |
 
@@ -146,7 +145,7 @@ For a requested [mockup](#ask-for-a-preview), `preview prepare` is the default f
 3. Derive the scope independently from the original instruction. Name the destination, required and permitted effects, selectors, links and exclusions. List links on the operation's grant and grant each generated effect separately. Check the exact before and after text, including generated IDs, before publishing once.
 4. Preserve the intact proposal, separately held review reference, writer exit and any receipt. [Reconcile](cli.md#faber-requirements-reconcile) every attempt with the same command family. Report the writer's status, receipt, observed effects and current structural check separately. An [uncertain reply](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) stops further writes.
 
-Execution evidence uses [`execution record`](cli.md#faber-execution-record) with the current digest. A [challenge handoff](cli.md#faber-challenge-handoff) is read-only. Neither uses the proposal workflow.
+Execution evidence uses [`execution record`](cli.md#faber-execution-record) and an evaluation uses [`review record`](cli.md#faber-review-record), each with the current digest. A [challenge handoff](cli.md#faber-challenge-handoff) is read-only. None of them uses the proposal workflow.
 
 ### How an operation becomes a default
 

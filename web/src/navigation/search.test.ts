@@ -110,7 +110,7 @@ it("drops unknown table filters, malformed months, invalid pages and default set
   expect(
     listSearch({
       month: "2026-13",
-      review: "success",
+      review: "pending",
       plan: "done",
       sort: "id",
       dir: "up",
@@ -125,7 +125,7 @@ it("drops unknown table filters, malformed months, invalid pages and default set
     listSearch({
       q: "chave",
       month: "2026-01",
-      review: "pending",
+      review: "blocked",
       plan: "none",
       sort: "title",
       dir: "desc",
@@ -135,7 +135,7 @@ it("drops unknown table filters, malformed months, invalid pages and default set
   ).toEqual({
     q: "chave",
     month: "2026-01",
-    review: "pending",
+    review: "blocked",
     plan: "none",
     sort: "title",
     dir: "desc",

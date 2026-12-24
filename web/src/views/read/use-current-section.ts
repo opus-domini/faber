@@ -11,8 +11,6 @@ export interface Heading {
   items: number;
   // The marks of an execution under the heading, and all its boxes.
   marks?: { marked: number; total: number };
-  // The latest complete evaluation of a review.
-  latest?: boolean;
 }
 
 export type CurrentSection = ReturnType<typeof useCurrentSection>;
@@ -20,11 +18,17 @@ export type CurrentSection = ReturnType<typeof useCurrentSection>;
 // outlineOf gives the headings of a rendered record, sections and their parts,
 // each with the line it starts at. The HTML is parsed, never run. An execution
 // lists its milestones with their marks and counts its entries, which are too
-// many to list. A review lists the findings under their section, and counts
-// nothing for a whole evaluation.
+// many to list.
 export function outlineOf(record: Document): Heading[] {
   const parsed = new DOMParser().parseFromString(record.html, "text/html");
-  const { events, evaluations, findings } = record;
+  const { events } = record;
+  const entries = new Set(events.map(({ line }) => line));
+  const headings = [...parsed.querySelectorAll("h2, h3")].flatMap((heading) => {
+    const line = Number(heading.getAttribute("data-line"));
+    const level = Number(heading.tagName.slice(1));
+    return entries.has(line) ? [] : [{ level, line, text: heading.textContent }];
+  });
+  if (record.evaluations.length) return outlineOfReview(record, headings);
   const lines = (
     events.length
       ? events
@@ -36,27 +40,14 @@ export function outlineOf(record: Document): Heading[] {
           ...record.choices,
           ...record.items,
           ...record.final,
-          ...evaluations.flatMap(({ results }) => results),
-          ...findings,
         ]
   ).map((item) => item.line);
-  const named = new Map(findings.map(({ id, line }) => [line, id]));
-  const rounds = new Map(evaluations.map((evaluation) => [evaluation.line, evaluation]));
-  const latest = evaluations.findLast(({ complete }) => complete);
-  const entries = new Set(events.map(({ line }) => line));
   const boxes = [...parsed.querySelectorAll<HTMLInputElement>("li[data-line] > input")].map(
     (box) => ({ line: Number(box.parentElement!.dataset.line), marked: box.checked }),
   );
-  const headings = [...parsed.querySelectorAll("h2, h3, h4")].flatMap((heading) => {
-    const level = Number(heading.tagName.slice(1));
-    const line = Number(heading.getAttribute("data-line"));
-    const text = level < 4 ? heading.textContent : named.get(line);
-    return text === undefined || entries.has(line) ? [] : [{ level, line, text }];
-  });
   return headings.map((heading, i) => {
     const { level, line } = heading;
     const end = headings.slice(i + 1).find((next) => next.level <= level)?.line ?? Infinity;
-    const counted = level < 4 && !rounds.has(line);
     const held =
       record.kind === "execution" ? boxes.filter((b) => b.line > line && b.line < end) : [];
     return {
@@ -64,9 +55,28 @@ export function outlineOf(record: Document): Heading[] {
       ...(held.length && {
         marks: { marked: held.filter(({ marked }) => marked).length, total: held.length },
       }),
-      items: counted ? lines.filter((n) => n > line && n < end).length : 0,
-      ...(latest && rounds.get(line) === latest && { latest: true }),
+      items: lines.filter((n) => n > line && n < end).length,
     };
+  });
+}
+
+// A review counts the findings and the criteria where it says how they stand,
+// and names each evaluation. One evaluation has no history.
+function outlineOfReview(
+  { evaluations, findings, judgements }: Document,
+  headings: Omit<Heading, "items">[],
+): Heading[] {
+  const titles = new Map(evaluations.map(({ line, id, title }) => [line, `${id}: ${title}`]));
+  const second = headings.findLast(({ level }) => level === 2);
+  const parts = [findings.length, judgements.length, 0];
+  return headings.flatMap((heading) => {
+    const title = titles.get(heading.line);
+    if (title) return { ...heading, text: title, items: 0 };
+    if (heading.level === 2) {
+      return { ...heading, items: heading === second ? evaluations.length : 0 };
+    }
+    const items = parts.shift() ?? 0;
+    return !parts.length && evaluations.length === 1 ? [] : { ...heading, items };
   });
 }
 
@@ -88,7 +98,7 @@ export function useCurrentSection(
     const head = root.closest("[data-body]")?.querySelector("[data-record-head]");
     const rows = source ? root.querySelector("[data-source-of]")?.children : undefined;
     const headings = new Map(
-      [...root.querySelectorAll("h2, h3, h4")].map((heading) => [
+      [...root.querySelectorAll("h2, h3")].map((heading) => [
         Number(heading.getAttribute("data-line")),
         heading,
       ]),
@@ -144,7 +154,7 @@ export function useCurrentSection(
 
   useEffect(() => {
     if (source || !current) return;
-    const heading = body.current?.querySelector(`:is(h2,h3,h4)[data-line="${current.line}"]`);
+    const heading = body.current?.querySelector(`:is(h2,h3)[data-line="${current.line}"]`);
     heading?.setAttribute("data-reading", "");
     return () => heading?.removeAttribute("data-reading");
   }, [body, current, source]);
