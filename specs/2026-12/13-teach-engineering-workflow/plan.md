@@ -1,5 +1,6 @@
 <!-- faber:plan v8 en -->
-# Implementation plan — Teach a portable engineering workflow
+
+# Plan — Teach a portable engineering workflow
 
 - **Requirements** [requirements.md](requirements.md)
 - **Status** unrecorded
@@ -12,7 +13,7 @@ Execution: [checklist and history](execution.md), separated on 2026-12-17. Earli
 
 Teach one engineering decision across roles. Keep adoption simple and the worked laboratory optional.
 
-## 2. Decisions and Boundaries
+## 2. Decisions and Parts
 
 ### Decisions
 
@@ -20,9 +21,9 @@ Teach one engineering decision across roles. Keep adoption simple and the worked
 
 **Teach one rule with a runnable example**
 
-- **Origin** Historical
-- **Decided by** Unrecorded
-- **Date** Unrecorded
+- **Origin** historical
+- **Decided by** unrecorded
+- **Date** unrecorded
 
 Keep the established routes. Use a runnable example for the rule and a separate example for integrated review. Put the agent handoff in Sessions.
 
@@ -48,36 +49,36 @@ The product and command contract are unchanged. Apply existing decisions 0001, 0
 
 #### M01 Tasks
 
-- M01.TASK01: Replace the circular path with a worked rule, plan, handoff and review.
-- M01.TASK02: Align entry, operations, agent instructions and ownership with the actual CLI.
+- M01.TASK01: Replace the circular path with a worked rule, plan, handoff and review
+- M01.TASK02: Align entry, operations, agent instructions and ownership with the actual CLI
 
 #### M01 Validations
 
-- M01.VAL01 (AC-01): Run the examples, negative controls and the documentation contract tests.
-- M01.VAL02 (AC-02): Check the isolated rule and a fresh reader's interpretation of open work.
+- M01.VAL01 (AC-01): Run the examples, negative controls and the documentation contract tests
+- M01.VAL02 (AC-02): Check the isolated rule and a fresh reader's interpretation of open work
 
 #### M01 Closure criteria
 
-- M01.CLOSE01: Inspect the resulting reading paths and run make ci-fast.
+- M01.CLOSE01: Inspect the resulting reading paths and run make ci-fast
 
 ### M02: Verify the desktop experience
 
 #### M02 Tasks
 
-- M02.TASK01: Make navigation accessible and verify shared assets and routes.
+- M02.TASK01: Make navigation accessible and verify shared assets and routes
 
 #### M02 Validations
 
-- M02.VAL01 (AC-03): Check lesson layout, keyboard handoff and the existing browser exercises.
-- M02.VAL02 (AC-04): Run CLI checks, make ci-full and an independent local review.
+- M02.VAL01 (AC-03): Check lesson layout, keyboard handoff and the existing browser exercises
+- M02.VAL02 (AC-04): Run CLI checks, make ci-full and an independent local review
 
 #### M02 Closure criteria
 
-- M02.CLOSE01: Confirm navigation, tests, tracked files and local documentation.
+- M02.CLOSE01: Confirm navigation, tests, tracked files and local documentation
 
 ## 5. Final Validation
 
 ### Local
 
-- FINAL01: Review all four criteria and any remediation.
-- FINAL02: Verify the staged scope, local documentation and final commit series.
+- FINAL01: Review all four criteria and any remediation
+- FINAL02: Verify the staged scope, local documentation and final commit series

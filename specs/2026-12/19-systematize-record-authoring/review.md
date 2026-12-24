@@ -1,33 +1,38 @@
 <!-- faber:review v8 en -->
-# Independent review — systematize record authoring
+
+# Review — systematize record authoring
 
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Execution** [execution.md](execution.md)
 
 ## 1. Verdict
 
+<!-- Faber computes this section from section 2. -->
+
 **The four defects are resolved, and all 174 new operations stay opt-in**
 
-- **Verdict** APPROVED · [EVAL-002](#eval-002)
+- **Verdict** approved · [EVAL-002](#eval-002)
 - **Reviewed** 2026-12-20 on 3f26e40, uncommitted
-- **Limit** This local review makes no claim about remote CI, publication or deployment. · [EVAL-002](#eval-002)
+- **Limit** This local review makes no claim about remote CI, publication or deployment.
 
 ### Findings
 
-- [x] [REV-001](#rev-001) [BLOCKER]: An impact edit can change an unrequested field and report a false match · resolved in [EVAL-002](#eval-002)
-- [x] [REV-002](#rev-002) [BLOCKER]: Adding or retiring a declaration bypasses protection on its linked target · resolved in [EVAL-002](#eval-002)
-- [x] [REV-003](#rev-003) [MAJOR]: The installed relation order rejects a cited impact with a source rule · resolved in [EVAL-002](#eval-002)
-- [x] [REV-004](#rev-004) [MAJOR]: A wrapped reason for no impacts loses its location and citations · resolved in [EVAL-002](#eval-002)
+- [x] [REV-001](#rev-001) (blocker): An impact edit can change an unrequested field and report a false match · resolved in [EVAL-002](#eval-002)
+- [x] [REV-002](#rev-002) (blocker): Adding or retiring a declaration bypasses protection on its linked target · resolved in [EVAL-002](#eval-002)
+- [x] [REV-003](#rev-003) (major): The installed relation order rejects a cited impact with a source rule · resolved in [EVAL-002](#eval-002)
+- [x] [REV-004](#rev-004) (major): A wrapped reason for no impacts loses its location and citations · resolved in [EVAL-002](#eval-002)
 
 ### Criteria
 
-- **Passed** AC-01–AC-37 · [EVAL-002](#eval-002)
+- **Passed** AC-01–AC-37
 
 ### History
 
 | Evaluation | Reviewed | Verdict | Open |
 | --- | --- | --- | ---: |
-| [EVAL-002](#eval-002) The four defects are resolved, and all 174 new operations stay opt-in | 2026-12-20 on 3f26e40, uncommitted | APPROVED | — |
-| [EVAL-001](#eval-001) An edit can change the meaning of an impact outside the field that it was given | 2026-12-20 on 3f26e40, uncommitted | BLOCKED | 4 |
+| [EVAL-002](#eval-002) The four defects are resolved, and all 174 new operations stay opt-in | 2026-12-20 on 3f26e40, uncommitted | approved | — |
+| [EVAL-001](#eval-001) An edit can change the meaning of an impact outside the field that it was given | 2026-12-20 on 3f26e40, uncommitted | blocked | 4 |
 
 ## 2. Evaluations
 
@@ -35,7 +40,7 @@
 
 **An edit can change the meaning of an impact outside the field that it was given**
 
-- **Verdict** BLOCKED
+- **Verdict** blocked
 - **Reviewed** 2026-12-20 on 3f26e40, uncommitted
 
 Hold integration. An edit can change the meaning of an impact outside the granted field. Retiring an item can remove a link that the editor explicitly protects. A separate ordering mismatch rejects valid combinations of source rules and research citations. A wrapped absence reason loses its citation and cannot be cleared.
@@ -48,7 +53,7 @@ The historical conversion matches its approved mapping. The observed operator sa
 
 **An impact edit can change an unrequested field and report a false match**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 `internal/spec/requirements_subject.go:135-154` constructs an area prefix without verifying the parsed result. `internal/spec/requirements_transitions.go:468-486` checks completion, while `internal/spec/requirements_edit.go:247-274` checks the literal block and links. The area and description can change roles without violating those checks.
 
@@ -60,7 +65,7 @@ Require the requested area and the unchanged description after parsing each area
 
 **Adding or retiring a declaration bypasses protection on its linked target**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 With Q-01 open on FR-01, an impact `- IMP-01 (FR-01): Public contract.` and another active impact, a direct unlink refuses the protected target. A removal with the outgoing link and retirement granted publishes the loss of the same relationship. Adding a declaration can also attach a link to a protected FR or goal that a direct link refuses.
 
@@ -72,7 +77,7 @@ Check the original and current protection of both endpoints for every equivalent
 
 **The installed relation order rejects a cited impact with a source rule**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `internal/cli/requirements_capabilities.go:21-31` advertises Sourced from before Cites. `internal/spec/requirements_focus.go:289-304` appends citations first and only then adds impact sources. Both addition and removal copy that order into the effects. `internal/cli/author_input.go:375` requires ordered equality.
 
@@ -82,7 +87,7 @@ For a draft with FR-01 and REF-01, adding an IMP sourced from FR-01 with text `U
 
 **A wrapped reason for no impacts loses its location and citations**
 
-- **Severity** MAJOR
+- **Severity** major
 
 A recognized draft can contain `- No impacts: Only tests` followed by the indented continuation `use this clock [REF-01](research.md).`. A focused read of `no-impacts` returns the two lines as one, ends at the first line and omits the citation. Clearing the reason using the returned value fails with exit 64, including without the citation. A single-line control works.
 
@@ -158,7 +163,7 @@ For RISK-07, 1,601 sessions and 1,679 instructions went unobserved. Only 84 oper
 
 **The four defects are resolved, and all 174 new operations stay opt-in**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-20 on 3f26e40, uncommitted
 - **Limit** This local review makes no claim about remote CI, publication or deployment.
 

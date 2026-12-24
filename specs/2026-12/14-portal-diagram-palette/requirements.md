@@ -1,4 +1,5 @@
-<!-- faber:requirements v7 en -->
+<!-- faber:requirements v8 en -->
+
 # Requirements — portal diagram palette
 
 - **Track** standard
@@ -203,15 +204,20 @@ A `classDef` stays literal in the Markdown, and it keeps winning over the palett
 
 - RISK-01: The colors Mermaid derives from a base color can shift when the base arrives in another notation.
   - Check (AC-02, AC-04): Compare the drawing of this repository's site and exercise the supported notations.
+
 - RISK-02: The script can read the palette before the team's sheet applies, and then show the shipped colors on the first page alone.
   - Check (AC-05): Read the first page, a second one and the full-screen view.
+
 - RISK-03: A team can pick a color that makes a label unreadable.
   - Mitigation: The theme stays dark by design, the documentation says which roles sit under text, and the choice is the team's.
+
 - RISK-04: The list of variables can grow into an interface that no release can change.
   - Mitigation (FR-03): Limit the variables to one per role of today's palette. Justify each name in the plan.
+
 - RISK-05: The accent of a team now reaches a sequence actor whose fill was tuned for the shipped blue.
   - Check (AC-01): Read both kinds of diagram.
   - Mitigation: The plan checks the contrast of the text of an actor against a light and a dark accent.
+
 - RISK-06: The spec `2026-12/14-latest-stable-versions` changes the same script, moves Mermaid to a new major version and makes ELK the layout engine.
   - Mitigation: It is implemented first, so this spec is planned and verified on the script it leaves.
 
@@ -225,8 +231,8 @@ No question of scope is open. The owner decided each point on 2026-12-14 and app
 
 **Follow the site accent**
 
-- Affects FR-02, G-01
-- **Origin** Historical
+- **Affects** FR-02, G-01
+- **Origin** historical
 - **Decided by** Owner
 - **Date** 2026-12-14
 
@@ -236,8 +242,8 @@ The diagrams follow `--accent` by default (FR-02). A team that set one color exp
 
 **Expose independent color roles**
 
-- Affects FR-03, G-02
-- **Origin** Historical
+- **Affects** FR-03, G-02
+- **Origin** historical
 - **Decided by** Owner
 - **Date** 2026-12-14
 
@@ -247,25 +253,21 @@ The palette exposes one variable per role of today's palette that is not derived
 
 **Compare the new palette after the Mermaid upgrade**
 
-- Affects AC-02, G-03
-- **Origin** Historical
+- **Affects** AC-02, G-03
+- **Origin** historical
 - **Decided by** Owner
 - **Date** 2026-12-14
 
 This spec is implemented after `2026-12/14-latest-stable-versions`, on Mermaid 12, in a pull request of its own. The comparison of AC-02 is then taken once, against the drawing a team will have. Its plan is written when that change is merged, so that it names the script as it will be. Both can go out in one release if both are ready.
 
-### Amendments
-
-#### AMD-01
+#### DEC-13
 
 **Exercise color conversion in the palette test**
 
-- Changes AC-04
-- **Origin** Historical
-- **Changed** 2026-12-14
-- **Confirmed by** Owner
-- **Confirmed** 2026-12-15
-- **Source** Owner confirmation after release 0.4.1
+- **Affects** AC-04
+- **Decided by** Owner
+- **Date** 2026-12-15
+- **Origin** historical
 
 **Before** The test exercised a border and could pass without converting a color.
 
@@ -274,3 +276,5 @@ This spec is implemented after `2026-12/14-latest-stable-versions`, on Mermaid 1
 **Why** Changed on 2026-12-14, during implementation: AC-04 now writes the fill of a node beside the accent, adds `oklch()`, and says which notations Mermaid reads as text. Mermaid copies a border into its CSS, so the approved case passed even without the conversion it was meant to prove. The behavior it asks for is the same; the change is reported to the owner with the pull request (REV-003).
 
 **Impact** Repeat M02.VAL02. The resolution of REV-003 did not supply owner confirmation. Confirmed by the owner on 2026-12-15, after the release of 0.4.1: the changed AC-04 stands.
+
+This was AMD-01 until the records changed their format. It was written on 2026-12-14 and confirmed on 2026-12-15. Source: Owner confirmation after release 0.4.1.

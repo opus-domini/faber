@@ -1,5 +1,6 @@
 <!-- faber:plan v8 en -->
-# Implementation plan — update docs portal
+
+# Plan — update docs portal
 
 - **Requirements** [requirements.md](requirements.md)
 - **Status** unrecorded
@@ -20,7 +21,7 @@ The portal has two owners, and the tree shows which is which. Everything under `
 
 `faber docs init` creates both parts and records the first. `faber update` then treats the recorded files as it treats the skills. `faber docs eject` removes them from the manifest and leaves the files. A site that the manifest does not record is never touched.
 
-## 2. Decisions and Boundaries
+## 2. Decisions and Parts
 
 ### Decisions
 
@@ -28,10 +29,10 @@ The portal has two owners, and the tree shows which is which. Everything under `
 
 **One directory is the boundary.**
 
-- Affects NFR-02
-- **Origin** Historical
-- **Decided by** Unrecorded
-- **Date** Unrecorded
+- **Affects** NFR-02
+- **Origin** historical
+- **Decided by** unrecorded
+- **Date** unrecorded
 
 `Managed` in `internal/manifest` accepts a file directly inside `docs/assets/faber/`, as it accepts a file of a skill named `faber-*`. The rule is a prefix, so a file that a later release retires is still a path the manifest may record and the update may remove. A fixed list was rejected: `internal/manifest` may not import `internal/templates`, and a list would forget retired files. The directory name is reserved, and the documentation says so beside the rule for image topics.
 
@@ -39,9 +40,9 @@ The portal has two owners, and the tree shows which is which. Everything under `
 
 **The team's page is a starter file.**
 
-- **Origin** Historical
-- **Decided by** Unrecorded
-- **Date** Unrecorded
+- **Origin** historical
+- **Decided by** unrecorded
+- **Date** unrecorded
 
 A marked block inside a managed `docs/index.html` was rejected, because the file would no longer have one digest. A settings file rendered into the page was rejected, because it adds a second configuration format and an update that renders. A title set by script was rejected by NFR-04.
 
@@ -49,22 +50,22 @@ A marked block inside a managed `docs/index.html` was rejected, because the file
 
 **The loader replaces the script tags.**
 
-- Affects FR-08
-- **Origin** Historical
-- **Decided by** Unrecorded
-- **Date** Unrecorded
+- **Affects** FR-08
+- **Origin** historical
+- **Decided by** unrecorded
+- **Date** unrecorded
 
 `portal.js` reads `window.$docsify` as the team wrote it and puts the shipped settings under it, so a team value wins and a nested group such as `search` is merged key by key. It picks the labels from the `lang` attribute of the page, adds the skip link, and queues the scripts in this order: the portal's plugins, the team's plugins, Docsify, the shipped Prism languages, the team's languages. Remote scripts keep their integrity hashes. The two lists of the team live in `window.$docsify.portal`, as `plugins` and `languages`, where an entry is a path or a pair of `src` and `integrity`.
 
-**Original font design.** The plan put the fonts in `theme.css` as an `@import`. The owner later added the switch in [AMD-02](requirements.md#amd-02). That amendment replaced the font part of this design. The loader took over the request in `ee62645`.
+**Original font design.** The plan put the fonts in `theme.css` as an `@import`. The owner later added the switch in [DEC-17](requirements.md#dec-17). That amendment replaced the font part of this design. The loader took over the request in `ee62645`.
 
 #### DEC-10
 
 **The first page waits for the queue.**
 
-- **Origin** Historical
-- **Decided by** Unrecorded
-- **Date** Unrecorded
+- **Origin** historical
+- **Decided by** unrecorded
+- **Date** unrecorded
 
 Scripts added by a script do not hold back Docsify, which starts as soon as it loads. A prototype showed the result: a code block in a team language rendered without highlighting on every load. The loader therefore registers the first plugin, whose `beforeEach` releases the page when every queued script has loaded or failed. `document.write` would restore the old blocking order and was rejected: browsers warn about it and may skip it on slow connections.
 
@@ -74,9 +75,9 @@ The prototype ran on 2026-12-14 against a copy of this repository's `docs/`. `ma
 
 **Portal files are static.**
 
-- **Origin** Historical
-- **Decided by** Unrecorded
-- **Date** Unrecorded
+- **Origin** historical
+- **Decided by** unrecorded
+- **Date** unrecorded
 
 They are the same bytes for every repository and every docs language, which is stronger than NFR-03 asks. The directory name and the language reach only the team's page, at creation.
 
@@ -84,9 +85,9 @@ They are the same bytes for every repository and every docs language, which is s
 
 **The manifest schema becomes 4, with the same fields.**
 
-- **Origin** Historical
-- **Decided by** Unrecorded
-- **Date** Unrecorded
+- **Origin** historical
+- **Decided by** unrecorded
+- **Date** unrecorded
 
 The published 0.2.0 binary answers a schema 3 manifest that records a portal path with "outside the files Faber installs" and a hint to repair the file. It answers schema 4 with "upgrade faber first". The decoder reads 3 and 4 and writes 4, so an update from any release still works.
 
@@ -94,9 +95,9 @@ The published 0.2.0 binary answers a schema 3 manifest that records a portal pat
 
 **`internal/updater` owns every write of `managed_files`.**
 
-- **Origin** Historical
-- **Decided by** Unrecorded
-- **Date** Unrecorded
+- **Origin** historical
+- **Decided by** unrecorded
+- **Date** unrecorded
 
 It gains two operations beside the update: recording the portal and ejecting it. The set of files a binary ships for a repository is the harness, plus the portal when the manifest records a portal path. `internal/audit` applies the same rule, so `faber check` neither demands a portal from a repository without one nor ignores a recorded one. Ejecting cannot reuse the code for retired files, which deletes them.
 
@@ -104,9 +105,9 @@ It gains two operations beside the update: recording the portal and ejecting it.
 
 **`faber docs init` is two plans and then two writes.**
 
-- **Origin** Historical
-- **Decided by** Unrecorded
-- **Date** Unrecorded
+- **Origin** historical
+- **Decided by** unrecorded
+- **Date** unrecorded
 
 `internal/cli` asks `internal/portal` for the starter files and `internal/updater` for the portal files, and writes nothing unless both plans are clean. It then writes the portal files with the manifest, and the starter files last. It refuses when the manifest names another release than the binary, and it refuses a `docs/index.html` that differs from the default page while the manifest records no portal. That refusal carries the steps of FR-10.
 
@@ -114,9 +115,9 @@ It gains two operations beside the update: recording the portal and ejecting it.
 
 **No starter style sheet.**
 
-- **Origin** Historical
-- **Decided by** Unrecorded
-- **Date** Unrecorded
+- **Origin** historical
+- **Decided by** unrecorded
+- **Date** unrecorded
 
 A team links its own after the theme. A file that exists only to be edited would return every time someone deleted it.
 
@@ -142,165 +143,181 @@ A new decision record, ADR 0009, states the boundary and why the page belongs to
 
 #### M01 Tasks
 
-- M01.TASK01: Separate shipped assets from team-owned portal files.
+- M01.TASK01: Separate shipped assets from team-owned portal files
 
   Move the shipped style sheet and scripts to `docs/assets/faber/`, add `portal.js` with the settings, the labels, the queue and the wait, and reduce the shipped `docs/index.html` to the team's page. Split `PortalFiles` into the starter files and the portal files.
 
-- M01.TASK02: Move this repository's site to the same layout.
+- M01.TASK02: Move this repository's site to the same layout
 
   Move this repository's own `docs/` to the same layout with its customization, and point `TestDocsAssetsSync` at the new directory.
 
-- M01.TASK03: Add an end-to-end browser check for a new portal.
+- M01.TASK03: Add an end-to-end browser check for a new portal
 
   Add `scripts/test-portal.sh` and `make test-portal`: create a portal in a temporary repository, customize it, serve it and drive it with `agent-browser`.
 
 #### M01 Validations
 
-- M01.VAL01 (AC-06): Verify the starter site and its customization in a browser.
+- M01.VAL01 (AC-06): Verify the starter site and its customization in a browser
 
   Run `make test-portal`. The page shows the title, the repository link, the logo and the accent color, runs the team's plugin and highlights the team's language on a first load. Remove the wait from the loader and confirm the language check fails.
 
-- M01.VAL02 (AC-07): Check that page metadata works without JavaScript.
+- M01.VAL02 (AC-07): Check that page metadata works without JavaScript
 
   Run `TestTeamPageCarriesStaticMetadata`: the rendered page holds the title, the description, the icon and the social preview as text, and no shipped setting.
 
-- M01.VAL03 (AC-12): Ensure shipped files are identical across projects.
+- M01.VAL03 (AC-12): Ensure shipped files are identical across projects
 
   Run `TestPortalFilesAreTheSameEverywhere`: two directory names and two docs languages yield the same portal files and different pages.
 
-- M01.VAL04 (AC-15): Check diagrams, decision navigation and workflow comparison.
+- M01.VAL04 (AC-15): Check diagrams, decision navigation and workflow comparison
 
   Run `make test-mermaid`, `make test-adr` and `make test-comparison` against this repository, and compare five pages with the published site at 1440 px.
 
 #### M01 Closure criteria
 
-- M01.CLOSE01: Run `make ci-fast` and read the team's page of a new portal line by line.
+- M01.CLOSE01: Run `make ci-fast` and read the team's page of a new portal line by line
 
 ### M02: Record the portal
 
 #### M02 Tasks
 
-- M02.TASK01: Raise the manifest to schema 4, read schema 3, and let `Managed` accept a file directly inside `docs/assets/faber/`.
-- M02.TASK02: Record managed portal files when initializing documentation.
+- M02.TASK01: Raise the manifest to schema 4
+
+  Raise the manifest to schema 4, read schema 3, and let `Managed` accept a file directly inside `docs/assets/faber/`.
+
+- M02.TASK02: Record managed portal files when initializing documentation
 
   Make `faber docs init` plan both parts, record the portal files through `internal/updater` and write the starter files last. Refuse another release, and refuse an unrecorded page that differs, with the steps to hand the portal over.
 
-- M02.TASK03: Let `internal/audit` add the portal files to what it expects when the manifest records a portal path.
+- M02.TASK03: Let `internal/audit` add the portal files to what it expects
+
+  When the manifest records a portal path.
 
 #### M02 Validations
 
-- M02.VAL01 (AC-01): Verify the manifest of a newly initialized portal.
+- M02.VAL01 (AC-01): Verify the manifest of a newly initialized portal
 
   Run `TestDocsInitRecordsThePortal`: every portal file is recorded, no starter file is, and `faber check` counts them. A dry run and a real run name the same files.
 
-- M02.VAL02 (AC-05): Detect edited portal files against the recorded baseline.
+- M02.VAL02 (AC-05): Detect edited portal files against the recorded baseline
 
   Run `TestCheckHoldsThePortalToItsBaseline`: an edited portal file and a deleted one each fail and are named, and a repository without a portal passes with its eleven files.
 
-- M02.VAL03 (AC-10): Protect starter files and recover missing ones.
+- M02.VAL03 (AC-10): Protect starter files and recover missing ones
 
   Run `TestStarterFilesBelongToTheTeam` and `TestPortalRecovery`: a deleted page returns with its defaults and no existing file changes.
 
-- M02.VAL04 (AC-14): Test the previous binary against the new manifest.
+- M02.VAL04 (AC-14): Test the previous binary against the new manifest
 
   Run the published 0.2.0 binary against a manifest written by this build, for `update` and for `check`: no file changes and the message asks for an upgrade. Run `TestManifestReadsThePreviousSchema`: this build reads schema 3, writes it back as 4 and asks for an upgrade on 5.
 
-- M02.VAL05 (AC-08): Enforce the portal's managed path boundary.
+- M02.VAL05 (AC-08): Enforce the portal's managed path boundary
 
   Run `TestManagedNamespace`: a path in a directory below `docs/assets/faber/` or beside it is refused by every command that reads the manifest, with and without `--force`.
 
 #### M02 Closure criteria
 
-- M02.CLOSE01: Run `make ci-fast`, create a portal in an empty repository and read the report of `faber docs init` as a newcomer would.
+- M02.CLOSE01: Run `make ci-fast`, create a portal in an empty repository
+
+  Read the report of `faber docs init` as a newcomer would.
 
 ### M03: Let the update reach the portal
 
 #### M03 Tasks
 
-- M03.TASK01: Include recorded portal files in the update plan.
+- M03.TASK01: Include recorded portal files in the update plan
 
   Add the portal files to the plan of `faber update` when the manifest records a portal path, through the code that plans the skills. Name them in the report beside the skills.
 
-- M03.TASK02: Cover recorded portals in the upgrade suite.
+- M03.TASK02: Cover recorded portals in the upgrade suite
 
   Extend `scripts/test-upgrade.sh` with a repository that has a recorded portal: an older portal file, a conflict, `--force`, and a site the manifest does not record.
 
 #### M03 Validations
 
-- M03.VAL01 (AC-02): Update a recorded portal from an earlier version.
+- M03.VAL01 (AC-02): Update a recorded portal from an earlier version
 
   Run `TestUpdateKeepsARecordedPortalCurrent`: an older portal file is listed by the dry run, replaced by the update and left alone by a second run. A missing one is restored and a retired one removed.
 
-- M03.VAL02 (AC-03, AC-04): Refuse the whole update on a single portal conflict.
+- M03.VAL02 (AC-03, AC-04): Refuse the whole update on a single portal conflict
 
   Run `TestPortalConflictStopsTheWholeUpdate`: one byte appended to a portal file stops the update of a skill, and `--force` replaces both. Plan the files one at a time and confirm the test fails.
 
-- M03.VAL03 (AC-06, AC-08): Preserve every team-owned file during updates.
+- M03.VAL03 (AC-06, AC-08): Preserve every team-owned file during updates
 
   Run `TestUpdateLeavesTheTeamsFilesAlone`: the customized page, the starter files and an unrecorded site keep their bytes with and without `--force`.
 
-- M03.VAL04 (AC-11): Run `TestUpdateRefusesASymlinkedPortalFile`: nothing is written and the link's target keeps its bytes.
-- M03.VAL05 (AC-12): Run `TestUpdateIgnoresTheDirectoryName`: the same repository under two names reports nothing to update.
+- M03.VAL04 (AC-11): Run `TestUpdateRefusesASymlinkedPortalFile`
+
+  Nothing is written and the link's target keeps its bytes.
+
+- M03.VAL05 (AC-12): Run `TestUpdateIgnoresTheDirectoryName`
+
+  The same repository under two names reports nothing to update.
 
 #### M03 Closure criteria
 
-- M03.CLOSE01: Run `make test-upgrade` and `make ci-fast`.
+- M03.CLOSE01: Run `make test-upgrade` and `make ci-fast`
 
 ### M04: Hand the portal back
 
 #### M04 Tasks
 
-- M04.TASK01: Add a command to return the portal to the team.
+- M04.TASK01: Add a command to return the portal to the team
 
   Add `faber docs eject` with `--dry-run` and `--json`. It removes the portal paths from the manifest, writes no other file and refuses a repository that records no portal.
 
 #### M04 Validations
 
-- M04.VAL01 (AC-13): Verify that ejecting leaves the site intact and untracked by Faber.
+- M04.VAL01 (AC-13): Verify that ejecting leaves the site intact and untracked by Faber
 
   Run `TestEjectHandsThePortalBack`: the manifest records no portal file, every file under `docs/` keeps its bytes, an edit to a former portal file passes `faber check`, and an update writes nothing under `docs/`. Remove a portal file through the code for retired files and confirm the test fails.
 
 #### M04 Closure criteria
 
-- M04.CLOSE01: Run `make ci-fast` and read the help of `faber docs` and of its two commands that write, `init` and `eject`.
+- M04.CLOSE01: Run `make ci-fast` and read the help of `faber docs`
+
+  Run `make ci-fast` and read the help of `faber docs` and of its two commands that write, `init` and `eject`.
 
 ### M05: Move this repository and teach the rule
 
 #### M05 Tasks
 
-- M05.TASK01: Adopt the new portal layout in this repository.
+- M05.TASK01: Adopt the new portal layout in this repository
 
   Record this repository's own portal with `faber docs init`, by the steps the upgrade guide gives. Replace `TestDocsAssetsSync` with the test that holds every managed file of this repository to the shipped one.
 
-- M05.TASK02: Write ADR 0009 and update the documentation page, the manifest reference, the CLI reference, the upgrade guide and `AGENTS.md`.
+- M05.TASK02: Write ADR 0009 and update the pages that the change touches
+
+  Write ADR 0009 and update the documentation page, the manifest reference, the CLI reference, the upgrade guide and `AGENTS.md`.
 
 #### M05 Validations
 
-- M05.VAL01 (AC-09): Verify the upgrade path for customized 0.2.0 sites.
+- M05.VAL01 (AC-09): Verify the upgrade path for customized 0.2.0 sites
 
   Create a portal with the published 0.2.0 binary and change its title. Run this build's `faber update`, then `faber docs init`, then the steps of the upgrade guide. Record that the skills moved, that nothing under `docs/` changed before the steps, and that `faber check` passes and the page shows the title after them.
 
-- M05.VAL02 (AC-15): Check this repository against the embedded assets.
+- M05.VAL02 (AC-15): Check this repository against the embedded assets
 
   Run `make self-check` and `TestOwnManagedFilesAreTheShippedOnes`. Edit one portal file of this repository and confirm both fail. Run the three browser checks and compare the customization of the site before and after.
 
-- M05.VAL03 (AC-16): Check the documentation and the managed-file inventory.
+- M05.VAL03 (AC-16): Check the documentation and the managed-file inventory
 
   Run `make docs-check`. The managed-file table lists the portal files, and the output shown for `faber docs init`, `faber update` and `faber docs eject` is what they print.
 
 #### M05 Closure criteria
 
-- M05.CLOSE01: Run `make ci-full` and `make test-portal`, and ask for an independent review of the whole diff.
+- M05.CLOSE01: Run `make ci-full` and `make test-portal`, and ask for an independent review of the whole diff
 
 ## 5. Final Validation
 
 ### Local
 
-- FINAL01: Verify all sixteen criteria against the final revision.
-- FINAL02: Recheck documentation and outstanding work for this phase.
+- FINAL01: Verify all sixteen criteria against the final revision
+- FINAL02: Recheck documentation and outstanding work for this phase
 
 ### Publication
 
-- FINAL03: Inspect the published site after the merge.
+- FINAL03: Inspect the published site after the merge
 
   After the merge, open the published site, confirm its title, logo, repository link and comparison page, and read the social preview tags of the page without JavaScript.

@@ -1,4 +1,5 @@
-<!-- faber:requirements v7 en -->
+<!-- faber:requirements v8 en -->
+
 # Requirements — verify installed skill commands
 
 - **Track** standard (compact)

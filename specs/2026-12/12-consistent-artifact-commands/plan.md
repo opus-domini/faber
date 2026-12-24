@@ -1,5 +1,6 @@
 <!-- faber:plan v8 en -->
-# Implementation plan — Consistent artifact commands
+
+# Plan — Consistent artifact commands
 
 - **Requirements** [requirements.md](requirements.md)
 - **Status** unrecorded
@@ -12,7 +13,7 @@ Execution: [checklist and history](execution.md), separated on 2026-12-17. Earli
 
 Apply the approved resource-first grammar to every record command. Leave the records of other specs untouched.
 
-## 2. Decisions and Boundaries
+## 2. Decisions and Parts
 
 ### Decisions
 
@@ -20,9 +21,9 @@ Apply the approved resource-first grammar to every record command. Leave the rec
 
 **Resolve record identity once under the write lock**
 
-- **Origin** Historical
-- **Decided by** Unrecorded
-- **Date** Unrecorded
+- **Origin** historical
+- **Decided by** unrecorded
+- **Date** unrecorded
 
 Make identity resolution a single domain operation under the existing write lock. Share structural checks between dated records and numbered decisions. Keep catalog lookup in the portal and presentation in the CLI.
 
@@ -40,48 +41,48 @@ Align English docs, canonical skills, embedded copies and the manifest. Explain 
 
 #### M01 Tasks
 
-- M01.TASK01: Reuse existing slugs, reject ambiguity and support explicit dates both ways.
+- M01.TASK01: Reuse existing slugs, reject ambiguity and support explicit dates both ways
 
 #### M01 Validations
 
-- M01.VAL01 (AC-01): Run `make ci-fast` and exercise cross-day creation and failed writes.
+- M01.VAL01 (AC-01): Run `make ci-fast` and exercise cross-day creation and failed writes
 
 #### M01 Closure criteria
 
-- M01.CLOSE01: Inspect the diff and carry the date rules into M03.
+- M01.CLOSE01: Inspect the diff and carry the date rules into M03
 
 ### M02: Complete the command matrix
 
 #### M02 Tasks
 
-- M02.TASK01: Implement shared output and six missing operations with structural validation.
+- M02.TASK01: Implement shared output and six missing operations with structural validation
 
 #### M02 Validations
 
-- M02.VAL01 (AC-02): Exercise all twenty operations, help, dry runs and IDs with `make ci-fast`.
-- M02.VAL02 (AC-03): Check localization, draft gaps, mismatches, ambiguous selectors and examples.
+- M02.VAL01 (AC-02): Exercise all twenty operations, help, dry runs and IDs with `make ci-fast`
+- M02.VAL02 (AC-03): Check localization, draft gaps, mismatches, ambiguous selectors and examples
 
 #### M02 Closure criteria
 
-- M02.CLOSE01: Inspect the diff and verify existing decisions using the new commands.
+- M02.CLOSE01: Inspect the diff and verify existing decisions using the new commands
 
 ### M03: Publish the contract inside the repository
 
 #### M03 Tasks
 
-- M03.TASK01: Synchronize help, docs, ADR, skills, templates and contract tests.
+- M03.TASK01: Synchronize help, docs, ADR, skills, templates and contract tests
 
 #### M03 Validations
 
-- M03.VAL01 (AC-04): Run `make ci-full`, `make fuzz`, adoption, browser checks and local review.
+- M03.VAL01 (AC-04): Run `make ci-full`, `make fuzz`, adoption, browser checks and local review
 
 #### M03 Closure criteria
 
-- M03.CLOSE01: Verify the assembled working tree and record remaining limitations.
+- M03.CLOSE01: Verify the assembled working tree and record remaining limitations
 
 ## 5. Final Validation
 
 ### Local
 
-- FINAL01: Verify all four acceptance criteria and review findings against the local revision.
-- FINAL02: Confirm local documentation and clean staging area.
+- FINAL01: Verify all four acceptance criteria and review findings against the local revision
+- FINAL02: Confirm local documentation and clean staging area

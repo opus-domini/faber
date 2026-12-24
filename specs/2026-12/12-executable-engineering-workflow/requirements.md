@@ -1,4 +1,5 @@
-<!-- faber:requirements v7 en -->
+<!-- faber:requirements v8 en -->
+
 # Requirements — Executable engineering workflow
 
 - **Track** architectural
@@ -11,18 +12,23 @@ Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Com
 Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
 
 ## 1. Summary and Problem
+
 Reduce repeated interpretation of mechanical instructions. People and agents should be able to recover the same facts from the same repository across sessions.
 
 ## 2. Current Context (Repository Evidence)
+
 The CLI lists only the directories that contain `requirements.md`. A plan written as free-form milestone checkboxes gives no task a stable identifier. A review can hold two re-evaluations made on one day. Specs can hold research, plans and reviews without requirements.
 
 ## 3. Goals
+
 - G-01: Create just the requested record, validate structure, trace acceptance criteria, report uncertainty and preserve prose. Keep native project checks and human gates.
 
 ## 4. Out of Scope (Non-Goals)
+
 - NG-01: No orchestration service, database, autonomous approval, automatic execution of document text, publication, installation or migration of existing records. A fast fix can still skip formal records.
 
 ## 5. Functional Requirements
+
 - FR-01 (G-01): Discover all four record types. Generate and read dated, localized drafts with stable identities.
 - FR-02 (G-01): Check requirements and plans and expose the same diagnostics, source lines and open work in status.
 - FR-03 (G-01): Support independent reviews and chronological, scoped re-evaluations.
@@ -30,6 +36,7 @@ The CLI lists only the directories that contain `requirements.md`. A plan writte
 - FR-05: Manage optional decision catalogs and check disposable previews. Synchronize skills, CLI capabilities and documentation.
 
 ## 6. Non-Functional Requirements and Invariants
+
 - NFR-01 (G-01): Markdown remains authoritative. Never infer consent, successful test execution or permission to publish.
 - NFR-02: Preserve confinement, exclusive creation, locking, stale-write detection, read-only inspection and dry runs.
 - NFR-03: Preserve project selection, language preferences, JSON output and exit classes. Never let an unfinished record block harness adoption.
@@ -89,11 +96,13 @@ The CLI lists only the directories that contain `requirements.md`. A plan writte
   - And the desktop guide and independent review demonstrate local integration
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
+
 - IMP-01: Extend the Go CLI and its spec domain.
 - IMP-02: Document the workflow in the engineering guides and ADR 0005.
 - IMP-03: Keep the harness manifest separate from spec records.
 
 ## 9. Risks and Mitigations
+
 - RISK-01: A document can outlive its original tool.
   - Mitigation (FR-01, FR-02): Preserve raw access, make unfamiliar structures explicit and refuse ambiguous edits.
 
@@ -107,8 +116,8 @@ A test result remains a claim tied to a specific scope.
 
 **Make milestone editing conditional on the pilot**
 
-- **Origin** Historical
-- **Decided by** Unrecorded
-- **Date** Unrecorded
+- **Origin** historical
+- **Decided by** unrecorded
+- **Date** unrecorded
 
 Adopt milestone editing only if the pilot reduces repetitive edits without data loss or false completion. Keep controls local to each operation.

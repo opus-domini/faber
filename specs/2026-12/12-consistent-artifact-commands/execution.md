@@ -1,14 +1,17 @@
 <!-- faber:execution v8 en -->
+
 # Execution — consistent artifact commands
 
-- **Plan** [plan.md](plan.md)
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
 
 <!-- faber:baseline
-     plan.md sha256:cb25281976b591ec478f5e706ea3be67c0a5523a20ab15cb2bbcf6912b006da1
-     requirements.md sha256:5facf346d2796efb5d7b54ee7027c6ae1077b73ea39af131582f63a706e2cf34 -->
+     requirements.md sha256:f4c88746eafc2d1106b2d743d3a7b759e7abc067af9c872b74b1e548b324aa2e
+     plan.md sha256:bca6783f846ba8ecd83431acd55b52fc23fa5044055855fce0b585d5538cf1c9 -->
 
 ## 1. Progress
+
+<!-- Faber computes this section from the plan and section 2. -->
 
 | Milestone | Done | Open |
 | --- | ---: | --- |
@@ -19,27 +22,27 @@
 
 ### M01: Resolve dated identities
 
-- [x] M01.TASK01: Reuse existing slugs, reject ambiguity and support explicit dates both ways. · [EV-006](#ev-006)
-- [x] M01.VAL01 (AC-01): Run `make ci-fast` and exercise cross-day creation and failed writes. · [EV-006](#ev-006)
-- [x] M01.CLOSE01: Inspect the diff and carry the date rules into M03. · [EV-006](#ev-006)
+- [x] M01.TASK01: Reuse existing slugs, reject ambiguity and support explicit dates both ways · [EV-006](#ev-006)
+- [x] M01.VAL01 (AC-01): Run `make ci-fast` and exercise cross-day creation and failed writes · [EV-006](#ev-006)
+- [x] M01.CLOSE01: Inspect the diff and carry the date rules into M03 · [EV-006](#ev-006)
 
 ### M02: Complete the command matrix
 
-- [x] M02.TASK01: Implement shared output and six missing operations with structural validation. · [EV-007](#ev-007)
-- [x] M02.VAL01 (AC-02): Exercise all twenty operations, help, dry runs and IDs with `make ci-fast`. · [EV-007](#ev-007)
-- [x] M02.VAL02 (AC-03): Check localization, draft gaps, mismatches, ambiguous selectors and examples. · [EV-007](#ev-007)
-- [x] M02.CLOSE01: Inspect the diff and verify existing decisions using the new commands. · [EV-007](#ev-007)
+- [x] M02.TASK01: Implement shared output and six missing operations with structural validation · [EV-007](#ev-007)
+- [x] M02.VAL01 (AC-02): Exercise all twenty operations, help, dry runs and IDs with `make ci-fast` · [EV-007](#ev-007)
+- [x] M02.VAL02 (AC-03): Check localization, draft gaps, mismatches, ambiguous selectors and examples · [EV-007](#ev-007)
+- [x] M02.CLOSE01: Inspect the diff and verify existing decisions using the new commands · [EV-007](#ev-007)
 
 ### M03: Publish the contract inside the repository
 
-- [x] M03.TASK01: Synchronize help, docs, ADR, skills, templates and contract tests. · [EV-003](#ev-003)
-- [x] M03.VAL01 (AC-04): Run `make ci-full`, `make fuzz`, adoption, browser checks and local review. · [EV-008](#ev-008)
-- [x] M03.CLOSE01: Verify the assembled working tree and record remaining limitations. · [EV-008](#ev-008)
+- [x] M03.TASK01: Synchronize help, docs, ADR, skills, templates and contract tests · [EV-003](#ev-003)
+- [x] M03.VAL01 (AC-04): Run `make ci-full`, `make fuzz`, adoption, browser checks and local review · [EV-008](#ev-008)
+- [x] M03.CLOSE01: Verify the assembled working tree and record remaining limitations · [EV-008](#ev-008)
 
 ### FINAL: Final Validation
 
-- [x] FINAL01: Verify all four acceptance criteria and review findings against the local revision. · [EV-009](#ev-009)
-- [x] FINAL02: Confirm local documentation and clean staging area. · [EV-009](#ev-009)
+- [x] FINAL01: Verify all four acceptance criteria and review findings against the local revision · [EV-009](#ev-009)
+- [x] FINAL02: Confirm local documentation and clean staging area · [EV-009](#ev-009)
 
 ## 2. Evidence
 
@@ -71,7 +74,7 @@
 **An existing short slug failed validation before lookup**
 
 - **Recorded** 2026-12-13 on Consistency diff A independent review
-- **Reopened** M01.TASK01, M01.VAL01 (REV-001): REV-001. An existing short slug failed validation before lookup.
+- **Reopened** M01.TASK01, M01.VAL01 ([REV-001](review.md#rev-001)): REV-001. An existing short slug failed validation before lookup.
 - **Also reopened** M01.CLOSE01
 
 ### EV-005
@@ -79,7 +82,7 @@
 **Numeric ADR slugs shadowed IDs and duplicated sections need tests**
 
 - **Recorded** 2026-12-13 on Consistency diff A independent review
-- **Reopened** M02.TASK01, M02.VAL01, M02.VAL02 (REV-002–REV-004): REV-002 to REV-004. Numeric ADR slugs shadow IDs. Duplicated sections and contradictory metadata need regression tests.
+- **Reopened** M02.TASK01, M02.VAL01, M02.VAL02 ([REV-002](review.md#rev-002), [REV-003](review.md#rev-003), [REV-004](review.md#rev-004)): REV-002 to REV-004. Numeric ADR slugs shadow IDs. Duplicated sections and contradictory metadata need regression tests.
 - **Also reopened** M02.CLOSE01
 
 ### EV-006
@@ -88,7 +91,7 @@
 
 - **Recorded** 2026-12-13 on Consistency diff B
 - **Repairs** [EV-004](#ev-004)
-- **Done** M01.TASK01 (REV-001)
+- **Done** M01.TASK01 ([REV-001](review.md#rev-001))
 - **Passed** M01.VAL01, M01.CLOSE01: REV-001. Lookup now precedes validation for a new name. The failing cases with existing names passed in both directions and with conflicting dates. make ci-fast and the non-empty TestExistingSpecNames run passed.
 
 ### EV-007
@@ -97,7 +100,7 @@
 
 - **Recorded** 2026-12-13 on Consistency diff B
 - **Repairs** [EV-005](#ev-005)
-- **Done** M02.TASK01 (REV-002–REV-004)
+- **Done** M02.TASK01 ([REV-002](review.md#rev-002), [REV-003](review.md#rev-003), [REV-004](review.md#rev-004))
 - **Passed** M02.VAL01, M02.VAL02, M02.CLOSE01: REV-002 through REV-004. make ci-fast passed at 88.9%. Six focused CLI tests passed. Verified every repository ADR plus a catalog with a numeric slug, correct diagnostic lines, ordered metadata and duplicate sections after appendices. git diff --check passed.
 
 ### EV-008

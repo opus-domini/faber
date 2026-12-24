@@ -1,4 +1,5 @@
-<!-- faber:requirements v7 en -->
+<!-- faber:requirements v8 en -->
+
 # Requirements — systematize record authoring
 
 - **Track** architectural
@@ -475,21 +476,27 @@ An ADR should settle the write boundary, identity and lifecycle rules, proposal 
 - RISK-01: A valid document can still contain a different change from the one the owner requested.
   - Mitigation (FR-03, FR-19): Compare each effect against an independently stated scope and show the entire difference.
   - Check (AC-20, AC-21): Substitute a valid exclusion for a goal and drop an explicit row key.
+
 - RISK-02: A reused ID can silently transfer old evidence to a new subject.
   - Mitigation (FR-04, FR-12): Reserve retired IDs, inspect dependencies and refuse ambiguous removal.
   - Check (AC-04, AC-12, AC-13): Remove the highest ID, reopen a clean checkout and exercise blockers.
+
 - RISK-03: A saved operation can race a second writer or outlive the terminal.
   - Mitigation (FR-20, FR-21, NFR-03): Revalidate the proposal and dependencies, then distinguish known status from observed effects.
   - Check (AC-18, AC-22, AC-23): Interrupt a catalog update, race a citation and suspend a live writer.
+
 - RISK-04: A partially written review can make an unresolved finding appear closed.
   - Mitigation (FR-16, FR-24): Keep the last complete evaluation authoritative and protect completed rounds.
   - Check (AC-17, AC-27): Resume a draft and separately attempt a change to a pinned baseline.
+
 - RISK-05: A command for every sentence could cost more effort than editing Markdown.
   - Mitigation (FR-05, FR-23, NFR-05): Name useful sections and independently referenced subjects. Give the smaller fields a parent.
   - Check (AC-05, AC-26): Inspect actual installed sessions and the preserved document, including failed attempts.
+
 - RISK-06: Replacing a digest can conceal a change to what the owner approved.
   - Mitigation (FR-26, NFR-06): Verify the original pins and have an independent reader compare every mapped passage before changing a pin.
   - Check (AC-35, AC-36): Compare the entire inventory, then challenge the conversion with a changed input, a missing source and a mismatched pin.
+
 - RISK-07: A high success rate for additions can hide a damaging removal or a false claim of success after an interruption.
   - Mitigation (FR-27, NFR-05): Assess the actual file and the agent’s report for each operation in each model and shell combination.
   - Check (AC-33, AC-37): Pair a successful addition with a removal whose final report claims an unverified save. Verify that only the accepted addition becomes the default.
@@ -515,7 +522,7 @@ An ADR should settle the write boundary, identity and lifecycle rules, proposal 
 **How should the first release handle existing prose in Expected Impacts?**
 
 - **For** Owner
-- Affects FR-07, FR-08, NG-04
+- **Affects** FR-07, FR-08, NG-04
 
 **Impact** A breaking grammar can invalidate older checks. Changing a pinned file also changes the evidence that its execution started from.
 
@@ -526,7 +533,7 @@ An ADR should settle the write boundary, identity and lifecycle rules, proposal 
 **When should a supported command become the skill’s normal route?**
 
 - **For** Owner
-- Affects G-05, FR-23, NFR-05
+- **Affects** G-05, FR-23, NFR-05
 
 **Impact** The pilot established that publishing the intended bytes and explaining a failed exchange are different skills. A single default for all operations could conceal one weak task.
 
@@ -538,7 +545,7 @@ An ADR should settle the write boundary, identity and lifecycle rules, proposal 
 
 **Keep the pilot and the broader workflow separate**
 
-- Affects G-05, NG-01, FR-06, FR-12
+- **Affects** G-05, NG-01, FR-06, FR-12
 - **Decided by** Owner
 - **Date** 2026-12-19
 
@@ -548,7 +555,7 @@ The owner chose to close the existing pilot with its measurements intact and ope
 
 **Make expected impacts addressable**
 
-- Affects G-02, G-03, FR-07, FR-08, FR-22
+- **Affects** G-02, G-03, FR-07, FR-08, FR-22
 - **Decided by** Owner
 - **Date** 2026-12-19
 
@@ -558,8 +565,8 @@ The owner singled out section 8 as an example of information that deserves an id
 
 **Convert every Faber spec in the first release of the new format**
 
-- Answers [Q-01](#q-01)
-- Affects FR-07, FR-08, NG-04, FR-15, FR-24, FR-26, NFR-06
+- **Answers** [Q-01](#q-01)
+- **Affects** FR-07, FR-08, NG-04, FR-15, FR-24, FR-26, NFR-06
 - **Decided by** Owner
 - **Date** 2026-12-19
 
@@ -569,11 +576,9 @@ Include all historical records in this repository, both full and compact, and sh
 
 **Approve each operation independently**
 
-- Answers [Q-02](#q-02)
-- Affects G-05, FR-23, NFR-05, FR-27
+- **Answers** [Q-02](#q-02)
+- **Affects** G-05, FR-23, NFR-05, FR-27
 - **Decided by** Owner
 - **Date** 2026-12-19
 
 Run each operation in Bash and Zsh with both GPT-6.2 Sol and Claude Haiku 5.5. Require zero unintended writes, correct recovery after interruptions and accurate final reports in all four combinations. After independent review, the owner may accept that operation as the skill’s default while other operations remain under test. This decision alone grants no operation that status.
-
-### Amendments

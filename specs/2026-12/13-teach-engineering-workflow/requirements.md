@@ -1,4 +1,5 @@
-<!-- faber:requirements v7 en -->
+<!-- faber:requirements v8 en -->
+
 # Requirements — Teach a portable engineering workflow
 
 - **Track** standard (compact)
@@ -72,8 +73,8 @@ The current portal describes a deadline but leaves the requirements blank. The h
 
 **Keep the exercise isolated**
 
-- **Origin** Historical
-- **Decided by** Unrecorded
-- **Date** Unrecorded
+- **Origin** historical
+- **Decided by** unrecorded
+- **Date** unrecorded
 
 The [plan](plan.md) limits the lab to an isolated rule. The [review](review.md) records which claims were verified.

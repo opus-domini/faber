@@ -1,38 +1,43 @@
 <!-- faber:review v8 en -->
-# Independent review — verified harness adoption
+
+# Review — verified harness adoption
 
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Execution** [execution.md](execution.md)
 
 ## 1. Verdict
 
+<!-- Faber computes this section from section 2. -->
+
 **Faber respects every Git exception that was tested**
 
-- **Verdict** APPROVED · [EVAL-003](#eval-003)
+- **Verdict** approved · [EVAL-003](#eval-003)
 - **Reviewed** 2026-12-12 on Working diff C
-- **Limit** This approval covers local integration only. It makes no claim about remote CI, installation or publication. · [EVAL-003](#eval-003)
+- **Limit** This approval covers local integration only. It makes no claim about remote CI, installation or publication.
 
 ### Findings
 
-- [x] [REV-001](#rev-001) [BLOCKER]: Cleanup can select a different checkout · resolved in [EVAL-002](#eval-002)
-- [x] [REV-002](#rev-002) [BLOCKER]: Executable repair changes permissions outside the root · resolved in [EVAL-002](#eval-002)
-- [x] [REV-003](#rev-003) [BLOCKER]: Automatic ignore edits can override a matching Git negation · resolved in [EVAL-003](#eval-003)
-- [x] [REV-004](#rev-004) [BLOCKER]: Draft creation bypasses the project lock · resolved in [EVAL-002](#eval-002)
-- [x] [REV-005](#rev-005) [MAJOR]: The visibility check disables repository exclusions · resolved in [EVAL-002](#eval-002)
-- [x] [REV-006](#rev-006) [MAJOR]: The root version flag bypasses JSON · resolved in [EVAL-002](#eval-002)
-- [x] [REV-007](#rev-007) [MAJOR]: Invalid draft arguments depend on adoption state · resolved in [EVAL-002](#eval-002)
-- [x] [REV-008](#rev-008) [MINOR]: Preflight reports an empty remediation hint · resolved in [EVAL-002](#eval-002)
+- [x] [REV-001](#rev-001) (blocker): Cleanup can select a different checkout · resolved in [EVAL-002](#eval-002)
+- [x] [REV-002](#rev-002) (blocker): Executable repair changes permissions outside the root · resolved in [EVAL-002](#eval-002)
+- [x] [REV-003](#rev-003) (blocker): Automatic ignore edits can override a matching Git negation · resolved in [EVAL-003](#eval-003)
+- [x] [REV-004](#rev-004) (blocker): Draft creation bypasses the project lock · resolved in [EVAL-002](#eval-002)
+- [x] [REV-005](#rev-005) (major): The visibility check disables repository exclusions · resolved in [EVAL-002](#eval-002)
+- [x] [REV-006](#rev-006) (major): The root version flag bypasses JSON · resolved in [EVAL-002](#eval-002)
+- [x] [REV-007](#rev-007) (major): Invalid draft arguments depend on adoption state · resolved in [EVAL-002](#eval-002)
+- [x] [REV-008](#rev-008) (minor): Preflight reports an empty remediation hint · resolved in [EVAL-002](#eval-002)
 
 ### Criteria
 
-- **Passed** AC-01–AC-06 · [EVAL-003](#eval-003)
+- **Passed** AC-01–AC-06
 
 ### History
 
 | Evaluation | Reviewed | Verdict | Open |
 | --- | --- | --- | ---: |
-| [EVAL-003](#eval-003) Faber respects every Git exception that was tested | 2026-12-12 on Working diff C | APPROVED | — |
-| [EVAL-002](#eval-002) Seven findings are resolved, and Faber can still override one kind of Git exception | 2026-12-12 on Working diff B | BLOCKED | 1 |
-| [EVAL-001](#eval-001) A project selector can remove temporary files in the wrong checkout | Unrecorded on Working diff A | BLOCKED | 8 |
+| [EVAL-003](#eval-003) Faber respects every Git exception that was tested | 2026-12-12 on Working diff C | approved | — |
+| [EVAL-002](#eval-002) Seven findings are resolved, and Faber can still override one kind of Git exception | 2026-12-12 on Working diff B | blocked | 1 |
+| [EVAL-001](#eval-001) A project selector can remove temporary files in the wrong checkout | unrecorded on Working diff A | blocked | 8 |
 
 ## 2. Evaluations
 
@@ -40,8 +45,8 @@
 
 **A project selector can remove temporary files in the wrong checkout**
 
-- **Verdict** BLOCKED
-- **Reviewed** Unrecorded on Working diff A
+- **Verdict** blocked
+- **Reviewed** unrecorded on Working diff A
 - **Limit** This review covers local behavior only. Remote CI, installation, publication and deployed behavior are outside its scope.
 
 Four blockers, three major findings and one minor finding remain open. A project selector can remove temporary files in the wrong checkout. Other probes exposed changes outside the selected directory, an overridden Git rule and a writer that bypasses the project lock.
@@ -56,7 +61,7 @@ Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Com
 
 **Cleanup can select a different checkout**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 - **Where** `internal/safefs/safefs.go:22`, `internal/cli/operations.go:132`
 
 **Evidence.** I adopted two sibling directories, `base` and `other`, and linked `base/link` to `other/nested`. The OS resolved `base/link/..` to `other`. `faber -C base/link/.. work clean` removed `base/.work/tmp` and left the selected project's file untouched. A missing component followed by `..` also silently selected the parent.
@@ -69,7 +74,7 @@ Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Com
 
 **Executable repair changes permissions outside the root**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 - **Where** `internal/updater/updater.go:163-171,225-229`
 
 **Evidence.** I hard-linked the managed preview script to a sibling file outside the project and set mode `0600`. Update returned success and changed the sibling to `0755`. The in-place chmod acts on the shared inode.
@@ -82,7 +87,7 @@ Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Com
 
 **Automatic ignore edits can override a matching Git negation**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 - **Where** `internal/workspace/workspace.go:107-136`, `internal/workspace/git.go:120-124`
 
 **Evidence.** In a Git project with an empty `.work/` and a single `!/.w[!X]rk/` rule, `git check-ignore --verbose --non-matching --no-index -- .work` reported the negation. The preview allowed adoption. Init appended `/.work/` and reported success. Go's `path.Match` treats this bracket expression differently from Git.
@@ -95,7 +100,7 @@ Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Com
 
 **Draft creation bypasses the project lock**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 - **Where** `internal/cli/operations.go:46-56,118-128`, `internal/spec/spec.go:36`
 
 **Evidence.** With an adopted directory under an exclusive `flock`, `spec new my-good-slug` returned 0 and created the draft. Exclusive file creation protects one filename. It leaves concurrent project changes unsynchronized. The portal also reads the project language before acquiring its writer lock.
@@ -108,7 +113,7 @@ Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Com
 
 **The visibility check disables repository exclusions**
 
-- **Severity** MAJOR
+- **Severity** major
 - **Where** `internal/workspace/git.go:47-50,112-119`
 
 **Evidence.** I set the checkout's local `core.excludesFile` to a file containing `.faber.json` and `.agents/`. Both init and check passed. `git status --ignored --porcelain` listed both as ignored. The helper overrides the configured path with the null device.
@@ -121,7 +126,7 @@ Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Com
 
 **The root version flag bypasses JSON**
 
-- **Severity** MAJOR
+- **Severity** major
 - **Where** `internal/cli/cli.go:186-192`
 
 **Evidence.** `--version --json` exited 0 with one line of plain text. The version subcommand returned valid metadata JSON.
@@ -134,7 +139,7 @@ Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Com
 
 **Invalid draft arguments depend on adoption state**
 
-- **Severity** MAJOR
+- **Severity** major
 - **Where** `internal/cli/operations.go:45-56`
 
 **Evidence.** In an existing directory without a manifest, both `spec new x --json` and `spec new my-super-word --date invalid --json` returned operational exit 1 for the missing manifest. Those arguments are invalid independently of the directory.
@@ -147,7 +152,7 @@ Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Com
 
 **Preflight reports an empty remediation hint**
 
-- **Severity** MINOR
+- **Severity** minor
 - **Where** `internal/updater/run.go:95,154-158`, `internal/audit/checker.go:120-123`
 
 **Evidence.** A root `coverage.out` produced a blocker ending in `coverage.out — `. Raw record findings have no default hint until audit finalization.
@@ -185,7 +190,7 @@ Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Com
 
 **Seven findings are resolved, and Faber can still override one kind of Git exception**
 
-- **Verdict** BLOCKED
+- **Verdict** blocked
 - **Reviewed** 2026-12-12 on Working diff B
 
 #### Findings
@@ -224,7 +229,7 @@ Refuse an ambiguous append when the target directory is missing. Exercise both i
 
 **Faber respects every Git exception that was tested**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-12 on Working diff C
 - **Limit** This approval covers local integration only. It makes no claim about remote CI, installation or publication.
 

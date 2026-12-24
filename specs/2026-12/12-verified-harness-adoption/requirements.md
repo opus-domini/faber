@@ -1,4 +1,5 @@
-<!-- faber:requirements v7 en -->
+<!-- faber:requirements v8 en -->
+
 # Requirements — Verified harness adoption
 
 - **Track** architectural
@@ -100,6 +101,7 @@ Installing the shared files is not enough to trust an adoption. `init` can repor
 - RISK-01: Ambiguous Git rules and concurrent modifications could hide or erase work.
   - Mitigation (FR-03, NFR-01): Refuse inconclusive cases and serialize writers.
   - Check (AC-03): Exercise local file protection and concurrent writes.
+
 - RISK-02: A failed write can leave a partial batch.
   - Mitigation (NFR-01): The report lists the files already applied and the command can be retried.
 
@@ -111,8 +113,8 @@ Installing the shared files is not enough to trust an adoption. `init` can repor
 
 **Separate adoption from upgrade and constrain ignore edits**
 
-- **Origin** Historical
+- **Origin** historical
 - **Decided by** Challenge panel
-- **Date** Unrecorded
+- **Date** unrecorded
 
 A challenge with five independent reviewers selected a single entry point, a distinct upgrade intent, shared checks and constrained ignore edits. Reconsider the automatic ignore edit if a team change could be lost. The human approvals of the workflow stay.

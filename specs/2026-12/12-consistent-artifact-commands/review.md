@@ -1,33 +1,38 @@
 <!-- faber:review v8 en -->
-# Independent review — consistent artifact commands
+
+# Review — consistent artifact commands
 
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Execution** [execution.md](execution.md)
 
 ## 1. Verdict
 
+<!-- Faber computes this section from section 2. -->
+
 **The four findings are resolved**
 
-- **Verdict** APPROVED · [EVAL-002](#eval-002)
+- **Verdict** approved · [EVAL-002](#eval-002)
 - **Reviewed** 2026-12-13 on Consistency diff B
-- **Limit** Remote CI, installation and publication remain outside scope. · [EVAL-002](#eval-002)
+- **Limit** Remote CI, installation and publication remain outside scope.
 
 ### Findings
 
-- [x] [REV-001](#rev-001) [BLOCKER]: Existing short slugs fail before lookup · resolved in [EVAL-002](#eval-002)
-- [x] [REV-002](#rev-002) [BLOCKER]: A numeric slug shadows a new ADR ID · resolved in [EVAL-002](#eval-002)
-- [x] [REV-003](#rev-003) [BLOCKER]: Repeated final sections pass validation · resolved in [EVAL-002](#eval-002)
-- [x] [REV-004](#rev-004) [MAJOR]: ADR metadata checks miss ordered duplicates and mislocate differences · resolved in [EVAL-002](#eval-002)
+- [x] [REV-001](#rev-001) (blocker): Existing short slugs fail before lookup · resolved in [EVAL-002](#eval-002)
+- [x] [REV-002](#rev-002) (blocker): A numeric slug shadows a new ADR ID · resolved in [EVAL-002](#eval-002)
+- [x] [REV-003](#rev-003) (blocker): Repeated final sections pass validation · resolved in [EVAL-002](#eval-002)
+- [x] [REV-004](#rev-004) (major): ADR metadata checks miss ordered duplicates and mislocate differences · resolved in [EVAL-002](#eval-002)
 
 ### Criteria
 
-- **Passed** AC-01–AC-04 · [EVAL-002](#eval-002)
+- **Passed** AC-01–AC-04
 
 ### History
 
 | Evaluation | Reviewed | Verdict | Open |
 | --- | --- | --- | ---: |
-| [EVAL-002](#eval-002) The four findings are resolved | 2026-12-13 on Consistency diff B | APPROVED | — |
-| [EVAL-001](#eval-001) Two selectors fail on names that exist, and the checks accept contradictory records | Unrecorded on Consistency diff A | BLOCKED | 4 |
+| [EVAL-002](#eval-002) The four findings are resolved | 2026-12-13 on Consistency diff B | approved | — |
+| [EVAL-001](#eval-001) Two selectors fail on names that exist, and the checks accept contradictory records | unrecorded on Consistency diff A | blocked | 4 |
 
 ## 2. Evaluations
 
@@ -35,8 +40,8 @@
 
 **Two selectors fail on names that exist, and the checks accept contradictory records**
 
-- **Verdict** BLOCKED
-- **Reviewed** Unrecorded on Consistency diff A
+- **Verdict** blocked
+- **Reviewed** unrecorded on Consistency diff A
 - **Limit** Remote CI, installation and publication are outside scope.
 
 Three blockers and one major finding remain open. Two selectors fail on names that already exist, and the structural checks accept contradictory records.
@@ -51,7 +56,7 @@ Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Com
 
 **Existing short slugs fail before lookup**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 At `internal/spec/spec.go:167-175`, new-name validation runs before checking established identities. With `specs/2024-01/01-short/research.md`, `research show short` worked and `spec new 2024-01/01-short --dry-run` selected the correct path. `spec new short --dry-run` exited 64. Resolve existing identities before applying fresh-slug rules. Test both directions, ambiguity and explicit dates.
 
@@ -59,7 +64,7 @@ At `internal/spec/spec.go:167-175`, new-name validation runs before checking est
 
 **A numeric slug shadows a new ADR ID**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 At `internal/portal/decision.go:31-36`, a four-digit selector matches both IDs and slugs. In a catalog whose ADR 0001 has the slug `0002`, `adr show 0002` read 0001. Creating the next decision printed `0002`, but both show and check then rejected that ID as ambiguous. Reserve four-digit queries for exact IDs and cover the case without renaming decisions.
 
@@ -67,7 +72,7 @@ At `internal/portal/decision.go:31-36`, a four-digit selector matches both IDs a
 
 **Repeated final sections pass validation**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 At `internal/markdown/markdown.go:125-126`, validation stops at the first heading after the expected count. Appending a second `## 4. Consequências` to a completed decision or a second `## 8. Questões em aberto` to completed research gave exit 0. Reject repeated numbered sections at their source lines while allowing unnumbered appendices and fenced examples.
 
@@ -75,7 +80,7 @@ At `internal/markdown/markdown.go:125-126`, validation stops at the first headin
 
 **ADR metadata checks miss ordered duplicates and mislocate differences**
 
-- **Severity** MAJOR
+- **Severity** major
 
 At `internal/portal/decision.go:47,67-84`, adding `1. **Status:** Accepted` to a Proposed decision passed, as did a conflicting ordered date. Changing the actual status on line 3 or date on line 4 failed but both diagnostics pointed at line 1. Check all top-level list markers for duplicate fields and retain source lines for mismatches. Keep fenced examples excluded.
 
@@ -102,7 +107,7 @@ At `internal/portal/decision.go:47,67-84`, adding `1. **Status:** Accepted` to a
 
 **The four findings are resolved**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-13 on Consistency diff B
 - **Limit** Remote CI, installation and publication remain outside scope.
 

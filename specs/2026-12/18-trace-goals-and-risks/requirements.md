@@ -1,4 +1,5 @@
-<!-- faber:requirements v7 en -->
+<!-- faber:requirements v8 en -->
+
 # Requirements — trace goals and risks
 
 - **Track** architectural
@@ -269,9 +270,11 @@ This excerpt shortens the outage example. The scope and risk IDs and the links t
 - RISK-01: Readers may confuse a passing example with removal of the whole exposure.
   - Mitigation (FR-12): Preserve the exact case and evaluation.
   - Check (AC-16): Use the two outage outcomes.
+
 - RISK-02: Requiring IDs for every sentence makes small specs harder to read.
   - Mitigation (FR-02): Keep prose valid.
   - Check (AC-03): Exercise the compact tutorial.
+
 - RISK-03: Classifying prose during conversion can invent intent.
   - Mitigation (NFR-04): Compare with the original, keep uncertainty visible and leave ambiguous prose alone.
   - Check (AC-20): Compare historical records, judgments and evidence before and after conversion.
@@ -293,7 +296,7 @@ This excerpt shortens the outage example. The scope and risk IDs and the links t
 **How should readers distinguish several responses to one risk?**
 
 - **For** Owner
-- Affects FR-05, FR-06, FR-10, FR-11
+- **Affects** FR-05, FR-06, FR-10, FR-11
 
 **Impact** A single list of target IDs beside the risk can obscure which safeguard a check exercises.
 
@@ -304,7 +307,7 @@ This excerpt shortens the outage example. The scope and risk IDs and the links t
 **Which historical passages should gain new references during adoption?**
 
 - **For** Owner
-- Affects FR-13, NFR-04, RISK-03
+- **Affects** FR-13, NFR-04, RISK-03
 
 **Impact** A new link can make an editorial interpretation look like a decision that the original team made.
 
@@ -316,7 +319,7 @@ This excerpt shortens the outage example. The scope and risk IDs and the links t
 
 **Keep optional addresses and group responses by risk**
 
-- Affects FR-01, FR-02, FR-05, FR-06
+- **Affects** FR-01, FR-02, FR-05, FR-06
 - **Decided by** Owner
 - **Date** 2026-12-18
 
@@ -326,8 +329,8 @@ The owner chose this direction for specification and visual review after the adv
 
 **Align responses with their own targets**
 
-- Answers [Q-01](#q-01)
-- Affects FR-05, FR-06, FR-10, FR-11
+- **Answers** [Q-01](#q-01)
+- **Affects** FR-05, FR-06, FR-10, FR-11
 - **Decided by** Owner
 - **Date** 2026-12-18
 
@@ -337,11 +340,9 @@ Keep each mitigation or check on a separate row under its risk. Show the relatio
 
 **Convert the complete Faber history in one change**
 
-- Answers [Q-02](#q-02)
-- Affects FR-13, NFR-04, RISK-03
+- **Answers** [Q-02](#q-02)
+- **Affects** FR-13, NFR-04, RISK-03
 - **Decided by** Owner
 - **Date** 2026-12-18
 
 Adopt one format across all specs in this repository. Make editorial links explicit, preserve uncertain prose and review evidence, and retire the old grammar.
-
-### Amendments

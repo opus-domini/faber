@@ -1,5 +1,6 @@
 <!-- faber:plan v8 en -->
-# Implementation plan — verify installed skill commands
+
+# Plan — verify installed skill commands
 
 - **Requirements** [requirements.md](requirements.md)
 - **Status** unrecorded
@@ -8,7 +9,7 @@
 
 Ship complete operations for the eight skills and exercise them as installed. A successful write must remain observable within the documented limits.
 
-## 2. Decisions and Boundaries
+## 2. Decisions and Parts
 
 Keep candidate and observation semantics in the spec package. Measure the encoded responses in the CLI before any write. Reuse the report and its summary for focused status. Check HTML in the portal with confined file reads and remove the embedded shell guard.
 
@@ -26,23 +27,23 @@ Update the command reference, managed file inventory, guide and examples with th
 
 #### M01 Tasks
 
-- M01.TASK01: Enforce the recovery budget and expose session and rule coverage facts.
-- M01.TASK02: Verify source and local references in Go and retire the shipped script.
-- M01.TASK03: Ship all eight instruction sets with complete calls and execute their examples in tests.
+- M01.TASK01: Enforce the recovery budget and expose session and rule coverage facts
+- M01.TASK02: Verify source and local references in Go and retire the shipped script
+- M01.TASK03: Ship all eight instruction sets with complete calls and execute their examples in tests
 
 #### M01 Validations
 
-- M01.VAL01 (AC-01): Check whole edit sequences, size boundaries and missing receipts.
-- M01.VAL02 (AC-02): Verify installed examples and failure paths on isolated projects.
-- M01.VAL03 (AC-03): Compare coverage, open work and verdicts to the full inspection.
-- M01.VAL04 (AC-04): Verify source, offline resource confinement and adoption updates.
+- M01.VAL01 (AC-01): Check whole edit sequences, size boundaries and missing receipts
+- M01.VAL02 (AC-02): Verify installed examples and failure paths on isolated projects
+- M01.VAL03 (AC-03): Compare coverage, open work and verdicts to the full inspection
+- M01.VAL04 (AC-04): Verify source, offline resource confinement and adoption updates
 
 #### M01 Closure criteria
 
-- M01.CLOSE01: Pass the fast gate and verify that managed copies agree.
+- M01.CLOSE01: Pass the fast gate and verify that managed copies agree
 
 ## 5. Final Validation
 
 ### Local
 
-- FINAL01: Review the working diff from independent perspectives and verify the review record.
+- FINAL01: Review the working diff from independent perspectives and verify the review record

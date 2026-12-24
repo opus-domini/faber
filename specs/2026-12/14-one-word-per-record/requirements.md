@@ -1,4 +1,5 @@
-<!-- faber:requirements v7 en -->
+<!-- faber:requirements v8 en -->
+
 # Requirements — one word per record
 
 - **Track** architectural
@@ -149,31 +150,27 @@ Release 0.1.0 was published on 2026-12-14 and no public adopter is known. A brea
 
 ### Decisions
 
+DEC-05, DEC-06 and DEC-07 came later and the owner confirmed each before the release. The first three evaluations preceded the written requirements and plan. AC-03 and NFR-02 describe those earlier choices retrospectively, as the reviewer explains in [EVAL-001](review.md#eval-001).
+
 #### DEC-01
 
 **Adopt one vocabulary and retire the old names**
 
-- Affects FR-01
-- **Origin** Historical
+- **Affects** FR-01
+- **Origin** historical
 - **Decided by** Owner
 - **Date** 2026-12-14
 
 None is open. The owner approved the vocabulary and the break on 2026-12-14. This record was written the same day, after the code, from that agreement.
 
-### Amendments
-
-Three decisions came later and the owner confirmed each before the release. The first three evaluations preceded the written requirements and plan. AC-03 and NFR-02 describe those earlier choices retrospectively, as the reviewer explains in [EVAL-001](review.md#eval-001).
-
-#### AMD-01
+#### DEC-05
 
 **Create requirements for a research-only spec**
 
-- Changes AC-03
-- **Origin** Historical
-- **Changed** Before release
-- **Confirmed by** Owner
-- **Confirmed** Before release
-- **Source** Owner confirmation recorded in the original amendments
+- **Affects** AC-03
+- **Decided by** Owner
+- **Date** unrecorded
+- **Origin** historical
 
 **Before** Release 0.1.0 allowed research to start a spec. In the first build under review, `faber spec new` refused the existing directory and no command could add its requirements.
 
@@ -183,16 +180,16 @@ Three decisions came later and the owner confirmed each before the release. The 
 
 **Impact** [EVAL-002](review.md#eval-002) verified the new entry point and its refusal paths. AC-03 later captured the behavior.
 
-#### AMD-02
+This was AMD-01 until the records changed their format. Source: Owner confirmation recorded in the original amendments.
+
+#### DEC-06
 
 **Document the old filename without migrating it**
 
-- Changes NFR-02
-- **Origin** Historical
-- **Changed** Before release
-- **Confirmed by** Owner
-- **Confirmed** Before release
-- **Source** Owner confirmation recorded in the original amendments
+- **Affects** NFR-02
+- **Decided by** Owner
+- **Date** unrecorded
+- **Origin** historical
 
 **Before** The upgrade guide promised to preserve existing records. The files survived the update, but `faber status` stopped recognizing `spec.md`. It reported missing requirements and invalid plans and reviews. A directory containing only `spec.md` disappeared from the list. The guide gave no rename instructions.
 
@@ -202,16 +199,16 @@ Three decisions came later and the owner confirmed each before the release. The 
 
 **Impact** [EVAL-002](review.md#eval-002) verified that both steps restored recognition. The rename alone left the record unrecognized. The review kept the remaining guidance issues open at that point.
 
-#### AMD-03
+This was AMD-02 until the records changed their format. Source: Owner confirmation recorded in the original amendments.
+
+#### DEC-07
 
 **Rename earlier specs and keep their dated notes**
 
-- Changes NFR-04
-- **Origin** Historical
-- **Changed** 2026-12-14
-- **Confirmed by** Owner
-- **Confirmed** Before release
-- **Source** Owner confirmation recorded in the original amendments
+- **Affects** NFR-04
+- **Decided by** Owner
+- **Date** 2026-12-14
+- **Origin** historical
 
 **Before** Earlier specs used the vocabulary of their day.
 
@@ -220,3 +217,5 @@ Three decisions came later and the owner confirmed each before the release. The 
 **Why** The earlier specs of this repository take the new names (NFR-04). The owner chose one vocabulary across the repository over records that keep the words of their day, and the fourth evaluation of the review objected (REV-019). The dated note and the new wording of rule 7 answer that objection.
 
 **Impact** [EVAL-005](review.md#eval-005) verified the twelve notes and the vocabulary changes against `d96b230`. The decisions, results, verdicts and dates stayed as first written.
+
+This was AMD-03 until the records changed their format. It was written on 2026-12-14 and confirmed before the release. Source: Owner confirmation recorded in the original amendments.

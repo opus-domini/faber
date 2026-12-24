@@ -1,54 +1,58 @@
 <!-- faber:review v8 en -->
-# Independent review — serve spec interface
+
+# Review — serve spec interface
 
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Execution** [execution.md](execution.md)
 
 ## 1. Verdict
 
+<!-- Faber computes this section from section 2. -->
+
 **The test gives the focus of the window, and only a missing executable bit stays open**
 
-- **Verdict** APPROVED · [EVAL-006](#eval-006)
+- **Verdict** approved · [EVAL-006](#eval-006)
 - **Reviewed** 2026-12-16 on 594aa17
-- **Limit** The browser suite was not run. · [EVAL-006](#eval-006)
-- **Limit** Remote CI, the ruleset, the merge and release 0.4.3 were outside it. · [EVAL-006](#eval-006)
-- **Deferred** AC-32: The suite passes locally at 1440 and 360 px on the same bundle. The range adds no behavior that AC-08 to AC-27 name. Deferred to the pull request phase. It is complete when `Interface in a browser` passes on the pull request and the ruleset of `main` requires it, a change of settings that needs the owner. · [EVAL-006](#eval-006)
+- **Limit** The browser suite was not run.
+- **Limit** Remote CI, the ruleset, the merge and release 0.4.3 were outside it.
 
 ### Findings
 
-- [ ] [REV-014](#rev-014) [MINOR]: Two commits of the range leave `scripts/test-ui.sh` without its executable bit
-- [x] [REV-001](#rev-001) [MAJOR]: A view not loaded yet turns a stopped server into the browser's error page · resolved in [EVAL-002](#eval-002)
-- [x] [REV-002](#rev-002) [MINOR]: The list hides a failed reading · resolved in [EVAL-002](#eval-002)
-- [x] [REV-003](#rev-003) [MINOR]: The notice names a command that cannot bring the page back on another port · resolved in [EVAL-002](#eval-002)
-- [x] [REV-004](#rev-004) [MINOR]: The documentation says `make build-go` gives a binary without the interface · resolved in [EVAL-002](#eval-002)
-- [x] [REV-005](#rev-005) [MINOR]: An unknown address shows the router's untranslated "Not Found" · resolved in [EVAL-002](#eval-002)
-- [x] [REV-006](#rev-006) [MINOR]: The traversal test asserts less than AC-03 states · resolved in [EVAL-002](#eval-002)
-- [x] [REV-007](#rev-007) [MINOR]: The shipped bundle carries no notice of the third-party code it contains · resolved in [EVAL-002](#eval-002)
-- [x] [REV-008](#rev-008) [SUGGESTION]: The ink of the selection mark is a dead declaration · resolved in [EVAL-002](#eval-002)
-- [x] [REV-009](#rev-009) [SUGGESTION]: The non-loopback refusal of AC-03 has no direct check · resolved in [EVAL-002](#eval-002)
-- [x] [REV-010](#rev-010) [MINOR]: An address that names no view loses its notice when the Overview of the spec is locked · resolved in [EVAL-003](#eval-003)
-- [x] [REV-011](#rev-011) [MINOR]: The page of a spec whose first reading failed never reads again · resolved in [EVAL-003](#eval-003)
-- [x] [REV-012](#rev-012) [MINOR]: The comment of `read` heads `serveCommand` · resolved in [EVAL-003](#eval-003)
-- [x] [REV-013](#rev-013) [MINOR]: The mark of a selection has no blue ink, although FR-21 and the palette of the plan name one · resolved in [EVAL-003](#eval-003)
-- [x] [REV-015](#rev-015) [MINOR]: Read again on a page whose first reading failed drops the focus · resolved in [EVAL-004](#eval-004)
-- [x] [REV-016](#rev-016) [SUGGESTION]: The list under its notice offers no control to read again · resolved in [EVAL-004](#eval-004)
-- [x] [REV-017](#rev-017) [MINOR]: Read again now leaves a view that its reading locks, and a reading on the focus of the window does not · resolved in [EVAL-005](#eval-005)
-- [x] [REV-018](#rev-018) [MINOR]: The test of REV-017 names the focus of the window, which it never gives · resolved in [EVAL-006](#eval-006)
+- [ ] [REV-014](#rev-014) (minor): Two commits of the range leave `scripts/test-ui.sh` without its executable bit
+- [x] [REV-001](#rev-001) (major): A view not loaded yet turns a stopped server into the browser's error page · resolved in [EVAL-002](#eval-002)
+- [x] [REV-002](#rev-002) (minor): The list hides a failed reading · resolved in [EVAL-002](#eval-002)
+- [x] [REV-003](#rev-003) (minor): The notice names a command that cannot bring the page back on another port · resolved in [EVAL-002](#eval-002)
+- [x] [REV-004](#rev-004) (minor): The documentation says `make build-go` gives a binary without the interface · resolved in [EVAL-002](#eval-002)
+- [x] [REV-005](#rev-005) (minor): An unknown address shows the router's untranslated "Not Found" · resolved in [EVAL-002](#eval-002)
+- [x] [REV-006](#rev-006) (minor): The traversal test asserts less than AC-03 states · resolved in [EVAL-002](#eval-002)
+- [x] [REV-007](#rev-007) (minor): The shipped bundle carries no notice of the third-party code it contains · resolved in [EVAL-002](#eval-002)
+- [x] [REV-008](#rev-008) (suggestion): The ink of the selection mark is a dead declaration · resolved in [EVAL-002](#eval-002)
+- [x] [REV-009](#rev-009) (suggestion): The non-loopback refusal of AC-03 has no direct check · resolved in [EVAL-002](#eval-002)
+- [x] [REV-010](#rev-010) (minor): An address that names no view loses its notice when the Overview of the spec is locked · resolved in [EVAL-003](#eval-003)
+- [x] [REV-011](#rev-011) (minor): The page of a spec whose first reading failed never reads again · resolved in [EVAL-003](#eval-003)
+- [x] [REV-012](#rev-012) (minor): The comment of `read` heads `serveCommand` · resolved in [EVAL-003](#eval-003)
+- [x] [REV-013](#rev-013) (minor): The mark of a selection has no blue ink, although FR-21 and the palette of the plan name one · resolved in [EVAL-003](#eval-003)
+- [x] [REV-015](#rev-015) (minor): Read again on a page whose first reading failed drops the focus · resolved in [EVAL-004](#eval-004)
+- [x] [REV-016](#rev-016) (suggestion): The list under its notice offers no control to read again · resolved in [EVAL-004](#eval-004)
+- [x] [REV-017](#rev-017) (minor): Read again leaves a view that its reading locks, and a reading on focus does not · resolved in [EVAL-005](#eval-005)
+- [x] [REV-018](#rev-018) (minor): The test of REV-017 names the focus of the window, which it never gives · resolved in [EVAL-006](#eval-006)
 
 ### Criteria
 
-- **Deferred** AC-32 · [EVAL-006](#eval-006)
-- **Passed** AC-01–AC-31, AC-33 · [EVAL-006](#eval-006)
+- **Deferred** AC-32: The suite passes locally at 1440 and 360 px on the same bundle. The range adds no behavior that AC-08 to AC-27 name. Deferred to the pull request phase. It is complete when `Interface in a browser` passes on the pull request and the ruleset of `main` requires it, a change of settings that needs the owner.
+- **Passed** AC-01–AC-31, AC-33
 
 ### History
 
 | Evaluation | Reviewed | Verdict | Open |
 | --- | --- | --- | ---: |
-| [EVAL-006](#eval-006) The test gives the focus of the window, and only a missing executable bit stays open | 2026-12-16 on 594aa17 | APPROVED | 1 |
-| [EVAL-005](#eval-005) Both ways to read again keep the view, and one test does not give the focus that it names | 2026-12-16 on 724d38c | APPROVED | 2 |
-| [EVAL-004](#eval-004) The focus stays, but reading again leaves a view that the new facts lock | 2026-12-16 on 96a5fc4 | APPROVED | 2 |
-| [EVAL-003](#eval-003) The four are resolved, and reading again after a failure drops the focus | 2026-12-16 on dc145db | APPROVED | 3 |
-| [EVAL-002](#eval-002) The nine findings are resolved, and four minor ones appear | 2026-12-16 on 13b00cb | APPROVED | 4 |
-| [EVAL-001](#eval-001) A view not loaded yet turns a stopped server into the browser's error page | Unrecorded on e1c6050 | CHANGES_REQUESTED | 9 |
+| [EVAL-006](#eval-006) The test gives the focus of the window, and only a missing executable bit stays open | 2026-12-16 on 594aa17 | approved | 1 |
+| [EVAL-005](#eval-005) Both ways to read again keep the view, and one test does not give the focus that it names | 2026-12-16 on 724d38c | approved | 2 |
+| [EVAL-004](#eval-004) The focus stays, but reading again leaves a view that the new facts lock | 2026-12-16 on 96a5fc4 | approved | 2 |
+| [EVAL-003](#eval-003) The four are resolved, and reading again after a failure drops the focus | 2026-12-16 on dc145db | approved | 3 |
+| [EVAL-002](#eval-002) The nine findings are resolved, and four minor ones appear | 2026-12-16 on 13b00cb | approved | 4 |
+| [EVAL-001](#eval-001) A view not loaded yet turns a stopped server into the browser's error page | unrecorded on e1c6050 | changes requested | 9 |
 
 ## 2. Evaluations
 
@@ -56,8 +60,8 @@
 
 **A view not loaded yet turns a stopped server into the browser's error page**
 
-- **Verdict** CHANGES_REQUESTED
-- **Reviewed** Unrecorded on e1c6050
+- **Verdict** changes requested
+- **Reviewed** unrecorded on e1c6050
 - **Limit** This review covers local verification only. Remote CI, the ruleset change, the merge and release 0.4.3 belong to later phases.
 
 <!-- faber:reviewed content sha256:4ac8aae235f7fcb82daaf6983bc8c496879563de34b97f20bfe212404576f865 -->
@@ -103,7 +107,7 @@ The others are:
 
 **A view not loaded yet turns a stopped server into the browser's error page**
 
-- **Severity** MAJOR
+- **Severity** major
 
 **Source.**
 
@@ -134,7 +138,7 @@ Choosing any row of the list after the stop gives the same error page.
 
 **The list hides a failed reading**
 
-- **Severity** MINOR
+- **Severity** minor
 - **Where** `web/src/routes/index.tsx:34-99`
 
 `Specs` renders the data of `useSuspenseQuery(specsQuery)` and never its error. `errorComponent` covers the first load alone.
@@ -149,7 +153,7 @@ Choosing any row of the list after the stop gives the same error page.
 
 **The notice names a command that cannot bring the page back on another port**
 
-- **Severity** MINOR
+- **Severity** minor
 - **Where** `web/src/words.ts:19` and `:257`, and `web/src/parts.tsx:79-80`.
 
 **Proof.**
@@ -166,7 +170,7 @@ Choosing any row of the list after the stop gives the same error page.
 
 **The documentation says `make build-go` gives a binary without the interface**
 
-- **Severity** MINOR
+- **Severity** minor
 
 **Source.** Three documents say the binary of `make build-go` refuses `faber ui` or lacks the interface:
 - `AGENTS.md:42`;
@@ -185,7 +189,7 @@ The help of `Makefile:78` is the correct one: "it embeds the interface only if i
 
 **An unknown address shows the router's untranslated "Not Found"**
 
-- **Severity** MINOR
+- **Severity** minor
 
 **Source.** Neither `web/src/routes/__root.tsx:12-16` nor `createRouter` in `web/src/app.tsx:26-31` defines a component for a path that matches no route.
 
@@ -206,7 +210,7 @@ The help of `Makefile:78` is the correct one: "it embeds the interface only if i
 
 **The traversal test asserts less than AC-03 states**
 
-- **Severity** MINOR
+- **Severity** minor
 
 **Source.** `TestAPIRefusesPathsOutsideSpecs` (`internal/ui/server_test.go`) asserts no canary and no 200 under `/api/`, where AC-03 asks for 404.
 
@@ -232,7 +236,7 @@ In either case, assert the exact statuses in the test.
 
 **The shipped bundle carries no notice of the third-party code it contains**
 
-- **Severity** MINOR
+- **Severity** minor
 
 **Source.**
 
@@ -250,7 +254,7 @@ In either case, assert the exact statuses in the test.
 
 **The ink of the selection mark is a dead declaration**
 
-- **Severity** SUGGESTION
+- **Severity** suggestion
 
 **Source.** `web/src/styles.css:80-83` sets `color: var(--color-blue-ink)` on `[data-chosen]` in `@layer components`. The `text-ink` utilities on the chosen elements override it, for example at `web/src/routes/index.tsx:112` and `web/src/views/plan.tsx:165`.
 
@@ -264,7 +268,7 @@ In either case, assert the exact statuses in the test.
 
 **The non-loopback refusal of AC-03 has no direct check**
 
-- **Severity** SUGGESTION
+- **Severity** suggestion
 
 **Source.** `internal/cli/ui_test.go:90` asserts that the printed address starts with `http://127.0.0.1:`. The printed address comes from the listener (`internal/ui/server.go:82-87`).
 
@@ -464,7 +468,7 @@ Drift: three documents say that `make build-go` gives a binary without the inter
 
 **The nine findings are resolved, and four minor ones appear**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-16 on 13b00cb
 - **Limit** Remote CI, the ruleset, the merge and release 0.4.3 were outside it.
 
@@ -486,7 +490,7 @@ Drift: three documents say that `make build-go` gives a binary without the inter
 
 **An address that names no view loses its notice when the Overview of the spec is locked**
 
-- **Severity** MINOR
+- **Severity** minor
 
 **Source.**
 
@@ -509,7 +513,7 @@ Drift: three documents say that `make build-go` gives a binary without the inter
 
 **The page of a spec whose first reading failed never reads again**
 
-- **Severity** MINOR
+- **Severity** minor
 
 **Source.** `ReadingFailed` (`web/src/parts.tsx:242-251`) is the `errorComponent` of `/specs/$month/$day` (`route.tsx:23`). It draws the bar without the control to read again. No query observes the spec, so the focus reads nothing either.
 
@@ -527,7 +531,7 @@ Drift: three documents say that `make build-go` gives a binary without the inter
 
 **The comment of `read` heads `serveCommand`**
 
-- **Severity** MINOR
+- **Severity** minor
 - **Where** `web/src/api.ts:17-25`
 
 82347bb inserted `serveCommand` and its comment between `read` and the comment that describes it.
@@ -540,7 +544,7 @@ Drift: three documents say that `make build-go` gives a binary without the inter
 
 **The mark of a selection has no blue ink, although FR-21 and the palette of the plan name one**
 
-- **Severity** MINOR
+- **Severity** minor
 
 **Source.**
 
@@ -693,7 +697,7 @@ This approval is for integration after the pull request checks. It authorizes no
 
 **The four are resolved, and reading again after a failure drops the focus**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-16 on dc145db
 - **Limit** Remote CI, the ruleset, the merge and release 0.4.3 were outside it.
 
@@ -710,7 +714,7 @@ This approval is for integration after the pull request checks. It authorizes no
 
 **Two commits of the range leave `scripts/test-ui.sh` without its executable bit**
 
-- **Severity** MINOR
+- **Severity** minor
 
 **Source.**
 
@@ -734,7 +738,7 @@ This approval is for integration after the pull request checks. It authorizes no
 
 **Read again on a page whose first reading failed drops the focus**
 
-- **Severity** MINOR
+- **Severity** minor
 
 **Source.**
 
@@ -759,7 +763,7 @@ This approval is for integration after the pull request checks. It authorizes no
 
 **The list under its notice offers no control to read again**
 
-- **Severity** SUGGESTION
+- **Severity** suggestion
 
 **Source.** `Specs` (`web/src/routes/index.tsx:57`) draws `Bar` without `ReadAgain`. 61b962c gives the control only to the list whose first reading failed.
 
@@ -902,7 +906,7 @@ This approval is for integration after the pull request checks. It authorizes no
 
 **The focus stays, but reading again leaves a view that the new facts lock**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-16 on 96a5fc4
 - **Limit** Remote CI, the ruleset, the merge and release 0.4.3 were outside it.
 
@@ -916,9 +920,9 @@ This approval is for integration after the pull request checks. It authorizes no
 
 ##### REV-017
 
-**Read again now leaves a view that its reading locks, and a reading on the focus of the window does not**
+**Read again leaves a view that its reading locks, and a reading on focus does not**
 
-- **Severity** MINOR
+- **Severity** minor
 
 **Source.**
 
@@ -1072,7 +1076,7 @@ This approval is for integration after the pull request checks. It authorizes no
 
 **Both ways to read again keep the view, and one test does not give the focus that it names**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-16 on 724d38c
 - **Limit** Remote CI, the ruleset, the merge and release 0.4.3 were outside it.
 
@@ -1087,7 +1091,7 @@ This approval is for integration after the pull request checks. It authorizes no
 
 **The test of REV-017 names the focus of the window, which it never gives**
 
-- **Severity** MINOR
+- **Severity** minor
 
 **Source.** `web/src/spec.test.tsx:743-766`, "reading again › keeps the view and its address when the new facts lock it, and says so in place, as the attention of the window does". It presses `#read-again` twice and never dispatches a `focus`. No other unit test or browser check gives the focus while the new facts lock a view.
 
@@ -1245,7 +1249,7 @@ This approval is for integration after the pull request checks. It authorizes no
 
 **The test gives the focus of the window, and only a missing executable bit stays open**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-16 on 594aa17
 - **Limit** The browser suite was not run.
 - **Limit** Remote CI, the ruleset, the merge and release 0.4.3 were outside it.

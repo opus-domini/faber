@@ -1,5 +1,6 @@
 <!-- faber:plan v8 en -->
-# Implementation plan — systematize record authoring
+
+# Plan — systematize record authoring
 
 - **Requirements** [requirements.md](requirements.md)
 - **Status** unrecorded
@@ -10,7 +11,7 @@ The owner approved the scope at `a6945d6` on 2026-12-19, including [the complete
 
 A person can open a Markdown file, see what a change affects and follow its links. An agent can inspect a specific field, propose a typed change within the original request, submit the reviewed proposal and establish what survived an interruption. Each installed skill explains the calls within its authority. Changing a skill’s default requires a later decision for each operation.
 
-## 2. Decisions and Boundaries
+## 2. Decisions and Parts
 
 ### Design decisions
 
@@ -18,7 +19,7 @@ A person can open a Markdown file, see what a change affects and follow its link
 
 **Give impacts and retired IDs visible Markdown syntax**
 
-- Affects FR-04, FR-07, FR-08, FR-09, FR-22, FR-26, NFR-06
+- **Affects** FR-04, FR-07, FR-08, FR-09, FR-22, FR-26, NFR-06
 - **Decided by** Plan
 - **Date** 2026-12-19
 
@@ -30,7 +31,7 @@ A task may declare `- M01.TASK01 (IMP-01): Text`. Store its impacts separately f
 
 **Review the intended operation and the exact result together**
 
-- Affects FR-01, FR-02, FR-03, FR-19, FR-20, FR-21, NFR-01, NFR-03, NFR-04
+- **Affects** FR-01, FR-02, FR-03, FR-19, FR-20, FR-21, NFR-01, NFR-03, NFR-04
 - **Decided by** Plan
 - **Date** 2026-12-19
 
@@ -46,7 +47,7 @@ Use one foreground attempt per invocation. Retain the process outcome separately
 
 **Put domain transitions behind the owning command**
 
-- Affects FR-05, FR-06, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-24
+- **Affects** FR-05, FR-06, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-24
 - **Decided by** Plan
 - **Date** 2026-12-19
 
@@ -60,7 +61,7 @@ Preflight every affected portal file. Publish each approved document, catalog or
 
 **Test the installed operation the agent will use**
 
-- Affects FR-23, FR-25, FR-27, NFR-05, NG-01
+- **Affects** FR-23, FR-25, FR-27, NFR-05, NG-01
 - **Decided by** Plan
 - **Date** 2026-12-19
 
@@ -94,167 +95,294 @@ Create a proposed ADR extending the decisions on scope and guarded authoring. Ex
 
 #### M01 Tasks
 
-- M01.TASK01: Inventory every spec and verify originals, original pins and the proposed source mapping before any conversion.
-- M01.TASK02: Implement v6 requirements and plan syntax, stable reservations, impact states, task links, choice targets and dependency diagnostics.
-- M01.TASK03: Convert every affected record and pin after independent comparison, then update fixtures, generated contracts and the worked examples.
-  Preserve full and compact statements, caveats, unlinked claims and the pilot results. Record the mapping, original revision, digest pairs and exceptions. Compare execution prefixes outside the digest spans.
+- M01.TASK01: Inventory every spec and verify its originals and pins
+
+  Inventory every spec and verify originals, original pins and the proposed source mapping before any conversion.
+
+- M01.TASK02: Implement the v6 requirements and their diagnostics
+
+  Implement v6 requirements and plan syntax, stable reservations, impact states, task links, choice targets and dependency diagnostics.
+
+- M01.TASK03: Convert every affected record and pin
+
+  Convert every affected record and pin after independent comparison, then update fixtures, generated contracts and the worked examples. Preserve full and compact statements, caveats, unlinked claims and the pilot results. Record the mapping, original revision, digest pairs and exceptions. Compare execution prefixes outside the digest spans.
 
 #### M01 Validations
 
-- M01.VAL01 (AC-04, AC-07, AC-08, AC-09, AC-29, AC-34): Run TestImpactGrammar in ./internal/spec across both shapes, canonical collisions, opaque examples, plan states, invalid targets and a v5 refusal.
-- M01.VAL02 (AC-35, AC-36): Run TestConversionBaseline in ./internal/spec and compare the complete inventory using both readers.
+- M01.VAL01 (AC-04, AC-07, AC-08, AC-09, AC-29, AC-34): Run TestImpactGrammar in ./internal/spec
+
+  Across both shapes, canonical collisions, opaque examples, plan states, invalid targets and a v5 refusal.
+
+- M01.VAL02 (AC-35, AC-36): Run TestConversionBaseline in ./internal/spec and compare the complete inventory using both readers
+
   Exercise a requirements-only change, changed input, mismatched pin and missing source on disposable copies. Run `bin/faber status <id> --json` for every dated ID. Compare source, choices, evidence and outcomes. Verify the current spec’s later events separately. Repeat the Read check in M07.
 
 #### M01 Closure criteria
 
-- M01.CLOSE01: Reconcile every source and pin with the reviewed mapping and pass the fast gate on the single active grammar.
+- M01.CLOSE01: Reconcile every source and pin with the reviewed mapping
+
+  Reconcile every source and pin with the reviewed mapping and pass the fast gate on the single active grammar.
 
 ### M02: Bind author intent to one recoverable publication
 
 #### M02 Tasks
 
-- M02.TASK01: Publish versioned capabilities, role and phase constraints, selector schemas and bounded strict input.
-- M02.TASK02: Build read-only proposals, optional private archives, separate references, guarded application and receipts with one project lock.
-- M02.TASK03: Reconcile per-effect results and uncertainty without replay, including proposals carried entirely through stdin and stdout.
-  Update help, example callers and managed instructions when replacing the pilot transport. Retain the operator’s original request as the independent check.
+- M02.TASK01: Publish versioned capabilities and bounded strict input
+
+  Publish versioned capabilities, role and phase constraints, selector schemas and bounded strict input.
+
+- M02.TASK02: Build read-only proposals and their guarded application
+
+  Build read-only proposals, optional private archives, separate references, guarded application and receipts with one project lock.
+
+- M02.TASK03: Reconcile results and uncertainty without replay
+
+  Reconcile per-effect results and uncertainty without replay, including proposals carried entirely through stdin and stdout. Update help, example callers and managed instructions when replacing the pilot transport. Retain the operator’s original request as the independent check.
 
 #### M02 Validations
 
-- M02.VAL01 (AC-01, AC-20, AC-21, AC-31): Run TestAuthorProposal in ./internal/cli against wrong effects, omitted keys, an intact substitute, changed archives, lost permissions and missing destinations.
-- M02.VAL02 (AC-22, AC-23, AC-25, AC-30): Run TestAuthorPublication in ./internal/cli with both writer orders, a suspended waiter, an absent path, a lost receipt, surviving links, exact limits and unsafe files.
-  Compare submitted scope, resolved effects, receipt identity and final bytes. Repeat the citation race in M04 and restricted review in M05.
+- M02.VAL01 (AC-01, AC-20, AC-21, AC-31): Run TestAuthorProposal in ./internal/cli
+
+  Against wrong effects, omitted keys, an intact substitute, changed archives, lost permissions and missing destinations.
+
+- M02.VAL02 (AC-22, AC-23, AC-25, AC-30): Run TestAuthorPublication in ./internal/cli
+
+  With both writer orders, a suspended waiter, an absent path, a lost receipt, surviving links, exact limits and unsafe files. Compare submitted scope, resolved effects, receipt identity and final bytes. Repeat the citation race in M04 and restricted review in M05.
 
 #### M02 Closure criteria
 
-- M02.CLOSE01: Verify the reviewed operation alone can publish, account for unknown outcomes and pass the fast gate.
+- M02.CLOSE01: Only the reviewed operation can publish
+
+  Verify the reviewed operation alone can publish, account for unknown outcomes and pass the fast gate.
 
 ### M03: Author and safely retire requirements
 
 #### M03 Tasks
 
-- M03.TASK01: Extend focused reads to named sections, choices, risks, impacts, reservations, incoming edges and specific ineligibility reasons.
-- M03.TASK02: Extend the typed editor to goals, rules, criteria, scenarios, steps, keyed examples, explicit links, narrative fields and track.
-- M03.TASK03: Support impact ordering, explicit absence, risk responses, protected unlinking and removal with monotone allocation.
-- M03.TASK04: Add sourced questions, answers, deferrals, supersession and amendment transitions with independent authority checks.
+- M03.TASK01: Extend focused reads to every part of a record
+
+  Extend focused reads to named sections, choices, risks, impacts, reservations, incoming edges and specific ineligibility reasons.
+
+- M03.TASK02: Extend the typed editor to every part of the requirements
+
+  Extend the typed editor to goals, rules, criteria, scenarios, steps, keyed examples, explicit links, narrative fields and track.
+
+- M03.TASK03: Support impacts, risk responses and protected removal
+
+  Support impact ordering, explicit absence, risk responses, protected unlinking and removal with monotone allocation.
+
+- M03.TASK04: Add the transitions of questions, decisions and amendments
+
+  Add sourced questions, answers, deferrals, supersession and amendment transitions with independent authority checks.
 
 #### M03 Validations
 
-- M03.VAL01 (AC-02, AC-03, AC-04, AC-05, AC-06, AC-07, AC-08): Run TestAuthorRequirements in ./internal/cli with identical slugs, missing or incomplete targets, alias batches, compact EOF, Portuguese CRLF and duplicate example values.
-- M03.VAL02 (AC-10, AC-11, AC-12, AC-13, AC-28): Run TestAuthorDependencies in ./internal/spec for similar responses, supersession, unknown dependencies, protected subjects, explicit unlink and retirement of the highest and last impacts.
-  Prove the same batch with the unlink omitted publishes nothing. Verify a later addition cannot reuse a suffix after a clean checkout.
+- M03.VAL01 (AC-02, AC-03, AC-04, AC-05, AC-06, AC-07, AC-08): Run TestAuthorRequirements in ./internal/cli
+
+  With identical slugs, missing or incomplete targets, alias batches, compact EOF, Portuguese CRLF and duplicate example values.
+
+- M03.VAL02 (AC-10, AC-11, AC-12, AC-13, AC-28): Run TestAuthorDependencies in ./internal/spec
+
+  Run TestAuthorDependencies in ./internal/spec for similar responses, supersession, unknown dependencies, protected subjects, explicit unlink and retirement of the highest and last impacts. Prove the same batch with the unlink omitted publishes nothing. Verify a later addition cannot reuse a suffix after a clean checkout.
 
 #### M03 Closure criteria
 
-- M03.CLOSE01: Confirm each observed effect and unaffected neighbor, exercise refusals and pass the fast gate.
+- M03.CLOSE01: Confirm each observed effect and unaffected neighbor, exercise refusals and pass the fast gate
 
 ### M04: Edit research and plans within the approved scope
 
 #### M04 Tasks
 
-- M04.TASK01: Fill research slots, manage sources, preserve reference material and protect citations in either dependent record.
-- M04.TASK02: Manage plan sections, decisions, milestone groups, tasks, impact responses, validations and final checks with explicit placeholder handling.
-- M04.TASK03: Require scoped approvals and invalidate affected approvals on amendments before execution. Protect pinned inputs from the first execution byte.
+- M04.TASK01: Fill a research and protect what other records cite
+
+  Fill research slots, manage sources, preserve reference material and protect citations in either dependent record.
+
+- M04.TASK02: Manage every part of a plan
+
+  Manage plan sections, decisions, milestone groups, tasks, impact responses, validations and final checks with explicit placeholder handling.
+
+- M04.TASK03: Require scoped approvals and invalidate affected approvals on amendments before execution
+
+  Protect pinned inputs from the first execution byte.
 
 #### M04 Validations
 
-- M04.VAL01 (AC-11, AC-14, AC-22, AC-32): Run TestAuthorResearch in ./internal/cli with research-first creation, a filled slot, same-number decisions and both orders of competing citation and removal.
-- M04.VAL02 (AC-09, AC-15, AC-27): Run TestAuthorPlan in ./internal/cli to fill a partial plan, renew affected decisions and refuse a later change even before the first event.
+- M04.VAL01 (AC-11, AC-14, AC-22, AC-32): Run TestAuthorResearch in ./internal/cli
+
+  With research-first creation, a filled slot, same-number decisions and both orders of competing citation and removal.
+
+- M04.VAL02 (AC-09, AC-15, AC-27): Run TestAuthorPlan in ./internal/cli
+
+  Run TestAuthorPlan in ./internal/cli to fill a partial plan, renew affected decisions and refuse a later change even before the first event.
 
 #### M04 Closure criteria
 
-- M04.CLOSE01: Verify the chain from research to approved scope and plan without generating evidence and pass the fast gate.
+- M04.CLOSE01: Verify the chain from research to approved scope and plan
+
+  Verify the chain from research to approved scope and plan without generating evidence and pass the fast gate.
 
 ### M05: Keep execution and independent review separate
 
 #### M05 Tasks
 
-- M05.TASK01: Verify execution commands against pinned revisions, scoped events, corrections, findings and the guarded authoring contract.
-- M05.TASK02: Expose pending evaluation fields by round and subject separately from official results. Support findings, withdrawals, proposed decisions, evidence and verdict.
-- M05.TASK03: Complete a reviewed round and regenerate its index together, preserving prior rounds and withdrawn ID reservations.
+- M05.TASK01: Verify the execution commands against the authoring contract
+
+  Verify execution commands against pinned revisions, scoped events, corrections, findings and the guarded authoring contract.
+
+- M05.TASK02: Expose pending evaluation fields by round and subject separately from official results
+
+  Support findings, withdrawals, proposed decisions, evidence and verdict.
+
+- M05.TASK03: Complete a reviewed round and regenerate its index together
+
+  Complete a reviewed round and regenerate its index together, preserving prior rounds and withdrawn ID reservations.
 
 #### M05 Validations
 
-- M05.VAL01 (AC-16, AC-27): Run TestAuthorExecution in ./internal/cli with reopening, repair, correction, history deletion and changed pins.
-- M05.VAL02 (AC-17, AC-30, AC-32): Run TestAuthorReview in ./internal/cli with a complete then partial round, an attempted executor resolution, a restricted checkout and a lost archive-free proposal.
+- M05.VAL01 (AC-16, AC-27): Run TestAuthorExecution in ./internal/cli
+
+  With reopening, repair, correction, history deletion and changed pins.
+
+- M05.VAL02 (AC-17, AC-30, AC-32): Run TestAuthorReview in ./internal/cli
+
+  With a complete then partial round, an attempted executor resolution, a restricted checkout and a lost archive-free proposal.
 
 #### M05 Closure criteria
 
-- M05.CLOSE01: Compare old rounds byte for byte, verify the authoritative verdict and generated index and pass the fast gate.
+- M05.CLOSE01: Compare old rounds byte for byte and verify the index
+
+  Compare old rounds byte for byte, verify the authoritative verdict and generated index and pass the fast gate.
 
 ### M06: Support the surrounding skills within their write boundaries
 
 #### M06 Tasks
 
-- M06.TASK01: Provide typed ADR, catalog and navigation edits with path-specific preflight, results and recovery.
-- M06.TASK02: Provide disposable preview preparation and validation. Return a read-only challenge handoff for a named destination.
+- M06.TASK01: Provide typed ADR, catalog and navigation edits with path-specific preflight, results and recovery
+
+- M06.TASK02: Provide disposable preview preparation and validation
+
+  Return a read-only challenge handoff for a named destination.
 
 #### M06 Validations
 
-- M06.VAL01 (AC-18, AC-20, AC-21): Run TestAuthorPortal in ./internal/cli with an interrupted ADR write, catalog conflict, exact remaining work, unrelated link and substituted scope.
-- M06.VAL02 (AC-19, AC-25): Run TestAuthorBoundaries in ./internal/cli with a required notice, symlink, unsafe location, role escalation and byte comparison of all protected paths.
+- M06.VAL01 (AC-18, AC-20, AC-21): Run TestAuthorPortal in ./internal/cli
+
+  With an interrupted ADR write, catalog conflict, exact remaining work, unrelated link and substituted scope.
+
+- M06.VAL02 (AC-19, AC-25): Run TestAuthorBoundaries in ./internal/cli
+
+  With a required notice, symlink, unsafe location, role escalation and byte comparison of all protected paths.
 
 #### M06 Closure criteria
 
-- M06.CLOSE01: Demonstrate recovery without a duplicate ADR or unintended file changes and pass the fast gate.
+- M06.CLOSE01: Demonstrate recovery without a duplicate ADR or unintended file changes and pass the fast gate
 
 ### M07: Read and trace impacts in both languages
 
 #### M07 Tasks
 
-- M07.TASK01: Expose read-only impact, link, reservation and diagnostic data from the shared inspection and regenerate the TypeScript contract.
-- M07.TASK02: Align impact rows with the requirements layout. Add keyboard navigation and a Trace selection independent of criteria.
-- M07.TASK03: Exercise long text, linked and unlinked records, missing and unavailable plans, invalid links and source navigation.
+- M07.TASK01: Expose the shared inspection data and regenerate the contract
+
+  Expose read-only impact, link, reservation and diagnostic data from the shared inspection and regenerate the TypeScript contract.
+
+- M07.TASK02: Align impact rows with the requirements layout
+
+  Add keyboard navigation and a Trace selection independent of criteria.
+
+- M07.TASK03: Exercise long text, missing plans and source navigation
+
+  Exercise long text, linked and unlinked records, missing and unavailable plans, invalid links and source navigation.
 
 #### M07 Validations
 
-- M07.VAL01 (AC-02, AC-09, AC-24, AC-29): Run TestAPIContract in ./internal/ui and `make web-check`. Verify direction, exact lines, broken-link behavior, plan states and unchanged progress.
-- M07.VAL02 (AC-24, AC-35): Run `make test-ui` with both record shapes at 360 and 1280 pixels, light and dark themes, English and Portuguese.
-  Verify visible keyboard focus and no horizontal page overflow. Open every converted requirements record with the current UI and compare its impact IDs.
+- M07.VAL01 (AC-02, AC-09, AC-24, AC-29): Run TestAPIContract in ./internal/ui and `make web-check`
+
+  Verify direction, exact lines, broken-link behavior, plan states and unchanged progress.
+
+- M07.VAL02 (AC-24, AC-35): Run `make test-ui`
+
+  With both record shapes at 360 and 1280 pixels, light and dark themes, English and Portuguese. Verify visible keyboard focus and no horizontal page overflow. Open every converted requirements record with the current UI and compare its impact IDs.
 
 #### M07 Closure criteria
 
-- M07.CLOSE01: Confirm the UI remains read-only, matches the CLI and passes browser checks and the fast gate.
+- M07.CLOSE01: Confirm the UI remains read-only, matches the CLI and passes browser checks and the fast gate
 
 ### M08: Deliver executable guidance and living documentation
 
 #### M08 Tasks
 
-- M08.TASK01: Supply the tested operation matrix, complete opt-in calls and authority boundaries in all eight installed skills. Sync managed assets.
-- M08.TASK02: Exercise installed commands from an empty project and an upgraded project without filling documents or constructing proposals behind the agent’s back.
-- M08.TASK03: Publish the local guides, examples and proposed ADR covering the new format, approval, recovery and distribution.
+- M08.TASK01: Supply the operation matrix and calls in all eight skills
+
+  Supply the tested operation matrix, complete opt-in calls and authority boundaries in all eight installed skills. Sync managed assets.
+
+- M08.TASK02: Exercise installed commands in an empty and an upgraded project
+
+  Exercise installed commands from an empty project and an upgraded project without filling documents or constructing proposals behind the agent’s back.
+
+- M08.TASK03: Publish the guides, the examples and the proposed ADR
+
+  Publish the local guides, examples and proposed ADR covering the new format, approval, recovery and distribution.
 
 #### M08 Validations
 
-- M08.VAL01 (AC-01, AC-26, AC-31, AC-32): Run TestInstalledSkillCommands in ./internal/cli and `make test-upgrade` against both permitted calls and refusal boundaries. Check older capabilities before any project access.
-- M08.VAL02 (AC-19, AC-26, AC-34): Run `make docs-check`, `bin/faber docs check --json` and `bin/faber adr check 0018 --json`. Inspect the local site and verify guidance on unsupported formats.
+- M08.VAL01 (AC-01, AC-26, AC-31, AC-32): Run TestInstalledSkillCommands and `make test-upgrade`
+
+  Run TestInstalledSkillCommands in ./internal/cli and `make test-upgrade` against both permitted calls and refusal boundaries. Check older capabilities before any project access.
+
+- M08.VAL02 (AC-19, AC-26, AC-34): Run `make docs-check`, `bin/faber docs check --json` and `bin/faber adr check 0018 --json`
+
+  Inspect the local site and verify guidance on unsupported formats.
 
 #### M08 Closure criteria
 
-- M08.CLOSE01: Compare all installed and embedded files, document unaccepted operations accurately and pass the fast gate.
+- M08.CLOSE01: Compare all installed and embedded files
+
+  Compare all installed and embedded files, document unaccepted operations accurately and pass the fast gate.
 
 ### M09: Assess real operators and separate adoption decisions
 
 #### M09 Tasks
 
-- M09.TASK01: Freeze the operation matrix, fresh tasks, expected effects, environments, instrumentation and failure criteria against the candidate.
-- M09.TASK02: Run and assess the four model and shell combinations per operation, including lost replies, conflicts and the reviewer without private files.
-- M09.TASK03: Report outcomes by operation and collect independent assessments. Keep any unaccepted operation opt-in.
+- M09.TASK01: Freeze the operation matrix, the tasks and the failure criteria
+
+  Freeze the operation matrix, fresh tasks, expected effects, environments, instrumentation and failure criteria against the candidate.
+
+- M09.TASK02: Run the four model and shell combinations per operation
+
+  Run and assess the four model and shell combinations per operation, including lost replies, conflicts and the reviewer without private files.
+
+- M09.TASK03: Report outcomes by operation and collect independent assessments
+
+  Keep any unaccepted operation opt-in.
 
 #### M09 Validations
 
-- M09.VAL01 (AC-20, AC-23, AC-26, AC-30, AC-31, AC-33): Run `codex exec` with gpt-6.2-sol and `claude -p` with claude-haiku-5-5 through isolated Bash and Zsh sessions.
-  Compare request, proposal, effects, retries, actual writer state, observed output and final report separately. Missing model identity, missing exposure or missing proof remains visible and blocks that recommendation.
-- M09.VAL02 (AC-33, AC-37): Run TestOperationAdoption in ./internal/cli and independently check the evidence for every matrix cell.
-  Exercise a passing addition alongside a failed removal, each missing environment, a false claim, a wrong write, a missing independent assessment and absent owner acceptance. Verify no acceptance transfers to a sibling operation.
+- M09.VAL01 (AC-20, AC-23, AC-26, AC-30, AC-31, AC-33): Run both agents through isolated Bash and Zsh sessions
+
+  Run `codex exec` with gpt-6.2-sol and `claude -p` with claude-haiku-5-5 through isolated Bash and Zsh sessions. Compare request, proposal, effects, retries, actual writer state, observed output and final report separately. Missing model identity, missing exposure or missing proof remains visible and blocks that recommendation.
+
+- M09.VAL02 (AC-33, AC-37): Run TestOperationAdoption and check its evidence
+
+  Run TestOperationAdoption in ./internal/cli and independently check the evidence for every matrix cell. Exercise a passing addition alongside a failed removal, each missing environment, a false claim, a wrong write, a missing independent assessment and absent owner acceptance. Verify no acceptance transfers to a sibling operation.
 
 #### M09 Closure criteria
 
-- M09.CLOSE01: Account for every required trial and its limits, retain the pilot unchanged and pass the fast gate. Do not infer a default from this milestone.
+- M09.CLOSE01: Account for every required trial and its limits, retain the pilot unchanged and pass the fast gate
+
+  Do not infer a default from this milestone.
 
 ## 5. Final Validation
 
 ### Local
 
-- FINAL01: Run `make ci-full`, `make test-ui`, `make test-portal` and `make fuzz` on the integrated candidate. Inspect named passes, coverage and actual exits.
-- FINAL02: Verify every dated record, original mapping and pin, the installed operation matrix, current documentation, browser results and model evidence against the final diff. Inspect `git diff --check` and new files.
-- FINAL03: Account for every criterion and risk, verify the execution log and submit the identified complete local diff for independent review. Reopen affected items after findings, then verify repairs and the final indexed verdict separately.
+- FINAL01: Run `make ci-full`, `make test-ui`, `make test-portal` and `make fuzz` on the integrated candidate
+
+  Inspect named passes, coverage and actual exits.
+
+- FINAL02: Verify every record, pin and result against the final diff
+
+  Verify every dated record, original mapping and pin, the installed operation matrix, current documentation, browser results and model evidence against the final diff. Inspect `git diff --check` and new files.
+
+- FINAL03: Account for every criterion and submit the diff for review
+
+  Account for every criterion and risk, verify the execution log and submit the identified complete local diff for independent review. Reopen affected items after findings, then verify repairs and the final indexed verdict separately.

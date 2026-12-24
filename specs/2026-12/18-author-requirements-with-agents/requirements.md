@@ -1,4 +1,5 @@
-<!-- faber:requirements v7 en -->
+<!-- faber:requirements v8 en -->
+
 # Requirements — author requirements with agents
 
 - **Track** architectural
@@ -418,6 +419,7 @@ Each example assumes an eligible copy with no binding choice on the affected ite
 - AC-23 (FR-11, FR-16, FR-17, NFR-01): Limit a literal correction to one parsed outline
 
   #### Scenario: A one-column table and another AC contain the same value
+
   - Given the one-column guide example in section 2 with CRLF, padded cells and an additional value `an unknown reference suffix`
   - And another AC has the same outline and the original value
   - When I preview and publish the value-only correction
@@ -574,15 +576,19 @@ Each example assumes an eligible copy with no binding choice on the affected ite
 - RISK-01: A structurally valid rewrite can lose an example or transfer coverage.
   - Mitigation (FR-10, FR-11, FR-16): Restrict the target and compare all unrequested content.
   - Check (AC-09, AC-10): Exercise a lost row, a duplicate and a changed link.
+
 - RISK-02: A stale writer or automatic retry can overwrite intervening work.
   - Mitigation (FR-12, FR-14, FR-18, FR-19, NFR-03): Reconcile expected and observed revisions under the original authority.
   - Check (AC-13, AC-14, AC-18, AC-26, AC-27, AC-30): Race writers, lose replies, let the writer outlive the client, change a proposal and restore an earlier digest.
+
 - RISK-03: A convenient transport for one agent may cost others more effort than a patch.
   - Mitigation (FR-15): Keep direct editing as a control and measure each task.
   - Check (AC-17): Require evidence before adopting a default.
+
 - RISK-04: A generated ID can make an unsupported decision look authoritative.
   - Mitigation (FR-08, NFR-04): Resolve only explicit links and leave approvals to the person.
   - Check (AC-08, AC-15, AC-19): Reject a wrong family and preserve a decision inside a pending record.
+
 - RISK-05: A plausible selector can reach a different example and still yield a valid document.
   - Mitigation (FR-12, FR-14, FR-16, FR-17): Keep the author's selector, resolve parsed names before testing the old value and review the complete row.
   - Check (AC-23, AC-24, AC-25, AC-28, AC-29): Exercise a prefix, repeated keys, a mistaken valid key, normalized titles, a shifted table and identical candidate bytes.
@@ -597,7 +603,7 @@ Each example assumes an eligible copy with no binding choice on the affected ite
 - **Accepted Trade-offs and Mitigations**
   - A narrow correction can refuse an otherwise plausible edit. Show the row and the reason, preserve provenance and ask for clarification.
   - Reconciliation costs another read. Establish that the writer has finished and verify every effect at one revision. Preserve partial or conflicting work for the owner.
-- **Residual Dissent and Falsifiers** — A guarded Markdown edit may be simpler. Compare it under equivalent publication conditions before recommending a default. A redirected edit, lost peer work or a second write while the first can still publish invalidates the proposal. The owner confirmed [AMD-01](#amd-01) before planning and answered [Q-01](#q-01) and [Q-03](#q-03) after approving the plan.
+- **Residual Dissent and Falsifiers** — A guarded Markdown edit may be simpler. Compare it under equivalent publication conditions before recommending a default. A redirected edit, lost peer work or a second write while the first can still publish invalidates the proposal. The owner confirmed [DEC-11](#dec-11) before planning and answered [Q-01](#q-01) and [Q-03](#q-03) after approving the plan.
 
 ## 10. Decisions and Open Questions
 
@@ -608,7 +614,7 @@ Each example assumes an eligible copy with no binding choice on the affected ite
 **Which transport should become the default for agents?**
 
 - **For** Owner
-- Affects FR-05, FR-07, FR-08, FR-15
+- **Affects** FR-05, FR-07, FR-08, FR-15
 
 **Impact** A committed input contract will spread through skills and consuming repositories.
 
@@ -619,7 +625,7 @@ Each example assumes an eligible copy with no binding choice on the affected ite
 **How far should the first writer reach?**
 
 - **For** Owner
-- Affects FR-04, FR-06, FR-10, NG-02, NG-03
+- **Affects** FR-04, FR-06, FR-10, NG-02, NG-03
 
 **Impact** Editing a decided record or altering a relationship can require an amendment and renewed approval.
 
@@ -630,7 +636,7 @@ Each example assumes an eligible copy with no binding choice on the affected ite
 **What would justify changing the skill default?**
 
 - **For** Owner
-- Affects FR-15, RISK-03
+- **Affects** FR-15, RISK-03
 
 **Impact** Guided sessions exposed real failures. They leave cold discovery, the cost of recovery and performance across models unresolved.
 
@@ -642,7 +648,7 @@ Each example assumes an eligible copy with no binding choice on the affected ite
 
 **Design for the agent operating the CLI and the person reading the record**
 
-- Affects G-01, G-02, G-04, FR-15
+- **Affects** G-01, G-02, G-04, FR-15
 - **Decided by** Owner
 - **Date** 2026-12-18
 
@@ -652,8 +658,8 @@ The owner requested investigation, external research and adversarial scrutiny wi
 
 **Compare working interfaces before choosing the permanent one**
 
-- Answers [Q-02](#q-02)
-- Affects FR-04, FR-05, FR-06, FR-10, FR-15, NG-02, NG-03, NG-04
+- **Answers** [Q-02](#q-02)
+- **Affects** FR-04, FR-05, FR-06, FR-10, FR-15, NG-02, NG-03, NG-04
 - **Decided by** Owner
 - **Date** 2026-12-18
 
@@ -663,7 +669,7 @@ The owner approved the pilot scope and requested real agents using executable al
 
 **Bring both cell selection rules into the draft for review**
 
-- Affects FR-05, FR-10, FR-12, FR-16, FR-17, RISK-05
+- **Affects** FR-05, FR-10, FR-12, FR-16, FR-17, RISK-05
 - **Decided by** Owner
 - **Date** 2026-12-18
 
@@ -673,7 +679,7 @@ After [REF-16](research.md) and [REF-17](research.md), the owner asked to consol
 
 **Include recovery and concurrency in the same pre-planning review**
 
-- Affects FR-12, FR-13, FR-14, FR-18, FR-19, NFR-03, RISK-02
+- **Affects** FR-12, FR-13, FR-14, FR-18, FR-19, NFR-03, RISK-02
 - **Decided by** Owner
 - **Date** 2026-12-18
 
@@ -683,8 +689,8 @@ The owner requested consolidation of the communication and concurrency findings.
 
 **Send one JSON array to the requirements editor**
 
-- Answers [Q-01](#q-01)
-- Affects FR-01, FR-05, FR-07, FR-08, FR-15
+- **Answers** [Q-01](#q-01)
+- **Affects** FR-01, FR-05, FR-07, FR-08, FR-15
 - **Decided by** Owner
 - **Date** 2026-12-18
 
@@ -694,8 +700,8 @@ Use `faber requirements edit <dated-id> --input -` with the base and preview or 
 
 **Compare each task separately before recommending adoption**
 
-- Answers [Q-03](#q-03)
-- Affects FR-15, AC-17, RISK-03
+- **Answers** [Q-03](#q-03)
+- **Affects** FR-15, AC-17, RISK-03
 - **Decided by** Owner
 - **Date** 2026-12-18
 
@@ -703,16 +709,13 @@ Freeze the protocol before collection. Start with 180 sessions across nine tasks
 
 Any unintended publication disqualifies the variant. For every task, match or exceed the final semantic success of the strongest productive safe alternative. Also improve first-attempt success by at least 10 percentage points or tie it with at least 20% fewer median total tokens including retries. Missing evidence or reversals across environments leave the result inconclusive. Keep the skill default unchanged until the owner separately accepts adoption after reviewing the results.
 
-### Amendments
-
-#### AMD-01
+#### DEC-11
 
 **Remove Examples from literal passage matching**
 
-- Changes FR-10, AC-09
-- **Changed** 2026-12-18
-- **Confirmed by** Owner
-- **Confirmed** 2026-12-18
+- **Affects** FR-10, AC-09
+- **Decided by** Owner
+- **Date** 2026-12-18
 - **Source** Owner approval of the consolidated scope explicitly including AMD-01, with Q-01 and Q-03 left open.
 
 **Before** A unique literal occurrence inside an item could change part of an example value.
@@ -722,3 +725,5 @@ Any unintended publication disqualifies the variant. For every task, match or ex
 **Why** A longer neighboring value blocked a requested correction. A different row could later acquire the only remaining occurrence.
 
 **Impact** The original trials still describe the earlier rule. [DEC-03](#dec-03) requested the revised draft. The plan must cover both cell selectors and exclude table edits through prose replacement. No plan, execution or review existed at the time of the change.
+
+This was AMD-01 until the records changed their format.

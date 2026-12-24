@@ -1,4 +1,5 @@
-<!-- faber:requirements v7 en -->
+<!-- faber:requirements v8 en -->
+
 # Requirements — update docs portal
 
 - **Track** architectural
@@ -230,21 +231,28 @@ Eight portals in the maintainer's other repositories were inspected on 2026-12-1
   - Mitigation (FR-04): Never take over an unrecorded file, even with `--force`.
   - Mitigation (NFR-01, NFR-02): Restrict managed paths and reject any other path under `docs/` in the manifest.
   - Check (AC-08): Run normal and forced updates against an unrecorded site.
+
 - RISK-02: A conflict in the portal now blocks the update of the skills.
   - Mitigation (FR-03, FR-06): The customization keeps a team out of the portal files, the report names the file, and `--force` or a restore from Git resolves it.
   - Check (AC-03): Refuse the entire batch before writing the skill.
   - Check (AC-04): Replace both files with force.
+
 - RISK-03: `faber check` becomes stricter for a team that edits a portal file.
   - Mitigation (FR-09, FR-13): That is the rule for every managed file. The documentation page says where a change belongs, and `faber docs eject` is the way out.
+
 - RISK-04: Dividing `docs/index.html` between the team and Faber changes how the page loads its scripts.
   - Mitigation (NFR-04): Keep the metadata static.
   - Check (AC-15): Run the three browser checks on this repository.
+
 - RISK-05: A starter file can need a change in a later release, and no update reaches it.
   - Mitigation: The team's page stays as small as it can be, and the release notes name such a change.
+
 - RISK-06: A portal of an earlier release stays behind until its team follows the guide.
   - Mitigation (FR-10, FR-11): `faber docs init` names the steps, and the release notes repeat them.
+
 - RISK-07: A team that wants other versions of the libraries cannot stay on a recorded portal.
   - Mitigation (FR-09): It ejects and owns the site. One such portal exists.
+
 - RISK-08: Moving this repository's own portal could change the public site.
   - Check (AC-15): Compare the customization before and after.
 
@@ -258,8 +266,8 @@ No question of scope is open. The owner decided each point on 2026-12-14 and app
 
 **Update the portal with the harness**
 
-- Affects FR-02, G-02
-- **Origin** Historical
+- **Affects** FR-02, G-02
+- **Origin** historical
 - **Decided by** Owner
 - **Date** 2026-12-14
 
@@ -269,8 +277,8 @@ The portal is updated by `faber update`, and no `faber docs update` exists. A fi
 
 **Check the managed portal files**
 
-- Affects FR-05
-- **Origin** Historical
+- **Affects** FR-05
+- **Origin** historical
 - **Decided by** Owner
 - **Date** 2026-12-14
 
@@ -280,8 +288,8 @@ The portal is updated by `faber update`, and no `faber docs update` exists. A fi
 
 **Separate team customizations from managed files**
 
-- Affects FR-06, FR-08, G-04
-- **Origin** Historical
+- **Affects** FR-06, FR-08, G-04
+- **Origin** historical
 - **Decided by** Owner
 - **Date** 2026-12-14
 
@@ -291,8 +299,8 @@ The customization gets its own place. The alternative stops on every customized 
 
 **Resolve conflicts for the whole batch**
 
-- Affects FR-03, RISK-02
-- **Origin** Historical
+- **Affects** FR-03, RISK-02
+- **Origin** historical
 - **Decided by** Owner
 - **Date** 2026-12-14
 
@@ -302,8 +310,8 @@ A conflict is resolved for the whole batch with `--force`. No choice file by fil
 
 **Provide an explicit way to leave**
 
-- Affects FR-09, G-05, RISK-07
-- **Origin** Historical
+- **Affects** FR-09, G-05, RISK-07
+- **Origin** historical
 - **Decided by** Owner
 - **Date** 2026-12-14
 
@@ -313,8 +321,8 @@ A team leaves a recorded portal with `faber docs eject` (FR-09). Dropping the re
 
 **Create starter files only during initialization**
 
-- Affects FR-06, FR-07
-- **Origin** Historical
+- **Affects** FR-06, FR-07
+- **Origin** historical
 - **Decided by** Owner
 - **Date** 2026-12-14
 
@@ -322,17 +330,14 @@ A team leaves a recorded portal with `faber docs eject` (FR-09). Dropping the re
 
 The plan and its decision record decide which of today's files are portal files and which are starter files, and how `docs/index.html` is divided.
 
-### Amendments
-
-#### AMD-01
+#### DEC-16
 
 **Use the reserved directory as the ownership boundary**
 
-- Changes NFR-02
-- **Origin** Historical
-- **Recorded** 2026-12-14
-- **Confirmation** Unrecorded
-- **Source** Plan section 2 and REV-004
+- **Affects** NFR-02
+- **Decided by** unrecorded
+- **Date** 2026-12-14
+- **Origin** historical
 
 **Before** The manifest accepts a fixed list of portal paths, the ones the binary ships. A manifest that records any other path under `docs/` is refused, so an update can never take a team page.
 
@@ -342,16 +347,16 @@ The plan and its decision record decide which of today's files are portal files 
 
 **Impact** 2026-12-14 · The original note under NFR-02 records the directory rule from [the plan](plan.md). The independent [review](review.md) tracks the change as REV-004. A hand-edited manifest inside the reserved directory remains a risk.
 
-#### AMD-02
+This was AMD-01 until the records changed their format. Nobody recorded a confirmation. Source: Plan section 2 and REV-004.
+
+#### DEC-17
 
 **Let teams disable web fonts without ejecting the portal**
 
-- Changes FR-08
-- **Origin** Historical
-- **Changed** 2026-12-14
-- **Confirmed by** Owner
-- **Confirmed** 2026-12-14
-- **Source** Dated note under the original FR-08 and REV-008 in evaluations 3 and 4
+- **Affects** FR-08
+- **Decided by** Owner
+- **Date** 2026-12-14
+- **Origin** historical
 
 **Before** [DEC-09](plan.md#dec-09) placed the font request in the managed theme as an `@import`. A team could only remove it permanently by ejecting the portal.
 
@@ -360,3 +365,5 @@ The plan and its decision record decide which of today's files are portal files 
 **Why** REV-008 identified teams that cannot contact Google Fonts. [EVAL-003](review.md#eval-003) left the choice to the owner. [EVAL-004](review.md#eval-004) recorded the owner's choice later that day.
 
 **Impact** Commit `ee62645` moved the request to the loader. The reviewer found no request to Google with fonts disabled. [EV-008](execution.md#ev-008) records the repeated final checks on `48f69b1`.
+
+This was AMD-02 until the records changed their format. Source: Dated note under the original FR-08 and REV-008 in evaluations 3 and 4.

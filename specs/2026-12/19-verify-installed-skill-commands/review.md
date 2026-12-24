@@ -1,36 +1,41 @@
 <!-- faber:review v8 en -->
-# Independent review — verify installed skill commands
+
+# Review — verify installed skill commands
 
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Execution** [execution.md](execution.md)
 
 ## 1. Verdict
 
+<!-- Faber computes this section from section 2. -->
+
 **The seven findings are resolved**
 
-- **Verdict** APPROVED · [EVAL-002](#eval-002)
+- **Verdict** approved · [EVAL-002](#eval-002)
 - **Reviewed** 2026-12-19 on e4e9827, uncommitted
-- **Limit** none stated · [EVAL-002](#eval-002)
+- **Limit** none stated
 
 ### Findings
 
-- [x] [REV-001](#rev-001) [MAJOR]: The text writer can exceed the JSON receipt limit · resolved in [EVAL-002](#eval-002)
-- [x] [REV-002](#rev-002) [MINOR]: Focus advertises an oversized draft as eligible · resolved in [EVAL-002](#eval-002)
-- [x] [REV-003](#rev-003) [MAJOR]: Shared commands mask missing instructions · resolved in [EVAL-002](#eval-002)
-- [x] [REV-004](#rev-004) [MAJOR]: A review gate can claim space before preparation · resolved in [EVAL-002](#eval-002)
-- [x] [REV-005](#rev-005) [BLOCKER]: CSS image alternatives escape resource checks · resolved in [EVAL-002](#eval-002)
-- [x] [REV-006](#rev-006) [MAJOR]: The guard rejects valid offline content · resolved in [EVAL-002](#eval-002)
-- [x] [REV-007](#rev-007) [MINOR]: The installation inventory and package diagram lag the change · resolved in [EVAL-002](#eval-002)
+- [x] [REV-001](#rev-001) (major): The text writer can exceed the JSON receipt limit · resolved in [EVAL-002](#eval-002)
+- [x] [REV-002](#rev-002) (minor): Focus advertises an oversized draft as eligible · resolved in [EVAL-002](#eval-002)
+- [x] [REV-003](#rev-003) (major): Shared commands mask missing instructions · resolved in [EVAL-002](#eval-002)
+- [x] [REV-004](#rev-004) (major): A review gate can claim space before preparation · resolved in [EVAL-002](#eval-002)
+- [x] [REV-005](#rev-005) (blocker): CSS image alternatives escape resource checks · resolved in [EVAL-002](#eval-002)
+- [x] [REV-006](#rev-006) (major): The guard rejects valid offline content · resolved in [EVAL-002](#eval-002)
+- [x] [REV-007](#rev-007) (minor): The installation inventory and package diagram lag the change · resolved in [EVAL-002](#eval-002)
 
 ### Criteria
 
-- **Passed** AC-01–AC-04 · [EVAL-002](#eval-002)
+- **Passed** AC-01–AC-04
 
 ### History
 
 | Evaluation | Reviewed | Verdict | Open |
 | --- | --- | --- | ---: |
-| [EVAL-002](#eval-002) The seven findings are resolved | 2026-12-19 on e4e9827, uncommitted | APPROVED | — |
-| [EVAL-001](#eval-001) The new commands work on the main path and have gaps on three others | 2026-12-19 on e4e9827, uncommitted | BLOCKED | 7 |
+| [EVAL-002](#eval-002) The seven findings are resolved | 2026-12-19 on e4e9827, uncommitted | approved | — |
+| [EVAL-001](#eval-001) The new commands work on the main path and have gaps on three others | 2026-12-19 on e4e9827, uncommitted | blocked | 7 |
 
 ## 2. Evaluations
 
@@ -38,7 +43,7 @@
 
 **The new commands work on the main path and have gaps on three others**
 
-- **Verdict** BLOCKED
+- **Verdict** blocked
 - **Reviewed** 2026-12-19 on e4e9827, uncommitted
 
 Three independent reviewers checked the recovery contract, the instructions a single agent receives, and offline rendering and adoption. The new commands worked on the main path. A text-mode write, a fresh review checkout and alternative image sources exposed gaps.
@@ -49,7 +54,7 @@ Three independent reviewers checked the recovery contract, the instructions a si
 
 **The text writer can exceed the JSON receipt limit**
 
-- **Severity** MAJOR
+- **Severity** major
 
 In `internal/cli/requirements_edit.go` a cell holding 360,000 greater-than signs appears twice in the receipt. The smaller repaired row fits reconciliation. The JSON path refuses the edit, but the text path publishes it. Budget the machine receipt for either output mode.
 
@@ -57,7 +62,7 @@ In `internal/cli/requirements_edit.go` a cell holding 360,000 greater-than signs
 
 **Focus advertises an oversized draft as eligible**
 
-- **Severity** MINOR
+- **Severity** minor
 
 In `internal/cli/requirements_show.go` both focus queries return eligible for a base one byte over 4 MiB. Share the writer's refusal with the index and item views.
 
@@ -65,7 +70,7 @@ In `internal/cli/requirements_show.go` both focus queries return eligible for a 
 
 **Shared commands mask missing instructions**
 
-- **Severity** MAJOR
+- **Severity** major
 
 In `internal/cli/skills_test.go` removing status and execution check from the execution skill alone leaves both command tests green. Require the needed commands in each installed file before deduplicating executions.
 
@@ -73,7 +78,7 @@ In `internal/cli/skills_test.go` removing status and execution check from the ex
 
 **A review gate can claim space before preparation**
 
-- **Severity** MAJOR
+- **Severity** major
 
 The review skill isolates builds in a clean checkout. A gate writing coverage into the unprepared temporary directory leaves files whose ownership the CLI must refuse. Verify protection and prepare authorized disposable paths first. Preserve the original checkout.
 
@@ -81,7 +86,7 @@ The review skill isolates builds in a clean checkout. A gate writing coverage in
 
 **CSS image alternatives escape resource checks**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 In `internal/portal/preview.go` a quoted `image-set` candidate referencing a missing image, a parent outside the tree or a remote address gets a file URL. Check each candidate, including prefixed syntax.
 
@@ -89,7 +94,7 @@ In `internal/portal/preview.go` a quoted `image-set` candidate referencing a mis
 
 **The guard rejects valid offline content**
 
-- **Severity** MAJOR
+- **Severity** major
 
 The same parser splits `srcset` on every comma, rejecting data images and query strings. It also treats commented CSS and inert JSON examples as loads. Test a valid first candidate and a forbidden second candidate.
 
@@ -97,7 +102,7 @@ The same parser splits `srcset` on every comma, rejecting data images and query 
 
 **The installation inventory and package diagram lag the change**
 
-- **Severity** MINOR
+- **Severity** minor
 
 The adoption and manifest diagrams still count two preview resources. The architecture diagram omits the portal import of spec. Update them and retire the obsolete executable-bit test name.
 
@@ -124,7 +129,7 @@ Requirements and correctness — compared the eight installed files with the wor
 
 **The seven findings are resolved**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-19 on e4e9827, uncommitted
 
 The three reviewers approved their scopes after corrections. The guard and the receipt agree across output modes. The installed skills lead to complete calls and the test detects an omission in a single file. Offline previews recognize the checked assets and reject missing and remote alternatives. No new finding remains open.

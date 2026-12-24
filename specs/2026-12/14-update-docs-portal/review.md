@@ -1,49 +1,54 @@
 <!-- faber:review v8 en -->
-# Independent review — update docs portal
+
+# Review — update docs portal
 
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Execution** [execution.md](execution.md)
 
 ## 1. Verdict
 
+<!-- Faber computes this section from section 2. -->
+
 **The last suggestion is resolved, and nothing is open**
 
-- **Verdict** APPROVED · [EVAL-007](#eval-007)
+- **Verdict** approved · [EVAL-007](#eval-007)
 - **Reviewed** 2026-12-14 on 7e9109b
-- **Limit** This verdict covers local verification. Remote CI, the pull request, the release and the published site are later phases and are not approved here. · [EVAL-007](#eval-007)
+- **Limit** This verdict covers local verification. Remote CI, the pull request, the release and the published site are later phases and are not approved here.
 
 ### Findings
 
-- [x] [REV-001](#rev-001) [MAJOR]: The browser check passes without the loader's wait in two runs of four · resolved in [EVAL-002](#eval-002)
-- [x] [REV-002](#rev-002) [MINOR]: `faber docs eject` rewrites the manifest without the version rule · resolved in [EVAL-002](#eval-002)
-- [x] [REV-003](#rev-003) [MINOR]: `docs init` finds a read-only starter directory after it has recorded the portal · resolved in [EVAL-002](#eval-002)
-- [x] [REV-004](#rev-004) [MINOR]: NFR-02 asks for a fixed list and the manifest accepts a directory · resolved in [EVAL-002](#eval-002)
-- [x] [REV-005](#rev-005) [MINOR]: Refusals and failure paths of `docs init` that no Go test holds · resolved in [EVAL-002](#eval-002)
-- [x] [REV-006](#rev-006) [MINOR]: Nothing tells a team that `docs/assets/faber/` is a reserved name · resolved in [EVAL-002](#eval-002)
-- [x] [REV-007](#rev-007) [MINOR]: Four statements say more than the code does · resolved in [EVAL-002](#eval-002)
-- [x] [REV-008](#rev-008) [SUGGESTION]: Three weak spots of the loader and the theme · resolved in [EVAL-004](#eval-004)
-- [x] [REV-009](#rev-009) [MINOR]: One row of the proof table names a test that cannot prove its claim · resolved in [EVAL-003](#eval-003)
-- [x] [REV-010](#rev-010) [SUGGESTION]: A development build cannot preview the two portal commands · resolved in [EVAL-003](#eval-003)
-- [x] [REV-011](#rev-011) [MINOR]: Nothing proves the limit of the wait for the fonts · resolved in [EVAL-005](#eval-005)
-- [x] [REV-012](#rev-012) [MINOR]: The plan's final validation names the revision before this commit · resolved in [EVAL-005](#eval-005)
-- [x] [REV-013](#rev-013) [MINOR]: The test of the tints sees one spelling of a literal color · resolved in [EVAL-006](#eval-006)
-- [x] [REV-014](#rev-014) [SUGGESTION]: Two other colors of a team still meet the shipped ones · resolved in [EVAL-006](#eval-006)
-- [x] [REV-015](#rev-015) [SUGGESTION]: A variable declared inside a rule carries a literal past the test · resolved in [EVAL-007](#eval-007)
+- [x] [REV-001](#rev-001) (major): The browser check passes without the loader's wait in two runs of four · resolved in [EVAL-002](#eval-002)
+- [x] [REV-002](#rev-002) (minor): `faber docs eject` rewrites the manifest without the version rule · resolved in [EVAL-002](#eval-002)
+- [x] [REV-003](#rev-003) (minor): `docs init` finds a read-only starter directory after it has recorded the portal · resolved in [EVAL-002](#eval-002)
+- [x] [REV-004](#rev-004) (minor): NFR-02 asks for a fixed list and the manifest accepts a directory · resolved in [EVAL-002](#eval-002)
+- [x] [REV-005](#rev-005) (minor): Refusals and failure paths of `docs init` that no Go test holds · resolved in [EVAL-002](#eval-002)
+- [x] [REV-006](#rev-006) (minor): Nothing tells a team that `docs/assets/faber/` is a reserved name · resolved in [EVAL-002](#eval-002)
+- [x] [REV-007](#rev-007) (minor): Four statements say more than the code does · resolved in [EVAL-002](#eval-002)
+- [x] [REV-008](#rev-008) (suggestion): Three weak spots of the loader and the theme · resolved in [EVAL-004](#eval-004)
+- [x] [REV-009](#rev-009) (minor): One row of the proof table names a test that cannot prove its claim · resolved in [EVAL-003](#eval-003)
+- [x] [REV-010](#rev-010) (suggestion): A development build cannot preview the two portal commands · resolved in [EVAL-003](#eval-003)
+- [x] [REV-011](#rev-011) (minor): Nothing proves the limit of the wait for the fonts · resolved in [EVAL-005](#eval-005)
+- [x] [REV-012](#rev-012) (minor): The plan's final validation names the revision before this commit · resolved in [EVAL-005](#eval-005)
+- [x] [REV-013](#rev-013) (minor): The test of the tints sees one spelling of a literal color · resolved in [EVAL-006](#eval-006)
+- [x] [REV-014](#rev-014) (suggestion): Two other colors of a team still meet the shipped ones · resolved in [EVAL-006](#eval-006)
+- [x] [REV-015](#rev-015) (suggestion): A variable declared inside a rule carries a literal past the test · resolved in [EVAL-007](#eval-007)
 
 ### Criteria
 
-- **Passed** AC-01–AC-16 · [EVAL-007](#eval-007)
+- **Passed** AC-01–AC-16
 
 ### History
 
 | Evaluation | Reviewed | Verdict | Open |
 | --- | --- | --- | ---: |
-| [EVAL-007](#eval-007) The last suggestion is resolved, and nothing is open | 2026-12-14 on 7e9109b | APPROVED | — |
-| [EVAL-006](#eval-006) The test of the tints sees every spelling, and one literal can still pass it | 2026-12-14 on cecf64e | APPROVED | 1 |
-| [EVAL-005](#eval-005) The limit of the wait is proved, and the test of the tints sees one spelling | 2026-12-14 on 48f69b1 | APPROVED | 2 |
-| [EVAL-004](#eval-004) A team can turn the fonts off, and nothing proves the limit of the wait for them | 2026-12-14 on ee62645 | APPROVED | 2 |
-| [EVAL-003](#eval-003) Only the fonts of the theme stay open, for the owner to decide | 2026-12-14 on cf99032 | APPROVED | 1 |
-| [EVAL-002](#eval-002) The wait of the loader is proved, and three small findings stay open | 2026-12-14 on 0a0daab | APPROVED | 3 |
-| [EVAL-001](#eval-001) The product does what the criteria ask, but the browser check cannot prove the loader's wait | Unrecorded on aef78ed | CHANGES_REQUESTED | 8 |
+| [EVAL-007](#eval-007) The last suggestion is resolved, and nothing is open | 2026-12-14 on 7e9109b | approved | — |
+| [EVAL-006](#eval-006) The test of the tints sees every spelling, and one literal can still pass it | 2026-12-14 on cecf64e | approved | 1 |
+| [EVAL-005](#eval-005) The limit of the wait is proved, and the test of the tints sees one spelling | 2026-12-14 on 48f69b1 | approved | 2 |
+| [EVAL-004](#eval-004) A team can turn the fonts off, and nothing proves the limit of the wait for them | 2026-12-14 on ee62645 | approved | 2 |
+| [EVAL-003](#eval-003) Only the fonts of the theme stay open, for the owner to decide | 2026-12-14 on cf99032 | approved | 1 |
+| [EVAL-002](#eval-002) The wait of the loader is proved, and three small findings stay open | 2026-12-14 on 0a0daab | approved | 3 |
+| [EVAL-001](#eval-001) The product does what the criteria ask, but the browser check cannot prove the loader's wait | unrecorded on aef78ed | changes requested | 8 |
 
 ## 2. Evaluations
 
@@ -51,8 +56,8 @@
 
 **The product does what the criteria ask, but the browser check cannot prove the loader's wait**
 
-- **Verdict** CHANGES_REQUESTED
-- **Reviewed** Unrecorded on aef78ed
+- **Verdict** changes requested
+- **Reviewed** unrecorded on aef78ed
 - **Limit** This verdict covers local verification. Remote CI, the pull request, the release and the published site are later phases and are not approved here.
 
 <!-- faber:reviewed content sha256:faad08a79f15729e04f9168768ce454cc3909b8dddf638cfcb063bd66237bbae -->
@@ -71,7 +76,7 @@ I audited the committed diff of the five commits, 57 files with 2852 lines added
 
 **The browser check passes without the loader's wait in two runs of four**
 
-- **Severity** MAJOR
+- **Severity** major
 
 The wait is at `internal/templates/assets/base/docs/assets/faber/portal.js:207-216`: the first plugin releases a page when every queued script has loaded or failed. The plan calls it the answer to a defect its prototype showed on every load, and M01.VAL01 names its proof: "Remove the wait from the loader and confirm the language check fails." The evidence line records that the script then fails.
 
@@ -87,7 +92,7 @@ Proof of a fix: one language file of the test arrives after a fixed delay, for e
 
 **`faber docs eject` rewrites the manifest without the version rule**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `EjectPortal` at `internal/updater/portal.go:128-157` never calls `manifest.CheckTransition`. `faber update` applies that rule at `internal/updater/run.go:123`, and `docs init` applies it before it records, at `internal/updater/portal.go:78-83`.
 
@@ -101,7 +106,7 @@ Proof of a fix: a test in which an older release and a development build run `do
 
 **`docs init` finds a read-only starter directory after it has recorded the portal**
 
-- **Severity** MINOR
+- **Severity** minor
 
 NFR-05 says every check runs before the first write. `checkParents` (`internal/updater/run.go:274-300`) covers the portal files and the manifest. The starter files have no such check: `portal.Init` creates them one by one at `internal/portal/portal.go:69-76`, after `initSite` has recorded the portal (`internal/cli/operations.go:320-330`).
 
@@ -115,7 +120,7 @@ Proof of a fix: a test with a read-only directory where a starter file belongs. 
 
 **NFR-02 asks for a fixed list and the manifest accepts a directory**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `requirements.md:66` reads "The manifest accepts a fixed list of portal paths, the ones the binary ships", and the first risk at line 105 leans on it. `PortalFile` (`internal/manifest/manifest.go:192-195`) accepts any file directly inside `docs/assets/faber/`, and `TestManagedNamespace` pins `docs/assets/faber/retired-plugin.js` as accepted. `plan.md:23` gives the reasons: `internal/manifest` may not import `internal/templates`, and a list would forget the files a release retires.
 
@@ -129,7 +134,7 @@ Proof of a fix: a dated note at NFR-02 that names the directory rule and where i
 
 **Refusals and failure paths of `docs init` that no Go test holds**
 
-- **Severity** MINOR
+- **Severity** minor
 
 Seven single mutations of `internal/updater/portal.go` and `internal/cli/cli.go` passed `go test` for the updater, the CLI, the portal, the audit, the manifest and the contract packages.
 
@@ -152,7 +157,7 @@ Proof of a fix: tests in `internal/updater` or `internal/cli` that fail under ea
 
 **Nothing tells a team that `docs/assets/faber/` is a reserved name**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `plan.md:23` says: "The directory name is reserved, and the documentation says so beside the rule for image topics." That rule sends durable images to `docs/assets/<topic>/`. It is stated in `docs/project/workspace.md:27`, in `docs/reference/checks.md:25`, in `specs/README.md` and in the `faber-docs` skill, and none of them excludes `faber` as a topic. The pages about the portal say that the files in the directory are Faber's, and never that a team should not add its own there.
 
@@ -164,7 +169,7 @@ Proof of a fix: one sentence where the topic rule is taught, and one in "Know wh
 
 **Four statements say more than the code does**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `AGENTS.md:23` and `plan.md:37` say `internal/updater` "owns every write of the manifest". `faber config set` writes it through `manifest.SetLanguages` (`internal/cli/config.go:61`, `internal/manifest/manifest.go:274`). What the updater owns is every write of `managed_files`.
 
@@ -180,7 +185,7 @@ Proof of a fix: the four texts changed, and `make docs-check` still passing.
 
 **Three weak spots of the loader and the theme**
 
-- **Severity** SUGGESTION
+- **Severity** suggestion
 
 A setting of the wrong type blanks the site. With `portal: { plugins: 'assets/js/team.js' }`, a string where a list belongs, `portal.js:186` throws before Docsify is queued, and the page shows the skip link and nothing else. The console names the line. Accepting one entry as a list of one, or skipping what is not a list with a console warning, would keep the site up.
 
@@ -243,7 +248,7 @@ A setting of the wrong type blanks the site. With `portal: { plugins: 'assets/js
 
 **The wait of the loader is proved, and three small findings stay open**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-14 on 0a0daab
 - **Limit** This verdict covers local verification. Remote CI, the pull request, the release and the published site are later phases and are not approved here.
 
@@ -264,7 +269,7 @@ A setting of the wrong type blanks the site. With `portal: { plugins: 'assets/js
 
 **One row of the proof table names a test that cannot prove its claim**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `docs/internals/architecture.md:125` reads "The portal commands follow the version rule of an update, and a newer binary may still eject" and names `TestPortalCommandsFollowTheVersionRule`. The table opens with "Every claim this documentation makes about the mechanics has a test that would fail if it stopped being true."
 
@@ -280,7 +285,7 @@ Proof of a fix: the row names `make test-upgrade` for the cases a development bu
 
 **A development build cannot preview the two portal commands**
 
-- **Severity** SUGGESTION
+- **Severity** suggestion
 
 From a development build on a harness that a release installed, `faber update --dry-run` shows its plan and ends with `Preview only. Install faber 0.4.0 or newer to apply` (`internal/updater/run.go:121-126`). `docs/guides/upgrades.md:161` documents that. `faber docs init --dry-run` and `faber docs eject --dry-run` exit 1 with `a dev build cannot write to a harness installed by a release`, for a run that would write nothing. `TestPortalCommandsRefuseAnotherRelease` (`internal/cli/operations_test.go:627`) now holds that refusal in place. `docs/reference/cli.md:245` says a development build is refused "as `faber update` refuses them", which is true of the write and not of the dry run.
 
@@ -325,7 +330,7 @@ I looked for what the fixes could have broken and found no defect. `docs init` a
 
 **Only the fonts of the theme stay open, for the owner to decide**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-14 on cf99032
 - **Limit** This verdict covers local verification. Remote CI, the pull request, the release and the published site are later phases and are not approved here.
 
@@ -376,7 +381,7 @@ Three things were left as they are on purpose. I record two as limits and not as
 
 **A team can turn the fonts off, and nothing proves the limit of the wait for them**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-14 on ee62645
 - **Limit** This verdict covers local verification. Remote CI, the pull request, the release and the published site are later phases and are not approved here.
 
@@ -390,7 +395,7 @@ Three things were left as they are on purpose. I record two as limits and not as
 
 **Nothing proves the limit of the wait for the fonts**
 
-- **Severity** MINOR
+- **Severity** minor
 
 The loader ends its wait for the fonts in three ways: the style sheet loads, the request fails, or three seconds pass. `scripts/test-portal.sh` proves that the wait exists and proves none of the three ways out. Each of three changes passed the script twice: the timer removed, the `error` listener removed and the `load` listener removed. By hand each one shows. Without the timer, a host that never answers left the page with no script and no text 12 s into the load. Without the `error` listener, a refused request held the site for 3017 ms where the shipped loader took 18 ms. Without the `load` listener, the page waited 3013 ms although the fonts had answered at 289 ms, and the only sign in the script is a run of 12 to 13 s where it takes 7 to 8.
 
@@ -402,7 +407,7 @@ A proof needs no silent host and no network. A script in the test page that stop
 
 **The plan's final validation names the revision before this commit**
 
-- **Severity** MINOR
+- **Severity** minor
 
 The plan is closed over `cf99032`. `plan.md:128` records M05.CLOSE01 on that revision and `plan.md:130` records the final validation on it, and the two items of section 6 at `plan.md:112` and `plan.md:113` are checked on that evidence. `ee62645` came later and changes the loader and the theme, two files every portal receives. The repository's rule is that a checked item is evidence from after the latest edit (`AGENTS.md:75`), and no line of the plan names a check that ran on `ee62645`.
 
@@ -471,7 +476,7 @@ The method is the one of the earlier rounds. The browser scripts ran from copies
 
 **The limit of the wait is proved, and the test of the tints sees one spelling**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-14 on 48f69b1
 - **Limit** This verdict covers local verification. Remote CI, the pull request, the release and the published site are later phases and are not approved here.
 
@@ -486,7 +491,7 @@ The method is the one of the earlier rounds. The browser scripts ran from copies
 
 **The test of the tints sees one spelling of a literal color**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `TestThemeMixesItsTintsFromTheAccent` builds one string from the accent, `rgba(56, 189, 248,`, and fails when a line of the theme holds it (`internal/templates/portal_test.go:39-41`). That is the spelling the theme used, and the nine values written back that way each fail the test. A tint written another way passes it. Six did: the table row as `#38bdf80d`, as `rgb(56 189 248 / 5%)` and as `color-mix(in srgb, #38bdf8 5%, transparent)`, the note as `#38bdf80f`, and the selection as `rgba(56,189,248,0.28)` and as `#38BDF847`.
 
@@ -498,7 +503,7 @@ The row at `docs/internals/architecture.md:130` gives this test as the proof tha
 
 **Two other colors of a team still meet the shipped ones**
 
-- **Severity** SUGGESTION
+- **Severity** suggestion
 
 Neither is a regression, and the commit claims neither: its subject is the tints of the accent in the theme.
 
@@ -609,7 +614,7 @@ The method is the one of the earlier rounds. The browser scripts ran from copies
 
 **The test of the tints sees every spelling, and one literal can still pass it**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-14 on cecf64e
 - **Limit** This verdict covers local verification. Remote CI, the pull request, the release and the published site are later phases and are not approved here.
 
@@ -624,7 +629,7 @@ The method is the one of the earlier rounds. The browser scripts ran from copies
 
 **A variable declared inside a rule carries a literal past the test**
 
-- **Severity** SUGGESTION
+- **Severity** suggestion
 
 The test allows every line that starts with `--`, in any rule (`internal/templates/portal_test.go:55`). The lines it means to allow are the two palettes, at the top of the theme and in the block for print, and both are in a rule named `:root`. With `--row: #38bdf80d;` and `background: var(--row);` in the rule of the table row, the test passed, while the row of the proof table says that no rule writes the accent in hex digits. The theme declares no variable inside another rule today, so nothing is wrong in the product. Allowing those lines only inside `:root` would close it: the loop already keeps the selector of the rule it is in.
 
@@ -713,7 +718,7 @@ The method is the one of the earlier rounds. Every mutation ran in a copy of the
 
 **The last suggestion is resolved, and nothing is open**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-14 on 7e9109b
 - **Limit** This verdict covers local verification. Remote CI, the pull request, the release and the published site are later phases and are not approved here.
 

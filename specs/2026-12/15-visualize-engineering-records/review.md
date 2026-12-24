@@ -1,64 +1,69 @@
 <!-- faber:review v8 en -->
-# Independent review — visualize engineering records
+
+# Review — visualize engineering records
 
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Execution** [execution.md](execution.md)
 
 ## 1. Verdict
 
+<!-- Faber computes this section from section 2. -->
+
 **The four minor findings are resolved, and two suggestions stay open**
 
-- **Verdict** APPROVED · [EVAL-006](#eval-006)
+- **Verdict** approved · [EVAL-006](#eval-006)
 - **Reviewed** 2026-12-15 on 79781b9
-- **Limit** Remote CI, publication and installation were outside this evaluation, and Chromium was the only browser used. · [EVAL-006](#eval-006)
+- **Limit** Remote CI, publication and installation were outside this evaluation, and Chromium was the only browser used.
 
 ### Findings
 
-- [ ] [REV-023](#rev-023) [SUGGESTION]: The browser suite runs on no pull request
-- [ ] [REV-024](#rev-024) [SUGGESTION]: Three layout choices deserve a design round
-- [x] [REV-001](#rev-001) [BLOCKER]: The overview can attribute approval to the base commit · resolved in [EVAL-002](#eval-002)
-- [x] [REV-002](#rev-002) [BLOCKER]: An unfinished evaluation appears approved without a revision · resolved in [EVAL-002](#eval-002)
-- [x] [REV-003](#rev-003) [BLOCKER]: Writer-accepted metadata changes the meaning of evidence · resolved in [EVAL-002](#eval-002)
-- [x] [REV-004](#rev-004) [BLOCKER]: Unavailable views replace diagnostic links with object text · resolved in [EVAL-002](#eval-002)
-- [x] [REV-005](#rev-005) [BLOCKER]: Keyboard return loses the active passage · resolved in [EVAL-002](#eval-002)
-- [x] [REV-006](#rev-006) [MAJOR]: Reopening the compact milestone selector loses its position · resolved in [EVAL-002](#eval-002)
-- [x] [REV-007](#rev-007) [MAJOR]: Invalid UTF-8 silently breaks the source digest · resolved in [EVAL-002](#eval-002)
-- [x] [REV-008](#rev-008) [MAJOR]: Example prose can steal the return link of a declared criterion · resolved in [EVAL-002](#eval-002)
-- [x] [REV-009](#rev-009) [MAJOR]: The review view names open findings by ID alone · resolved in [EVAL-004](#eval-004)
-- [x] [REV-010](#rev-010) [MINOR]: A snapshot fails while another Faber command writes · resolved in [EVAL-004](#eval-004)
-- [x] [REV-011](#rev-011) [MINOR]: Inline code shows its backticks outside the reader · resolved in [EVAL-004](#eval-004)
-- [x] [REV-012](#rev-012) [MINOR]: The page title comes from the slug · resolved in [EVAL-004](#eval-004)
-- [x] [REV-013](#rev-013) [MINOR]: An unrecognized spec repeats its state, and the Portuguese word misleads · resolved in [EVAL-004](#eval-004)
-- [x] [REV-014](#rev-014) [MINOR]: The reader repeats the labels of two views · resolved in [EVAL-004](#eval-004)
-- [x] [REV-015](#rev-015) [MINOR]: The Focus control changes its name when pressed · resolved in [EVAL-004](#eval-004)
-- [x] [REV-016](#rev-016) [MINOR]: Evidence and review passages run the full width · resolved in [EVAL-004](#eval-004)
-- [x] [REV-017](#rev-017) [MINOR]: At phone width a label breaks inside a word and the checklist cuts rows · resolved in [EVAL-004](#eval-004)
-- [x] [REV-018](#rev-018) [MINOR]: The page asks for a typeface it does not carry and steps off its own scale · resolved in [EVAL-004](#eval-004)
-- [x] [REV-019](#rev-019) [MINOR]: The shipped text gives the output four names · resolved in [EVAL-004](#eval-004)
-- [x] [REV-020](#rev-020) [MINOR]: ADR 0011 is still proposed · resolved in [EVAL-004](#eval-004)
-- [x] [REV-021](#rev-021) [MINOR]: The escape of the field separator is undocumented · resolved in [EVAL-004](#eval-004)
-- [x] [REV-022](#rev-022) [MINOR]: The records use a retired word · resolved in [EVAL-004](#eval-004)
-- [x] [REV-025](#rev-025) [MAJOR]: Selecting a row at phone width moves the keyboard focus out of view · resolved in [EVAL-005](#eval-005)
-- [x] [REV-026](#rev-026) [MINOR]: The title of the page departs from the heading the record wrote · resolved in [EVAL-005](#eval-005)
-- [x] [REV-027](#rev-027) [MINOR]: The plan names a requirements digest that no file has · resolved in [EVAL-005](#eval-005)
-- [x] [REV-028](#rev-028) [MINOR]: The reference says the title is the heading as written, and the page drops the form name · resolved in [EVAL-006](#eval-006)
-- [x] [REV-029](#rev-029) [MINOR]: The ring of the focus covers the first letter of the item it marks · resolved in [EVAL-006](#eval-006)
-- [x] [REV-030](#rev-030) [MINOR]: Three conditions of the heading have no test that needs them · resolved in [EVAL-006](#eval-006)
-- [x] [REV-031](#rev-031) [MINOR]: At 360 × 900 the Trace view scrolls short of the passage it follows · resolved in [EVAL-006](#eval-006)
+- [ ] [REV-023](#rev-023) (suggestion): The browser suite runs on no pull request
+- [ ] [REV-024](#rev-024) (suggestion): Three layout choices deserve a design round
+- [x] [REV-001](#rev-001) (blocker): The overview can attribute approval to the base commit · resolved in [EVAL-002](#eval-002)
+- [x] [REV-002](#rev-002) (blocker): An unfinished evaluation appears approved without a revision · resolved in [EVAL-002](#eval-002)
+- [x] [REV-003](#rev-003) (blocker): Writer-accepted metadata changes the meaning of evidence · resolved in [EVAL-002](#eval-002)
+- [x] [REV-004](#rev-004) (blocker): Unavailable views replace diagnostic links with object text · resolved in [EVAL-002](#eval-002)
+- [x] [REV-005](#rev-005) (blocker): Keyboard return loses the active passage · resolved in [EVAL-002](#eval-002)
+- [x] [REV-006](#rev-006) (major): Reopening the compact milestone selector loses its position · resolved in [EVAL-002](#eval-002)
+- [x] [REV-007](#rev-007) (major): Invalid UTF-8 silently breaks the source digest · resolved in [EVAL-002](#eval-002)
+- [x] [REV-008](#rev-008) (major): Example prose can steal the return link of a declared criterion · resolved in [EVAL-002](#eval-002)
+- [x] [REV-009](#rev-009) (major): The review view names open findings by ID alone · resolved in [EVAL-004](#eval-004)
+- [x] [REV-010](#rev-010) (minor): A snapshot fails while another Faber command writes · resolved in [EVAL-004](#eval-004)
+- [x] [REV-011](#rev-011) (minor): Inline code shows its backticks outside the reader · resolved in [EVAL-004](#eval-004)
+- [x] [REV-012](#rev-012) (minor): The page title comes from the slug · resolved in [EVAL-004](#eval-004)
+- [x] [REV-013](#rev-013) (minor): An unrecognized spec repeats its state, and the Portuguese word misleads · resolved in [EVAL-004](#eval-004)
+- [x] [REV-014](#rev-014) (minor): The reader repeats the labels of two views · resolved in [EVAL-004](#eval-004)
+- [x] [REV-015](#rev-015) (minor): The Focus control changes its name when pressed · resolved in [EVAL-004](#eval-004)
+- [x] [REV-016](#rev-016) (minor): Evidence and review passages run the full width · resolved in [EVAL-004](#eval-004)
+- [x] [REV-017](#rev-017) (minor): At phone width a label breaks inside a word and the checklist cuts rows · resolved in [EVAL-004](#eval-004)
+- [x] [REV-018](#rev-018) (minor): The page asks for a typeface it does not carry and steps off its own scale · resolved in [EVAL-004](#eval-004)
+- [x] [REV-019](#rev-019) (minor): The shipped text gives the output four names · resolved in [EVAL-004](#eval-004)
+- [x] [REV-020](#rev-020) (minor): ADR 0011 is still proposed · resolved in [EVAL-004](#eval-004)
+- [x] [REV-021](#rev-021) (minor): The escape of the field separator is undocumented · resolved in [EVAL-004](#eval-004)
+- [x] [REV-022](#rev-022) (minor): The records use a retired word · resolved in [EVAL-004](#eval-004)
+- [x] [REV-025](#rev-025) (major): Selecting a row at phone width moves the keyboard focus out of view · resolved in [EVAL-005](#eval-005)
+- [x] [REV-026](#rev-026) (minor): The title of the page departs from the heading the record wrote · resolved in [EVAL-005](#eval-005)
+- [x] [REV-027](#rev-027) (minor): The plan names a requirements digest that no file has · resolved in [EVAL-005](#eval-005)
+- [x] [REV-028](#rev-028) (minor): The reference says the title is the heading as written, and the page drops the form name · resolved in [EVAL-006](#eval-006)
+- [x] [REV-029](#rev-029) (minor): The ring of the focus covers the first letter of the item it marks · resolved in [EVAL-006](#eval-006)
+- [x] [REV-030](#rev-030) (minor): Three conditions of the heading have no test that needs them · resolved in [EVAL-006](#eval-006)
+- [x] [REV-031](#rev-031) (minor): At 360 × 900 the Trace view scrolls short of the passage it follows · resolved in [EVAL-006](#eval-006)
 
 ### Criteria
 
-- **Passed** AC-01–AC-23 · [EVAL-006](#eval-006)
+- **Passed** AC-01–AC-23
 
 ### History
 
 | Evaluation | Reviewed | Verdict | Open |
 | --- | --- | --- | ---: |
-| [EVAL-006](#eval-006) The four minor findings are resolved, and two suggestions stay open | 2026-12-15 on 79781b9 | APPROVED | 2 |
-| [EVAL-005](#eval-005) The focus stays in view, and four minor findings are new | 2026-12-15 on 8fc6872 | APPROVED | 6 |
-| [EVAL-004](#eval-004) Fourteen findings are resolved, but a row selected on a phone takes the focus out of view | 2026-12-15 on 69a869e | CHANGES_REQUESTED | 5 |
-| [EVAL-003](#eval-003) The review view names open findings by ID alone, and fifteen smaller findings appear | 2026-12-15 on a55d3f2 | CHANGES_REQUESTED | 16 |
-| [EVAL-002](#eval-002) The eight findings are resolved | 2026-12-15 on 0c84b18, uncommitted | APPROVED | — |
-| [EVAL-001](#eval-001) The overview can attribute an approval to the wrong revision | Unrecorded on 0c84b18 | BLOCKED | 8 |
+| [EVAL-006](#eval-006) The four minor findings are resolved, and two suggestions stay open | 2026-12-15 on 79781b9 | approved | 2 |
+| [EVAL-005](#eval-005) The focus stays in view, and four minor findings are new | 2026-12-15 on 8fc6872 | approved | 6 |
+| [EVAL-004](#eval-004) Fourteen findings are resolved, but a row selected on a phone takes the focus out of view | 2026-12-15 on 69a869e | changes requested | 5 |
+| [EVAL-003](#eval-003) The review view names open findings by ID alone, and fifteen smaller findings appear | 2026-12-15 on a55d3f2 | changes requested | 16 |
+| [EVAL-002](#eval-002) The eight findings are resolved | 2026-12-15 on 0c84b18, uncommitted | approved | — |
+| [EVAL-001](#eval-001) The overview can attribute an approval to the wrong revision | unrecorded on 0c84b18 | blocked | 8 |
 
 ## 2. Evaluations
 
@@ -66,8 +71,8 @@
 
 **The overview can attribute an approval to the wrong revision**
 
-- **Verdict** BLOCKED
-- **Reviewed** Unrecorded on 0c84b18
+- **Verdict** blocked
+- **Reviewed** unrecorded on 0c84b18
 - **Limit** Remote CI, a release and an installation on the user's machine were outside this evaluation.
 
 <!-- faber:reviewed content sha256:89abf39a2e4d4303c97e6b2dcaf01ac15352ef457b74473f25d216b180a70c25 -->
@@ -82,7 +87,7 @@ The two historical desktop examples worked at both requested sizes. The long his
 
 **The overview can attribute approval to the base commit**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 `internal/preview/records.js:241-243` takes the first hexadecimal word from the free-form revision. `internal/preview/app.js:297-303,333-350` uses it as the exclusive scope of the verdict when findings remain. `internal/preview/trace.js:143-155` repeats the shortened value.
 
@@ -94,7 +99,7 @@ Show the declared revision with the phase on every overview. Abbreviate only an 
 
 **An unfinished evaluation appears approved without a revision**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 `internal/preview/render.go:111-117` includes every evaluation in a partial review. `internal/preview/records.js:247-264,291-309` and `internal/preview/app.js:297-303` treat the verdict token as sufficient to show a completed decision.
 
@@ -106,7 +111,7 @@ Carry completeness per evaluation from inspection. Keep the original tokens read
 
 **Writer-accepted metadata changes the meaning of evidence**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 `internal/spec/edit.go:34-41` accepts a single-line phase or revision containing ` · `. `internal/spec/record.go:86,121-123` writes that separator literally. The new parser at `internal/spec/passages.go:70-90` splits at the first four separators.
 
@@ -118,7 +123,7 @@ Encode the separator in metadata when writing, using the existing literal encodi
 
 **Unavailable views replace diagnostic links with object text**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 `internal/preview/records.js:60-81` nests an array of diagnostic buttons inside a second array. `internal/preview/app.js:66-70` flattens one level, then the browser converts the remaining array to text.
 
@@ -130,7 +135,7 @@ Spread the diagnostic nodes into the list of children. In each malformed case, c
 
 **Keyboard return loses the active passage**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 `internal/preview/records.js:204-235` rebuilds disclosure state from `state.ev` alone. A manually opened entry is absent from the state saved by `internal/preview/app.js:142-180`. The chapter handler at `internal/preview/records.js:151-154` also scrolls to the top after focus restoration.
 
@@ -142,7 +147,7 @@ Restore expanded entries before focusing their links. Keep the selected chapter 
 
 **Reopening the compact milestone selector loses its position**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `internal/preview/plan.js:28-33,125-130` rebuilds the picker on every open. `internal/preview/app.js:142-149` tracks scroll positions only inside the main element. The modal list is outside it.
 
@@ -154,7 +159,7 @@ Retain picker position while the query is unchanged and bring the current milest
 
 **Invalid UTF-8 silently breaks the source digest**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `internal/spec/passages.go:11-12` returns the inspected bytes as a Go string. `internal/preview/render.go:97-102,131` serializes the string through JSON, which replaces invalid UTF-8 before the outer base64 encoding.
 
@@ -166,7 +171,7 @@ Preserve source bytes losslessly through serialization, make decoding problems e
 
 **Example prose can steal the return link of a declared criterion**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `internal/preview/records.js:168-176` matches rendered list text and ignores the declaration location known to `internal/spec/structure.go:63-89`.
 
@@ -224,7 +229,7 @@ Use the inspected declaration's source location to identify the rendered item. O
 
 **The eight findings are resolved**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-15 on 0c84b18, uncommitted
 - **Limit** Remote CI, publishing and installation were outside this review.
 
@@ -283,7 +288,7 @@ The domain inspector owns evaluation completeness and evidence boundaries. The r
 
 **The review view names open findings by ID alone, and fifteen smaller findings appear**
 
-- **Verdict** CHANGES_REQUESTED
+- **Verdict** changes requested
 - **Reviewed** 2026-12-15 on a55d3f2
 
 <!-- faber:reviewed content sha256:7089581fb9b87795227abbd78af62ad8c769ed70a817430c7b30cdf2042f3ac1 -->
@@ -294,7 +299,7 @@ The domain inspector owns evaluation completeness and evidence boundaries. The r
 
 **The review view names open findings by ID alone**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `internal/preview/records.js:336-337` prints `selected.open_findings.join(" · ")`. The first evaluation of `2026-12/14-latest-stable-versions` shows `REV-001 · REV-002 · … · REV-008` with no title, no severity and no source link. FR-08 keeps the findings with their evaluation, and Goal 3 asks which findings remained open. A reader has to open the whole Markdown and search for each ID.
 
@@ -304,7 +309,7 @@ Expose the inspected title, severity and line of every finding. List the open on
 
 **A snapshot fails while another Faber command writes**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `internal/safefs/safefs.go:62-72` takes an exclusive lock without waiting, and `faber preview render` is a writer. Two loops of forty renders against one project lost 67 of 80 with `cannot lock project for writing: resource temporarily unavailable`. One render holds the lock for about 22 ms, so a person and an agent rarely meet, but that is the reading Section 1 describes, and the message names no next step.
 
@@ -314,7 +319,7 @@ Wait briefly for a writer that holds the lock for milliseconds, and say what hap
 
 **Inline code shows its backticks outside the reader**
 
-- **Severity** MINOR
+- **Severity** minor
 
 The reader formats `make ci-fast` as code. Plan rows, item detail, evidence, criteria and review results print the backticks, as in M01.TASK01 of `2026-12/14-latest-stable-versions`.
 
@@ -324,7 +329,7 @@ Format a balanced pair of backticks as code wherever the page prints a passage a
 
 **The page title comes from the slug**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `internal/preview/app.js:280-283` rebuilds the title from the ID. A record headed `CI da main sob carga` is titled `Ci sob carga`, and a slug without accents yields a title without them.
 
@@ -334,7 +339,7 @@ Take the title from the first heading of the first record present, and keep the 
 
 **An unrecognized spec repeats its state, and the Portuguese word misleads**
 
-- **Severity** MINOR
+- **Severity** minor
 
 With four unrecognized records the overview prints the state eight times above the tabs. In Portuguese the state reads `Desconhecido`, which a reader takes for an unknown plan. The diagnostic lines stay in English because they are the lines of `faber status`, but the page does not mark their language.
 
@@ -344,7 +349,7 @@ Say once what the reader can do with such a spec, name the state `Não reconheci
 
 **The reader repeats the labels of two views**
 
-- **Severity** MINOR
+- **Severity** minor
 
 Under Read, the record switch shows `Plan` and `Review` a few pixels below the tabs `Plan` and `Review`. One pair opens the structured view and the other the Markdown.
 
@@ -354,7 +359,7 @@ Name the records in the switch by their files.
 
 **The Focus control changes its name when pressed**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `internal/preview/app.js:377-383` shows `Focus` when off and a pressed `Overview` when on. A pressed control named Overview reads as the current state and as the action at once.
 
@@ -364,7 +369,7 @@ Keep one name and let the pressed state say whether it is on.
 
 **Evidence and review passages run the full width**
 
-- **Severity** MINOR
+- **Severity** minor
 
 At 1440 px an evidence entry is 1,340 px wide, about 190 characters a line. The reader holds a record to about 630 px.
 
@@ -374,7 +379,7 @@ Give long passages outside the reader a measure.
 
 **At phone width a label breaks inside a word and the checklist cuts rows**
 
-- **Severity** MINOR
+- **Severity** minor
 
 At 390 px the summary card prints `Revie` and `w` on two lines. The checklist becomes an inner scroll about 220 px tall that cuts the first visible row.
 
@@ -384,7 +389,7 @@ Keep the label whole and let the checklist grow with the page at that width.
 
 **The page asks for a typeface it does not carry and steps off its own scale**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `internal/preview/style.css:36` starts the stack with Inter, which the offline file cannot load, so each system shows another face. The sheet uses nine sizes between 12 and 18 px, among them 12.5 and 14.5, and corner radii of 8 and 9 px side by side. The evidence heading of an item carries the Trace icon.
 
@@ -394,7 +399,7 @@ Name the system typeface the page really uses, bring the odd sizes and radii to 
 
 **The shipped text gives the output four names**
 
-- **Severity** MINOR
+- **Severity** minor
 
 Help, guides and the skill call the output an offline snapshot, an offline page, an offline HTML file and an offline view. `preview` names the snapshot of existing records and the mockup of a proposal without saying how the three words relate.
 
@@ -404,7 +409,7 @@ Define the three words once and use one name for each thing.
 
 **ADR 0011 is still proposed**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `docs/internals/adr/0011-offline-spec-snapshots.md` and its catalog row say `Proposed`, while the change implements the decision. The ten other records are accepted.
 
@@ -414,7 +419,7 @@ The owner accepted the decision on 2026-12-15. Record it.
 
 **The escape of the field separator is undocumented**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `internal/spec/record.go:110-113` now writes a middle dot of a phase, a revision or an evidence text as `&#183;`. No guide or reference says so, and a reader of the raw Markdown meets the entity unexplained.
 
@@ -424,7 +429,7 @@ Describe the escape where `faber plan record` is documented.
 
 **The records use a retired word**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `requirements.md` says "initiative" ten times and `plan.md` twice, and `internal/preview/style.css:291` once. The project retired the word on 2026-12-14 in favour of "spec".
 
@@ -434,7 +439,7 @@ Use "spec" in the records and the comment.
 
 **The browser suite runs on no pull request**
 
-- **Severity** SUGGESTION
+- **Severity** suggestion
 
 `make test-preview` needs `agent-browser`, which no workflow installs. About 1,300 lines of script and 1,450 of style are verified on a developer's machine alone. The same holds for the portal checks, so the answer belongs to the repository and not to this change.
 
@@ -444,7 +449,7 @@ Decide in a spec of its own whether a workflow runs the browser suites.
 
 **Three layout choices deserve a design round**
 
-- **Severity** SUGGESTION
+- **Severity** suggestion
 
 The overview holds about 300 px of every view until Focus is pressed, which leaves less than half of a 1366 × 768 screen for the work. The Diagram and Text modes of Trace differ by a connector and by the labels the Diagram drops. Selection has four different looks across the index, the group cards, the rows and the events.
 
@@ -492,7 +497,7 @@ Outside this change: the nine specs of this repository hold 27 recognized record
 
 **Fourteen findings are resolved, but a row selected on a phone takes the focus out of view**
 
-- **Verdict** CHANGES_REQUESTED
+- **Verdict** changes requested
 - **Reviewed** 2026-12-15 on 69a869e
 - **Limit** Remote CI, publication and installation were outside this evaluation.
 
@@ -521,7 +526,7 @@ Outside this change: the nine specs of this repository hold 27 recognized record
 
 **Selecting a row at phone width moves the keyboard focus out of view**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `internal/preview/plan.js:199-204` scrolls the detail into view after a row is chosen when the page has one column. The focus stays on the row, and the row leaves the viewport. NFR-06 asks for visible focus on narrow screens, and AC-13 asks that focus stays visible at 360 px.
 
@@ -535,7 +540,7 @@ Keep in view the row a keyboard user chose, or move the focus to the detail as t
 
 **The title of the page departs from the heading the record wrote**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `internal/preview/app.js:299-301` puts the first character of the title in upper case, whether the title came from the folder name or from a heading. `# Requisitos — eBPF nos nós` is titled `EBPF nos nós`, and a heading `npm cache for CI` is titled `Npm cache for CI`. `internal/spec/passages.go:21` removes the opening mark of a heading alone, so `# Requirements — macOS runners ##` is titled `MacOS runners ##` where the reader shows `macOS runners`. Emphasis and link marks in a heading are printed as typed.
 
@@ -545,7 +550,7 @@ Capitalize the folder name only, and take the text of the heading without its cl
 
 **The plan names a requirements digest that no file has**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `specs/2026-12/15-visualize-engineering-records/plan.md:13` scopes the plan to the requirements with digest `8da2b58b4c17…`. Commit `14086a0` replaced a word in `requirements.md` for REV-022, and `faber status` now reports `sha256:cab5ec683895…`. `git show a55d3f2:specs/2026-12/15-visualize-engineering-records/requirements.md | sha256sum` prints the digest the plan names. A reader who checks the scope finds two digests and cannot tell a change of wording from a change of scope.
 
@@ -601,7 +606,7 @@ This verdict covers the local tip.  The palettes of AC-18 were verified by the s
 
 **The focus stays in view, and four minor findings are new**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-15 on 8fc6872
 - **Limit** Remote CI, publication and installation were outside this evaluation.
 
@@ -619,7 +624,7 @@ This verdict covers the local tip.  The palettes of AC-18 were verified by the s
 
 **The reference says the title is the heading as written, and the page drops the form name**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `docs/reference/cli.md:274` says that the title of the page is the first heading of the first record, as written. `internal/spec/passages.go:22-28` removes the form name in front of it. The page of this spec is titled `visualize engineering records`, and its record is headed `# Requirements — visualize engineering records`. The nine specs of this repository all open with the form name, so the page of none is titled as written.
 
@@ -631,7 +636,7 @@ Say that the title is the first first-level heading of the first record without 
 
 **The ring of the focus covers the first letter of the item it marks**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `internal/preview/style.css:77-85` draws the ring of every `[tabindex]` target 3 px inside its box. `internal/preview/plan.js:203-205` gives the focus to `#item-head`, a row without padding whose ID starts at its left edge. At 360 px the ring is painted over 3 of the 7.6 px of the first character, so `M02.VAL01` shows half of its `M`, and the arrow of the source link touches the ring on the right.
 
@@ -643,7 +648,7 @@ Draw the ring of a text target outside its box, or give the target room for it.
 
 **Three conditions of the heading have no test that needs them**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `internal/spec/passages.go:45-47` returns an empty title for a heading made of number signs alone. `markdown.Parse` emits no line for an empty heading, so `Title` never reaches the branch. The coverage profile of `go test ./...` counts 0 for it, and the case `"# #\n\nText.\n"` at `internal/spec/passages_test.go:198` still passes when the branch returns the text.
 
@@ -655,7 +660,7 @@ Remove the branch that no input reaches, and add a heading written with tabs to 
 
 **At 360 × 900 the Trace view scrolls short of the passage it follows**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `internal/preview/trace.js:12-16` scrolls the head of the inspector into view when a node is chosen in one column. `internal/preview/records.js:121` adds the `Read more` control of a clamped passage one frame later, and the control of the criterion text moves everything below it 29 px down.
 
@@ -715,7 +720,7 @@ This verdict covers the local tip.  The palettes of AC-18 were verified by the s
 
 **The four minor findings are resolved, and two suggestions stay open**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-15 on 79781b9
 - **Limit** Remote CI, publication and installation were outside this evaluation, and Chromium was the only browser used.
 

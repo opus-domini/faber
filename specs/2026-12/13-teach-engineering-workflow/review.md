@@ -1,15 +1,20 @@
 <!-- faber:review v8 en -->
-# Independent review — teach engineering workflow
+
+# Review — teach engineering workflow
 
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Execution** [execution.md](execution.md)
 
 ## 1. Verdict
 
+<!-- Faber computes this section from section 2. -->
+
 **The exercise leaves a local result that a reader can reproduce**
 
-- **Verdict** APPROVED · [EVAL-001](#eval-001)
-- **Reviewed** Unrecorded on Guide diff A
-- **Limit** Remote CI, publication, installation and observation of a running service remain outside this review. · [EVAL-001](#eval-001)
+- **Verdict** approved · [EVAL-001](#eval-001)
+- **Reviewed** unrecorded on Guide diff A
+- **Limit** Remote CI, publication, installation and observation of a running service remain outside this review.
 
 ### Findings
 
@@ -17,13 +22,7 @@ No findings.
 
 ### Criteria
 
-- **Passed** AC-01–AC-04 · [EVAL-001](#eval-001)
-
-### History
-
-| Evaluation | Reviewed | Verdict | Open |
-| --- | --- | --- | ---: |
-| [EVAL-001](#eval-001) The exercise leaves a local result that a reader can reproduce | Unrecorded on Guide diff A | APPROVED | — |
+- **Passed** AC-01–AC-04
 
 ## 2. Evaluations
 
@@ -31,8 +30,8 @@ No findings.
 
 **The exercise leaves a local result that a reader can reproduce**
 
-- **Verdict** APPROVED
-- **Reviewed** Unrecorded on Guide diff A
+- **Verdict** approved
+- **Reviewed** unrecorded on Guide diff A
 - **Limit** Remote CI, publication, installation and observation of a running service remain outside this review.
 
 The exercise leaves a reproducible local result and shows exactly where a service still needs evidence. The illustrated service review starts separately. A reader can follow the exercise by hand or give the next agent a read-only task.

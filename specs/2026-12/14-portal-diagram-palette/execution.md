@@ -1,14 +1,17 @@
 <!-- faber:execution v8 en -->
+
 # Execution — portal diagram palette
 
-- **Plan** [plan.md](plan.md)
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
 
 <!-- faber:baseline
-     plan.md sha256:281657fa20b1405f6b28b4d9f96849df707c670fe9fba6c58d47a3d4925ec262
-     requirements.md sha256:a59c51f95bd14e0a28bc8ee9c7f43e48aea8b6c883470cc98e14a34fda0b5395 -->
+     requirements.md sha256:a759875cb3b35f5f60ac5057c39f993eb9a66001fc6250617b0ebd2ec6004f87
+     plan.md sha256:4ed30801f065587969491093ba0afab9bd36c088fc3a1740e75aa399f0492ecd -->
 
 ## 1. Progress
+
+<!-- Faber computes this section from the plan and section 2. -->
 
 | Milestone | Done | Open |
 | --- | ---: | --- |
@@ -20,55 +23,55 @@
 
 ### M01: Move every color of a diagram into the theme
 
-- [x] M01.TASK01: Declare the palette and its private color mixes in the theme. · [EV-009](#ev-009)
-- [x] M01.TASK02: Read Mermaid colors from the active theme. · [EV-009](#ev-009)
-- [x] M01.TASK03: Test that the theme supplies every diagram color. · [EV-009](#ev-009)
-- [x] M01.TASK04: Update the managed assets in this repository. · [EV-001](#ev-001)
-- [x] M01.VAL01 (AC-08): Verify that a hardcoded diagram color breaks the theme test. · [EV-009](#ev-009)
-- [x] M01.VAL02 (AC-09): Catch missing theme variables and hardcoded private mixes. · [EV-009](#ev-009)
-- [x] M01.CLOSE01: `make ci-fast` exits 0 after the last edit, `git diff --check` is clean, and the evidence is recorded. · [EV-009](#ev-009)
+- [x] M01.TASK01: Declare the palette and its private color mixes in the theme · [EV-009](#ev-009)
+- [x] M01.TASK02: Read Mermaid colors from the active theme · [EV-009](#ev-009)
+- [x] M01.TASK03: Test that the theme supplies every diagram color · [EV-009](#ev-009)
+- [x] M01.TASK04: Update the managed assets in this repository · [EV-001](#ev-001)
+- [x] M01.VAL01 (AC-08): Verify that a hardcoded diagram color breaks the theme test · [EV-009](#ev-009)
+- [x] M01.VAL02 (AC-09): Catch missing theme variables and hardcoded private mixes · [EV-009](#ev-009)
+- [x] M01.CLOSE01: The fast gate passes and the evidence is recorded · [EV-009](#ev-009)
 
 ### M02: Prove the palette in a browser
 
-- [x] M02.TASK01: Create a fixture with custom styles for the portal browser suite. · [EV-010](#ev-010)
-- [x] M02.TASK02: Verify that node and actor borders follow the accent. · [EV-002](#ev-002)
-- [x] M02.TASK03: Exercise custom colors and check diagram text contrast. · [EV-020](#ev-020)
-- [x] M02.TASK04: Measure actor contrast under both light and dark accents. · [EV-002](#ev-002)
-- [x] M02.VAL01 (AC-01, AC-05, AC-06): Detect stale colors on navigation and missing accent mixes. · [EV-010](#ev-010)
-- [x] M02.VAL02 (AC-03, AC-04, AC-07): Verify conversion of CSS colors into values Mermaid understands. · [EV-010](#ev-010)
-- [x] M02.VAL03 (AC-12): Keep diagram loading within the time and request limits. · [EV-002](#ev-002)
-- [x] M02.CLOSE01: `make ci-fast` and `make test-portal` exit 0 after the last edit, and the evidence is recorded. · [EV-020](#ev-020)
+- [x] M02.TASK01: Create a fixture with custom styles for the portal browser suite · [EV-010](#ev-010)
+- [x] M02.TASK02: Verify that node and actor borders follow the accent · [EV-002](#ev-002)
+- [x] M02.TASK03: Exercise custom colors and check diagram text contrast · [EV-020](#ev-020)
+- [x] M02.TASK04: Measure actor contrast under both light and dark accents · [EV-002](#ev-002)
+- [x] M02.VAL01 (AC-01, AC-05, AC-06): Detect stale colors on navigation and missing accent mixes · [EV-010](#ev-010)
+- [x] M02.VAL02 (AC-03, AC-04, AC-07): Verify conversion of CSS colors into values Mermaid understands · [EV-010](#ev-010)
+- [x] M02.VAL03 (AC-12): Keep diagram loading within the time and request limits · [EV-002](#ev-002)
+- [x] M02.CLOSE01: `make ci-fast` and `make test-portal` exit 0 after the last edit, and the evidence is recorded · [EV-020](#ev-020)
 
 ### M03: Document the palette
 
-- [x] M03.TASK01: Explain diagram palette customization in the portal guide. · [EV-017](#ev-017)
-- [x] M03.TASK02: Check the documented variable list against the theme. · [EV-011](#ev-011)
-- [x] M03.VAL01 (AC-11): Detect missing, extra or incorrectly documented variables. · [EV-011](#ev-011)
-- [x] M03.CLOSE01: `make ci-fast` exits 0 after the last edit, and the evidence is recorded. · [EV-017](#ev-017)
+- [x] M03.TASK01: Explain diagram palette customization in the portal guide · [EV-017](#ev-017)
+- [x] M03.TASK02: Check the documented variable list against the theme · [EV-011](#ev-011)
+- [x] M03.VAL01 (AC-11): Detect missing, extra or incorrectly documented variables · [EV-011](#ev-011)
+- [x] M03.CLOSE01: `make ci-fast` exits 0 after the last edit, and the evidence is recorded · [EV-017](#ev-017)
 
 ### M04: Compare, update and run the full gate
 
-- [x] M04.TASK01: Capture reference pages from a clean checkout of main. · [EV-004](#ev-004)
-- [x] M04.TASK02: Exercise the portal upgrade in a temporary repository. · [EV-004](#ev-004)
-- [x] M04.VAL01 (AC-02): Compare changed pixels with normal baseline variation. · [EV-012](#ev-012)
-- [x] M04.VAL02 (AC-10): Verify that upgrading preserves the team's customization. · [EV-012](#ev-012)
-- [x] M04.VAL03 (AC-12): Run the portal, Mermaid, ADR and comparison suites. · [EV-018](#ev-018)
-- [x] M04.CLOSE01: Pass the full checks and remove the temporary checkout. · [EV-018](#ev-018)
+- [x] M04.TASK01: Capture reference pages from a clean checkout of main · [EV-004](#ev-004)
+- [x] M04.TASK02: Exercise the portal upgrade in a temporary repository · [EV-004](#ev-004)
+- [x] M04.VAL01 (AC-02): Compare changed pixels with normal baseline variation · [EV-012](#ev-012)
+- [x] M04.VAL02 (AC-10): Verify that upgrading preserves the team's customization · [EV-012](#ev-012)
+- [x] M04.VAL03 (AC-12): Run the portal, Mermaid, ADR and comparison suites · [EV-018](#ev-018)
+- [x] M04.CLOSE01: Pass the full checks and remove the temporary checkout · [EV-018](#ev-018)
 
 ### FINAL: Final Validation
 
 #### Local
 
-- [x] FINAL01: Verify all twelve criteria against the final revision. · [EV-024](#ev-024)
-- [x] FINAL02: Recheck documentation and outstanding work for this phase. · [EV-024](#ev-024)
+- [x] FINAL01: Verify all twelve criteria against the final revision · [EV-024](#ev-024)
+- [x] FINAL02: Recheck documentation and outstanding work for this phase · [EV-024](#ev-024)
 
 #### CI
 
-- [x] FINAL03: On the pull request, `Fast CI Gate (PR)` passes on the head that is merged. · [EV-024](#ev-024)
+- [x] FINAL03: On the pull request, `Fast CI Gate (PR)` passes on the head that is merged · [EV-024](#ev-024)
 
 #### Publication
 
-- [x] FINAL04: After the release, read a diagram on the published site and confirm the notes say that diagrams follow `--accent`. · [EV-024](#ev-024)
+- [x] FINAL04: After the release, read a diagram on the published site · [EV-024](#ev-024)
 
 ## 2. Evidence
 
@@ -76,7 +79,7 @@
 
 **Diagrams take every color from theme variables, with unchanged colors on the site**
 
-- **Recorded** 2026-12-14 on working-diff
+- **Recorded** 2026-12-14 on an uncommitted diff
 - **Done** M01.TASK01–TASK04
 - **Passed** M01.VAL01, M01.VAL02, M01.CLOSE01
 
@@ -96,7 +99,7 @@ make ci-fast: exit 0, golangci-lint 0 issues, coverage 92.4%, 6 checks passed.
 
 **Customized colors reach diagrams and invalid values keep the shipped colors**
 
-- **Recorded** 2026-12-14 on working-diff
+- **Recorded** 2026-12-14 on an uncommitted diff
 - **Done** M02.TASK01–TASK04
 - **Passed** M02.VAL01–VAL03, M02.CLOSE01
 
@@ -120,7 +123,7 @@ make ci-fast: exit 0 on the working diff of M02 and M03, 0 lint issues, coverage
 
 **Guide lists the thirteen diagram variables and a test keeps the list complete**
 
-- **Recorded** 2026-12-14 on working-diff
+- **Recorded** 2026-12-14 on an uncommitted diff
 - **Done** M03.TASK01, M03.TASK02
 - **Passed** M03.VAL01, M03.CLOSE01
 
@@ -159,7 +162,7 @@ The baseline worktree is removed.
 **Group title box kept a literal color and `--diagram-group-text` colored no title**
 
 - **Recorded** 2026-12-14 on 333ac70
-- **Reopened** M01.TASK01–TASK03, M01.VAL01, M01.VAL02 (REV-001, REV-002, REV-004, REV-005): Review of 333ac70: the box behind the title of a group kept the literal #0f172a (REV-001); --diagram-group-text colored no group title, since Mermaid paints with textColor the text of a class diagram, a state transition and a chart (REV-002); the test passed with a key missing from the table (REV-004); a painted pixel fails in a browser that hides what a canvas returns (REV-005).
+- **Reopened** M01.TASK01–TASK03, M01.VAL01, M01.VAL02 ([REV-001](review.md#rev-001), [REV-002](review.md#rev-002), [REV-004](review.md#rev-004), [REV-005](review.md#rev-005)): Review of 333ac70: the box behind the title of a group kept the literal #0f172a (REV-001); --diagram-group-text colored no group title, since Mermaid paints with textColor the text of a class diagram, a state transition and a chart (REV-002); the test passed with a key missing from the table (REV-004); a painted pixel fails in a browser that hides what a canvas returns (REV-005).
 - **Also reopened** M01.CLOSE01
 
 ### EV-006
@@ -167,7 +170,7 @@ The baseline worktree is removed.
 **No check read group title or class text, and one recorded result was never reached**
 
 - **Recorded** 2026-12-14 on 333ac70
-- **Reopened** M02.TASK01, M02.TASK03, M02.VAL01, M02.VAL02 (REV-001–REV-003, REV-005, REV-007): Review of 333ac70: no check read a group title or the text of a class diagram once a team set a variable (REV-001, REV-002); VAL02 claimed results for the computed text that the recorded run never reached (REV-003); the conversion changes (REV-005); a stray blank line (REV-007).
+- **Reopened** M02.TASK01, M02.TASK03, M02.VAL01, M02.VAL02 ([REV-001](review.md#rev-001), [REV-002](review.md#rev-002), [REV-003](review.md#rev-003), [REV-005](review.md#rev-005), [REV-007](review.md#rev-007)): Review of 333ac70: no check read a group title or the text of a class diagram once a team set a variable (REV-001, REV-002); VAL02 claimed results for the computed text that the recorded run never reached (REV-003); the conversion changes (REV-005); a stray blank line (REV-007).
 - **Also reopened** M02.CLOSE01
 
 ### EV-007
@@ -175,7 +178,7 @@ The baseline worktree is removed.
 **Guide rows for group title text were wrong and shipped values were not compared**
 
 - **Recorded** 2026-12-14 on 333ac70
-- **Reopened** M03.TASK01, M03.TASK02, M03.VAL01 (REV-002, REV-006): Review of 333ac70: the row of --diagram-group-text was false and --diagram-text left out the title of a group (REV-002); the test compared names and not the shipped values (REV-006).
+- **Reopened** M03.TASK01, M03.TASK02, M03.VAL01 ([REV-002](review.md#rev-002), [REV-006](review.md#rev-006)): Review of 333ac70: the row of --diagram-group-text was false and --diagram-text left out the title of a group (REV-002); the test compared names and not the shipped values (REV-006).
 - **Also reopened** M03.CLOSE01
 
 ### EV-008
@@ -191,7 +194,7 @@ The baseline worktree is removed.
 
 - **Recorded** 2026-12-14 on 3ccb136
 - **Repairs** [EV-005](#ev-005)
-- **Done** M01.TASK01–TASK03 (REV-001, REV-002, REV-004, REV-005)
+- **Done** M01.TASK01–TASK03 ([REV-001](review.md#rev-001), [REV-002](review.md#rev-002), [REV-004](review.md#rev-004), [REV-005](review.md#rev-005))
 - **Passed** M01.VAL01, M01.VAL02, M01.CLOSE01
 
 Review fixes in 318e430, 7e603dc and 3ccb136. theme.css declares twelve --diagram-\* variables and six private shades, among them --\_diagram-soft-text, which gives textColor #e2e8f0 from --diagram-text; the box behind the title of a group takes --diagram-group-fill. mermaid.js reads each color as the computed color(srgb …) of color-mix(in srgb, \<value> 100%, transparent) and clamps its channels; in Chromium it gave the same hex as the canvas on 37 values.
@@ -206,7 +209,7 @@ make ci-full on 3ccb136: exit 0, 0 lint issues, coverage 92.4%.
 
 - **Recorded** 2026-12-14 on 3ccb136
 - **Repairs** [EV-006](#ev-006)
-- **Done** M02.TASK01, M02.TASK03 (REV-001–REV-003, REV-005, REV-007)
+- **Done** M02.TASK01, M02.TASK03 ([REV-001](review.md#rev-001), [REV-002](review.md#rev-002), [REV-003](review.md#rev-003), [REV-005](review.md#rev-005), [REV-007](review.md#rev-007))
 - **Passed** M02.VAL01, M02.VAL02, M02.CLOSE01
 
 The palette page gains a class diagram, and a case sets --diagram-node-fill #f1f5f9, --diagram-group-fill #e2e8f0, --diagram-edge-label-fill #f8fafc and --diagram-text #0f172a: the group fill, the box behind its title, the title, a node's text and a class's text (the mix of #0f172a) follow, and the text of a class keeps 4.5:1.
@@ -225,7 +228,7 @@ make ci-full on 3ccb136: exit 0.
 
 - **Recorded** 2026-12-14 on 3ccb136
 - **Repairs** [EV-007](#ev-007)
-- **Done** M03.TASK01, M03.TASK02 (REV-002, REV-006)
+- **Done** M03.TASK01, M03.TASK02 ([REV-002](review.md#rev-002), [REV-006](review.md#rev-006))
 - **Passed** M03.VAL01, M03.CLOSE01
 
 Color the diagrams lists twelve variables; --diagram-text names the title of a group and the softer shade of the text of a class diagram, a state transition and a chart; --diagram-group-fill names the box behind its title; the paragraph says to make every fill under text light and darken --diagram-text.
@@ -257,7 +260,7 @@ VAL03: make test-portal exit 0; make test-mermaid, test-adr and test-comparison 
 **Light fills left sequence diagram text unreadable and unchecked**
 
 - **Recorded** 2026-12-14 on c2fbb54
-- **Reopened** M02.TASK03 (REV-008): Re-evaluation of c2fbb54 (REV-008): the case of light fills drew a sequence diagram whose actor, note, loop and message texts read at 1.03:1 to 1.42:1, and checked only the flowchart and the class diagram.
+- **Reopened** M02.TASK03 ([REV-008](review.md#rev-008)): Re-evaluation of c2fbb54 (REV-008): the case of light fills drew a sequence diagram whose actor, note, loop and message texts read at 1.03:1 to 1.42:1, and checked only the flowchart and the class diagram.
 - **Also reopened** M02.CLOSE01
 
 ### EV-014
@@ -265,7 +268,7 @@ VAL03: make test-portal exit 0; make test-mermaid, test-adr and test-comparison 
 **Guide advised light fills that the dark sequence shades do not allow**
 
 - **Recorded** 2026-12-14 on c2fbb54
-- **Reopened** M03.TASK01 (REV-008): Re-evaluation of c2fbb54 (REV-008): the guide told a team to make every fill under text light and darken --diagram-text, which the dark shades of a note, an actor and the loop box, and the dark frame, do not allow.
+- **Reopened** M03.TASK01 ([REV-008](review.md#rev-008)): Re-evaluation of c2fbb54 (REV-008): the guide told a team to make every fill under text light and darken --diagram-text, which the dark shades of a note, an actor and the loop box, and the dark frame, do not allow.
 - **Also reopened** M03.CLOSE01
 
 ### EV-015
@@ -273,7 +276,7 @@ VAL03: make test-portal exit 0; make test-mermaid, test-adr and test-comparison 
 **Light-fill fix needs the browser checks and full gate run again**
 
 - **Recorded** 2026-12-14 on c2fbb54
-- **Reopened** M04.VAL03 (REV-008): The fix of REV-008 changes scripts/test-portal.sh and the guide, so the browser checks and the full gate run again on the head that carries it.
+- **Reopened** M04.VAL03 ([REV-008](review.md#rev-008)): The fix of REV-008 changes scripts/test-portal.sh and the guide, so the browser checks and the full gate run again on the head that carries it.
 - **Also reopened** M04.CLOSE01
 
 ### EV-016
@@ -282,7 +285,7 @@ VAL03: make test-portal exit 0; make test-mermaid, test-adr and test-comparison 
 
 - **Recorded** 2026-12-14 on 2a5ad7e
 - **Repairs** [EV-013](#ev-013)
-- **Done** M02.TASK03 (REV-008)
+- **Done** M02.TASK03 ([REV-008](review.md#rev-008))
 - **Passed** M02.CLOSE01
 
 Fix of REV-008 in 2a5ad7e.
@@ -299,7 +302,7 @@ make ci-fast: exit 0.
 
 - **Recorded** 2026-12-14 on 2a5ad7e
 - **Repairs** [EV-014](#ev-014)
-- **Done** M03.TASK01 (REV-008)
+- **Done** M03.TASK01 ([REV-008](review.md#rev-008))
 - **Passed** M03.CLOSE01: Fix of REV-008 in 2a5ad7e: the guide says the text of a diagram stays light, that the frame and the fills of a note, an actor and the loop box are dark, and that a team gives a fill of its own a dark color and --diagram-text a light one. make docs-check and make ci-fast: exit 0 on 2a5ad7e.
 
 ### EV-018
@@ -308,7 +311,7 @@ make ci-fast: exit 0.
 
 - **Recorded** 2026-12-14 on 2a5ad7e
 - **Repairs** [EV-015](#ev-015)
-- **Passed** M04.VAL03, M04.CLOSE01 (REV-008)
+- **Passed** M04.VAL03, M04.CLOSE01 ([REV-008](review.md#rev-008))
 
 On 2a5ad7e: make test-portal exit 0; make test-mermaid, test-adr and test-comparison exit 0 against make docs-serve DOCS_PORT=3162; make ci-full exit 0 (0 lint issues, coverage 92.4%, test-upgrade verified, no vulnerabilities).
 
@@ -321,7 +324,7 @@ The review of 333ac70 asked for changes (REV-001 to REV-007), fixed in 318e430, 
 **Evidence said the dark-text mutation named nine roles when it named eight**
 
 - **Recorded** 2026-12-14 on 8456290
-- **Reopened** M02.TASK03 (REV-009): REV-009: the evidence of 2a5ad7e says the dark-text mutation names all nine roles; it names eight, since the condition of a loop takes --diagram-loop-text and stays at 12.4:1.
+- **Reopened** M02.TASK03 ([REV-009](review.md#rev-009)): REV-009: the evidence of 2a5ad7e says the dark-text mutation names all nine roles; it names eight, since the condition of a loop takes --diagram-loop-text and stays at 12.4:1.
 - **Also reopened** M02.CLOSE01
 
 ### EV-020
@@ -330,7 +333,7 @@ The review of 333ac70 asked for changes (REV-001 to REV-007), fixed in 318e430, 
 
 - **Recorded** 2026-12-14 on 8456290
 - **Repairs** [EV-019](#ev-019)
-- **Done** M02.TASK03 (REV-009)
+- **Done** M02.TASK03 ([REV-009](review.md#rev-009))
 - **Passed** M02.CLOSE01
 
 Corrected evidence of 2a5ad7e (REV-009): with #0f172a for the text the case fails with 'text below 4.5:1' naming the eight roles that take --diagram-text or its shade, the actor at 1.42, the note at 1.41, the name of a loop at 1.42 and the message at 1.03; the condition of a loop takes --diagram-loop-text and stays above 4.5:1.

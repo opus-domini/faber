@@ -1,4 +1,5 @@
 <!-- faber:research v8 en -->
+
 # Research — author requirements with agents
 
 - **Examined** 2026-12-19 on 84eb05a

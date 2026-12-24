@@ -1,37 +1,42 @@
 <!-- faber:review v8 en -->
-# Independent review — executable engineering workflow
+
+# Review — executable engineering workflow
 
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Execution** [execution.md](execution.md)
 
 ## 1. Verdict
 
+<!-- Faber computes this section from section 2. -->
+
 **The two regressions are resolved**
 
-- **Verdict** APPROVED · [EVAL-003](#eval-003)
+- **Verdict** approved · [EVAL-003](#eval-003)
 - **Reviewed** 2026-12-12 on M05 working diff C
-- **Limit** Remote CI, publication, installation and observation remain outside this verdict. · [EVAL-003](#eval-003)
+- **Limit** Remote CI, publication, installation and observation remain outside this verdict.
 
 ### Findings
 
-- [x] [REV-001](#rev-001) [BLOCKER]: A reused slug can identify two different specs · resolved in [EVAL-002](#eval-002)
-- [x] [REV-002](#rev-002) [BLOCKER]: Top-level Markdown can conceal duplicate criteria and blocking findings · resolved in [EVAL-002](#eval-002)
-- [x] [REV-003](#rev-003) [MAJOR]: A re-evaluation can omit the previous finding entirely · resolved in [EVAL-002](#eval-002)
-- [x] [REV-004](#rev-004) [MAJOR]: A normal Markdown link invalidates a plan · resolved in [EVAL-002](#eval-002)
-- [x] [REV-005](#rev-005) [MAJOR]: Offline preview checks miss remote resources · resolved in [EVAL-002](#eval-002)
-- [x] [REV-006](#rev-006) [BLOCKER]: A missing space after a checkbox hides work from guarded edits · resolved in [EVAL-003](#eval-003)
-- [x] [REV-007](#rev-007) [MAJOR]: Review prose about requirements is parsed as acceptance results · resolved in [EVAL-003](#eval-003)
+- [x] [REV-001](#rev-001) (blocker): A reused slug can identify two different specs · resolved in [EVAL-002](#eval-002)
+- [x] [REV-002](#rev-002) (blocker): Top-level Markdown can conceal duplicate criteria and blocking findings · resolved in [EVAL-002](#eval-002)
+- [x] [REV-003](#rev-003) (major): A re-evaluation can omit the previous finding entirely · resolved in [EVAL-002](#eval-002)
+- [x] [REV-004](#rev-004) (major): A normal Markdown link invalidates a plan · resolved in [EVAL-002](#eval-002)
+- [x] [REV-005](#rev-005) (major): Offline preview checks miss remote resources · resolved in [EVAL-002](#eval-002)
+- [x] [REV-006](#rev-006) (blocker): A missing space after a checkbox hides work from guarded edits · resolved in [EVAL-003](#eval-003)
+- [x] [REV-007](#rev-007) (major): Review prose about requirements is parsed as acceptance results · resolved in [EVAL-003](#eval-003)
 
 ### Criteria
 
-- **Passed** AC-01–AC-06 · [EVAL-003](#eval-003)
+- **Passed** AC-01–AC-06
 
 ### History
 
 | Evaluation | Reviewed | Verdict | Open |
 | --- | --- | --- | ---: |
-| [EVAL-003](#eval-003) The two regressions are resolved | 2026-12-12 on M05 working diff C | APPROVED | — |
-| [EVAL-002](#eval-002) The five findings are resolved, and the repairs bring two regressions | 2026-12-12 on M05 working diff B | BLOCKED | 2 |
-| [EVAL-001](#eval-001) A reused slug can select two specs, and the parser misses an open blocker | Unrecorded on M05 working diff A | BLOCKED | 5 |
+| [EVAL-003](#eval-003) The two regressions are resolved | 2026-12-12 on M05 working diff C | approved | — |
+| [EVAL-002](#eval-002) The five findings are resolved, and the repairs bring two regressions | 2026-12-12 on M05 working diff B | blocked | 2 |
+| [EVAL-001](#eval-001) A reused slug can select two specs, and the parser misses an open blocker | unrecorded on M05 working diff A | blocked | 5 |
 
 ## 2. Evaluations
 
@@ -39,8 +44,8 @@
 
 **A reused slug can select two specs, and the parser misses an open blocker**
 
-- **Verdict** BLOCKED
-- **Reviewed** Unrecorded on M05 working diff A
+- **Verdict** blocked
+- **Reviewed** unrecorded on M05 working diff A
 - **Limit** Remote CI, publication, installation and observation were outside the approved scope.
 
 Two blockers and three major findings remain open. A reused slug can select different specs across commands. The parser can also miss a duplicated criterion and an open blocker visible in Markdown.
@@ -55,7 +60,7 @@ Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Com
 
 **A reused slug can identify two different specs**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 At `internal/spec/spec.go:159`, lookup filters by record kind before counting matches. I kept the current requirements and added a research-only directory for the same slug on December 11. `status executable-engineering-workflow` rejected the ambiguity, while `requirements show` and `research show` each returned 0 for that slug and read different dates. A handoff can join unrelated records. Resolve the spec first, then check for the requested kind. Test both lookups and exact dated IDs.
 
@@ -63,7 +68,7 @@ At `internal/spec/spec.go:159`, lookup filters by record kind before counting ma
 
 **Top-level Markdown can conceal duplicate criteria and blocking findings**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 The raw prefix checks at `internal/spec/structure.go:53` and `internal/spec/review.go:106` miss valid top-level blocks. I inserted a blank line followed by one leading space and `- AC-01: duplicate` in the criteria section. `requirements check` returned 0. In a complete APPROVED review, one leading space before `### REV-001: Broken [BLOCKER]` yielded exit 0 and an empty finding list. Removing that space caused exit 1 with REV-001 open. Recognize or explicitly reject these declarations using the top-level Markdown context. Cover indentation and spacing while preserving the exclusions for examples and nested blocks.
 
@@ -71,7 +76,7 @@ The raw prefix checks at `internal/spec/structure.go:53` and `internal/spec/revi
 
 **A re-evaluation can omit the previous finding entirely**
 
-- **Severity** MAJOR
+- **Severity** major
 
 At `internal/spec/review.go:59-71`, the per-evaluation map catches repeated dispositions but never checks for missing ones. I appended a new evaluation to a review with an open MINOR, filled the criterion results and APPROVED verdict, then deleted the entire generated `- REV-001: OPEN — ...` line. `review check` returned 0. The finding remained open without the required current assessment. Require one evidenced disposition per previously open ID. Cover omission, explicit OPEN and RESOLVED in separate cases.
 
@@ -79,7 +84,7 @@ At `internal/spec/review.go:59-71`, the per-evaluation map catches repeated disp
 
 **A normal Markdown link invalidates a plan**
 
-- **Severity** MAJOR
+- **Severity** major
 
 At `internal/spec/structure.go:16,118`, every bullet starting with a bracket is treated as a checkbox candidate. Adding `- [Design context](https://example.org)` to the executive summary caused `plan check` to exit 1 with a checkbox error, blocking evidence recording. Distinguish prose links from checklist syntax. Keep malformed task controls failing and prove a plan with a link remains editable.
 
@@ -87,7 +92,7 @@ At `internal/spec/structure.go:16,118`, every bullet starting with a bracket is 
 
 **Offline preview checks miss remote resources**
 
-- **Severity** MAJOR
+- **Severity** major
 
 The guard loaded by `internal/portal/preview.go` uses line-based expressions at `.agents/skills/faber-preview/scripts/check-preview.sh:38-57`. With the required banner, `preview check` returned 0 for each of `<script src = 'https://example.org/file.js'></script>`, the same script with a newline between `<script` and `src=`, and `<img src='https://example.org/file.png'>`. The compact script control returned 1. A preview can depend on the network despite passing. Check the resource attributes across ordinary HTML whitespace and line breaks, include images and test all three cases against the shipped guard. Keep actual offline rendering as a separate check.
 
@@ -120,7 +125,7 @@ The guard loaded by `internal/portal/preview.go` uses line-based expressions at 
 
 **The five findings are resolved, and the repairs bring two regressions**
 
-- **Verdict** BLOCKED
+- **Verdict** blocked
 - **Reviewed** 2026-12-12 on M05 working diff B
 - **Limit** Remote CI, publication, installation and observation remain outside scope.
 
@@ -136,7 +141,7 @@ The guard loaded by `internal/portal/preview.go` uses line-based expressions at 
 
 **A missing space after a checkbox hides work from guarded edits**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 At `internal/spec/structure.go:19,121`, the new candidate filter excludes a task ID attached directly to a checkbox. On a temporary copy of this plan I replaced `[x] M05.TASK02` with `[ ]M05.TASK02`. The check passed and `plan record --done M05.VAL02,M05.CLOSE01` wrote a closed milestone with the task still visibly open. In a fresh copy, `[ ]M05.TASK01` on the second task hid a repeated ID and `--reopen M05.TASK01` edited just the first occurrence. Reject malformed checkbox and ID combinations before selecting a batch. Verify both operations fail with the entire file unchanged and keep the valid link controls.
 
@@ -144,7 +149,7 @@ At `internal/spec/structure.go:19,121`, the new candidate filter excludes a task
 
 **Review prose about requirements is parsed as acceptance results**
 
-- **Severity** MAJOR
+- **Severity** major
 
 At `internal/spec/review.go:56-57` the new test for acceptance results also matches FR and NFR bullets, while `trace` only accepts AC results. Inserting `- FR-01: The implementation meets this requirement.` and an NFR bullet under Verification by Axis changed a valid review to partial. Both lines reported missing AC evidence despite all six results being present. This prevents the next guarded evaluation. Restrict result detection to AC lines and test that FR and NFR prose remains readable while malformed AC results fail.
 
@@ -171,7 +176,7 @@ The supplied local `make ci-full` log shows the upgrade checks passed and the sc
 
 **The two regressions are resolved**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-12 on M05 working diff C
 - **Limit** Remote CI, publication, installation and observation remain outside this verdict.
 
