@@ -2,15 +2,18 @@
 
 ## [0.9.0](https://github.com/opus-domini/faber/compare/v0.8.0...v0.9.0) (2026-12-24)
 
+The five records of a spec now share one form that reads well as plain Markdown, on GitHub and in `faber ui`. A research opens with its answer, an execution with its progress and a review with its verdict. When a line is written almost right, the check names it and says what to write.
 
 ### ⚠ BREAKING CHANGES
 
-* **spec:** `requirements edit`, `requirements reconcile`, `plan edit`, `plan reconcile`, `challenge handoff` and the `list` command of the five records are gone. `preview new` replaces `preview prepare` and `preview reconcile`. Amendments and retired IDs are gone from the requirements. A record in an older form needs the conversion of the upgrade guide.
-* **spec:** research.md uses format v8. A v7 research is unrecognized until someone converts it, as docs/guides/upgrades.md describes. `research edit` and `research reconcile` are gone: write the record in Markdown and run `research check`.
-* **spec:** review.md uses format v8. A v7 review is unrecognized until someone converts it, as docs/guides/upgrades.md describes. `review edit`, `review index`, `review reassess` and `review reconcile` are gone: `review record` replaces them, and a review no longer has pending rounds or phases.
-* **spec:** an execution uses format v8, and a v7 execution is `unrecognized` until someone converts it. `execution record` takes the entry on `--input -` and no longer has `--done`, `--reopen`, `--observe`, `--correct`, `--finding`, `--evidence`, `--phase` and `--revision`. HTML in the text of an entry is refused.
-* **spec:** a plan uses format v8 with five sections, and a v7 plan is `unrecognized` until someone converts it. Other records stay in v7. `plan edit` no longer has the fields `docs` and `challenge`.
-* **spec:** `approval.state` no longer has the values `renewal` and `stale`, and the status `renewal required` is now `reopened`.
+* **Record formats** — All five records use format v8. Faber no longer reads earlier formats and reports them as `unrecognized`.
+* **Writing a record** — You edit the requirements, the plan and the research in Markdown and run `check`, which names each problem with its line. The `edit`, `reconcile` and `list` commands of the five records are gone, and so are `challenge handoff`, `review index` and `review reassess`.
+* **Evidence and evaluations** — `faber execution record` and `faber review record` read a whole entry or evaluation as JSON on `--input -`, and Faber computes the progress and the verdict from them.
+* **Previews** — `faber preview new` replaces `preview prepare` and `preview reconcile`.
+* **Requirements** — Amendments and retired IDs are gone. A decision gives the reason for a change, and the owner approves the text again.
+* **Status** — An approved record whose text changed is `reopened`. `approval.state` no longer has the values `renewal` and `stale`.
+
+Before upgrading, save the original records and the output of `faber status <id> --json`. Run `faber update --dry-run` and `faber update` with the new binary to refresh the managed files. Existing specs need a [separate conversion](https://opus-domini.github.io/faber/#/guides/upgrades?id=convert-a-record). A converted record that nobody has started to execute needs a new approval from its owner.
 
 ### Features
 
