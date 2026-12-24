@@ -79,6 +79,11 @@
   progress.meter::-webkit-progress-bar {
     background-color: var(--color-muted-ground);
   }
+  /* On a chosen row the empty share takes the ground of a panel, to be seen. */
+  [data-chosen] progress.meter,
+  [data-chosen] progress.meter::-webkit-progress-bar {
+    background-color: var(--color-panel);
+  }
   progress.meter::-webkit-progress-value {
     background-color: var(--color-muted);
   }
@@ -151,7 +156,7 @@
     margin-top: 4px;
   }
 
-  /* The list of the milestones opens under the selector, as wide as it, and
+  /* The list of the milestones opens under the head of the chosen one and
      stays on the screen: it scrolls where the space below is shorter than the
      list. */
   .milestone-anchor {
@@ -163,7 +168,7 @@
     position-area: block-end span-inline-end;
     align-self: start;
     justify-self: start;
-    width: anchor-size(width);
+    width: min(anchor-size(width), 30rem);
     max-width: calc(100vw - 1rem);
     max-height: calc(100% - 4px - 0.5rem);
     margin: 4px 0.5rem 0.5rem 0;

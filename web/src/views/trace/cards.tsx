@@ -76,7 +76,7 @@ export function CheckCard({
       <p className="mt-1.5 max-w-measure text-sm leading-relaxed break-words" data-written="">
         <Inline text={item.text} />
       </p>
-      <ItemContent details={details} className="mt-1" />
+      <ItemContent details={details} className="mt-1 text-sm" />
       {item.criteria.length > 1 && (
         <p
           className="mt-1.5 flex flex-wrap items-center gap-x-2 text-xs text-muted"

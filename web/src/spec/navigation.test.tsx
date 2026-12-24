@@ -56,7 +56,7 @@ describe("the addresses", () => {
     openSpec(at(goldens.expire, "/plan?item=M99.TASK01"), goldens.expire);
     await drawn();
     expect(text('[data-notice="missing"]')).toBe("No item M99.TASK01 in this plan.");
-    expect(one("[data-checklist]").dataset.checklist).toBe("M01");
+    expect(one("[data-checklist]").dataset.checklist).toBe("M02");
   });
 
   it("name a criterion, an entry, an evaluation and a finding that do not exist, each in its view", async () => {

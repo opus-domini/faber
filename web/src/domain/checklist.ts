@@ -107,29 +107,18 @@ export function entriesOf(id: string, events: Event[]): Event[] {
   });
 }
 
-export interface History {
-  // now starts at the entry that says where the item stands and holds what
-  // came after it, in record order.
-  now: Event[];
-  // earlier holds the others, newest first.
-  earlier: Event[];
-}
-
-// historyOf splits the entries of an item at the one its mark rests on. An
-// item that no entry settled stands at its last one. keeps names entries that
-// a view shows with the ones of now wherever they are.
+// historyOf gives the entries of an item, the newest first, and tells which of
+// them a reader needs open: the one its mark rests on, with what came after it.
+// An item that no entry settled stands at its last one. keeps names entries that
+// a view opens as well, wherever they are.
 export function historyOf(
   item: Item,
   entries: Event[],
   keeps: (entry: Event) => boolean = () => false,
-): History {
+): { entry: Event; stands: boolean }[] {
   const at = entries.findIndex((entry) => entry.id === item.entry);
   const from = at < 0 ? entries.length - 1 : at;
-  const shown = (entry: Event, i: number) => i >= from || keeps(entry);
-  return {
-    now: entries.filter(shown),
-    earlier: entries.filter((entry, i) => !shown(entry, i)).toReversed(),
-  };
+  return entries.map((entry, i) => ({ entry, stands: i >= from || keeps(entry) })).toReversed();
 }
 
 export interface Place {

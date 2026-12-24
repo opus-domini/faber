@@ -21,8 +21,6 @@ describe("the Trace", () => {
       "NFR-01",
     ]);
     expect(ids("[data-step=plan] [data-check]", "data-check")).toEqual(["M01.VAL01"]);
-    expect(ids("[data-step=evidence] [data-item-entry]", "data-item-entry")).toEqual(["58"]);
-    fireEvent.click(one('[id="history-M01.VAL01-toggle"]'));
     expect(ids("[data-step=evidence] [data-item-entry]", "data-item-entry")).toEqual([
       "58",
       "51",
@@ -96,7 +94,7 @@ describe("the Trace", () => {
     openSpec(at(goldens.expire, "/trace?ac=AC-01"), goldens.expire);
     await drawn();
     const completed = one('[data-item-entry="58"]');
-    const toggle = completed.querySelector("button")!;
+    const toggle = completed.querySelector("button:not([id])")!;
     expect(completed.querySelector(".line-clamp-3 [data-entry-text]")).not.toBeNull();
     expect(toggle.textContent).toBe("Show the whole entry");
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
@@ -104,21 +102,26 @@ describe("the Trace", () => {
     expect(completed.querySelector(".line-clamp-3")).toBeNull();
     expect(toggle.textContent).toBe("Show less");
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    fireEvent.click(one('[id="history-M01.VAL01-toggle"]'));
-    expect(one('[data-item-entry="51"]').querySelector("button, .line-clamp-3")).toBeNull();
+    fireEvent.click(one('[id="history-M01.VAL01-EV-002-toggle"]'));
+    expect(
+      one('[data-item-entry="51"]').querySelector("button:not([id]), .line-clamp-3"),
+    ).toBeNull();
     height.mockRestore();
     cleanup();
     openSpec(at(goldens.expire, "/trace?ac=AC-01"), goldens.expire);
     await drawn();
-    expect(one('[data-item-entry="58"]').querySelector("button")).toBeNull();
+    expect(one('[data-item-entry="58"]').querySelector("button:not([id])")).toBeNull();
   });
 
-  it("shows beside the entry behind the mark every one that names a finding", async () => {
+  it("opens with the entry behind the mark every one that names a finding", async () => {
     const spec = copy(goldens.expire);
     spec.records.execution.events[1]!.outcomes[0]!.findings = ["REV-001"];
     openSpec(at(spec, "/trace?ac=AC-01"), spec);
     await drawn();
-    expect(ids("[data-item-entry]", "data-item-entry")).toEqual(["51", "58"]);
+    expect(ids("[data-item-entry]:has([aria-expanded=true])", "data-item-entry")).toEqual([
+      "58",
+      "51",
+    ]);
     expect(one('[id="history-M01.VAL01-EV-002-56-REV-001"]').getAttribute("href")).toBe(
       at(spec, "/review?rv=EVAL-001&finding=REV-001"),
     );

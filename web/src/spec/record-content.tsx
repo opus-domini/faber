@@ -33,12 +33,10 @@ export function RecordContent({
 
 export function ItemContent({
   details,
-  className = "",
+  className = "text-sm",
 }: {
   details: Nested | undefined;
   className?: string;
 }) {
-  return details ? (
-    <RecordContent content={details} className={`text-sm ${className}`} data-nested="" />
-  ) : null;
+  return details ? <RecordContent content={details} className={className} data-nested="" /> : null;
 }

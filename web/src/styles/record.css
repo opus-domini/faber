@@ -1092,6 +1092,9 @@
   }
   .entry-lines {
     container-type: inline-size;
+    &[data-one-word] > div {
+      display: block;
+    }
     & dd > * + * {
       margin-top: 0.25rem;
     }

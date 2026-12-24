@@ -88,7 +88,7 @@ The lab ends before integration. The [service example](../workflow/review.md#rec
 
 ![Review shows EVAL-001, which blocked the change, and the finding that EVAL-002 resolved.](../assets/ui/reservation-review.png)
 
-In **Plan**, choose **Reopened** to find items reopened at least once, even those marked again. An item's **History** opens with the entry that says where the item stands. Earlier entries wait below it. In **Evidence**, the newest entry comes first. Filter by **Result**, **Group** or **Links** when the record holds more than one value. Open an entry with a **Reopened** line to read the cause, and follow the finding beside it to its evaluation or **Repaired by** to the entry that answered it.
+In **Plan**, choose **Reopened** to find items reopened at least once, even those marked again. The choice appears when some items of the milestone were reopened and others were not. An item's **History** lists every entry that names it, from the newest, with its result and title. The entry that says where the item stands is open. Select an earlier one to read it in place. In **Evidence**, the newest entry comes first. Filter by **Result**, **Group** or **Links** when the record holds more than one value. Open an entry with a **Reopened** line to read the cause, and follow the finding beside it to its evaluation or **Repaired by** to the entry that answered it.
 
 Recording a fix leaves the finding open. The [second evaluation](../workflow/review.md#close-the-loop) lists `REV-001` under **Resolved in this evaluation**. Under **Criteria**, **Passed** is what the reviewer checked on `37a1ee3`, and **Carried** names the earlier evaluation that checked the rest. Expand a line to read the reason. CI still needs its own evidence.
 

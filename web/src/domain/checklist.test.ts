@@ -135,24 +135,27 @@ describe("the detail of an item", () => {
     expect(entriesOf("M02.TASK01", events).map((e) => e.id)).toEqual(["EV-004"]);
   });
 
-  it("splits the history of an item at the entry that says where it stands", () => {
+  it("gives the history of an item, the newest first, open from the entry that says where it stands", () => {
     const item = plan.items.find((each) => each.id === "M01.VAL01")!;
     const entries = entriesOf(item.id, goldens.expire.records.execution.events);
-    const at = (history: ReturnType<typeof historyOf>) => [
-      history.now.map((entry) => entry.line),
-      history.earlier.map((entry) => entry.line),
-    ];
-    expect(at(historyOf(item, entries))).toEqual([[58], [51, 43]]);
+    const at = (history: ReturnType<typeof historyOf>) =>
+      history.map(({ entry, stands }) => `${entry.line}${stands ? " open" : ""}`);
+    expect(at(historyOf(item, entries))).toEqual(["58 open", "51", "43"]);
     // What came after that entry stands with it.
-    expect(at(historyOf({ ...item, entry: "EV-002" }, entries))).toEqual([[51, 58], [43]]);
-    // An entry the view keeps stands with the one of now, in record order.
-    expect(at(historyOf(item, entries, (entry) => entry.id === "EV-002"))).toEqual([
-      [51, 58],
-      [43],
+    expect(at(historyOf({ ...item, entry: "EV-002" }, entries))).toEqual([
+      "58 open",
+      "51 open",
+      "43",
     ]);
-    // Where no entry settled the item, the last one is the one of now.
-    expect(at(historyOf({ ...item, entry: "" }, entries))).toEqual([[58], [51, 43]]);
-    expect(at(historyOf(item, []))).toEqual([[], []]);
+    // An entry the view keeps is open in its place.
+    expect(at(historyOf(item, entries, (entry) => entry.id === "EV-001"))).toEqual([
+      "58 open",
+      "51",
+      "43 open",
+    ]);
+    // Where no entry settled the item, it stands at the last one.
+    expect(at(historyOf({ ...item, entry: "" }, entries))).toEqual(["58 open", "51", "43"]);
+    expect(at(historyOf(item, []))).toEqual([]);
   });
 
   it("places an item among the items shown, with the ones before and after it", () => {

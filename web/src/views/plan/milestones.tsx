@@ -3,10 +3,12 @@ import { useEffect } from "react";
 import type { Spec } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
+import { Meter } from "../../components/meter";
 import { Panel } from "../../components/panel";
 import { count, fill, useLabels, type Labels } from "../../i18n/labels";
 import { useNavigation } from "../../navigation/place";
 import { planAt } from "../../navigation/search";
+import { Reopenings, StateIcon } from "../../spec/marks";
 import { final, type Chosen } from "./selection";
 
 export interface MilestoneRow {
@@ -42,32 +44,14 @@ export function milestoneRows(spec: Spec, l: Labels): MilestoneRow[] {
 export const milestoneLink =
   "block min-h-target rounded-control px-2.5 py-2 text-sm text-ink hover:bg-hover";
 
-// MilestoneCount says how many items of a milestone are marked and how many
-// entries reopened one of them. Away from the list of milestones the count
-// also names what it counts.
-export function MilestoneCount({ m, alone }: { m: MilestoneRow; alone?: boolean }) {
-  const l = useLabels();
-  return (
-    <>
-      {fill(alone ? count(l, "markedOf", m.total) : l.itemsMarked, {
-        marked: m.marked,
-        total: m.total,
-      })}
-      {m.reopenings > 0 && (
-        <>
-          {" · "}
-          <span data-reopened={m.reopenings}>{count(l, "reopenedInEntries", m.reopenings)}</span>
-        </>
-      )}
-    </>
-  );
-}
-
-// MilestoneLabel is a milestone as the index and the menu of the selector
-// show it: its ID, its whole title and its count.
+// MilestoneLabel is a milestone as the index and the menu show it: its ID, its
+// whole title, its count, and whether every item is marked. A milestone with
+// work left also draws its share, so the ones to finish stand out.
 export function MilestoneLabel({ m }: { m: MilestoneRow }) {
+  const l = useLabels();
+  const complete = m.marked === m.total;
   return (
-    <span className="grid grid-cols-[2rem_minmax(0,1fr)] items-baseline gap-x-2">
+    <span className="grid grid-cols-[1.75rem_minmax(0,1fr)] items-baseline gap-x-2.5">
       {m.id === final ? (
         <span className="self-center">
           <Icon name="list-checks" />
@@ -83,8 +67,17 @@ export function MilestoneLabel({ m }: { m: MilestoneRow }) {
       >
         <Inline text={m.text} />
       </span>
-      <span className="col-start-2 mt-0.5 text-xs text-muted">
-        <MilestoneCount m={m} />
+      <span className="col-start-2 mt-0.5 flex items-center gap-x-1.5 text-xs text-muted [&>[data-state]>svg]:size-3.5">
+        <StateIcon state={complete ? "marked" : "open"} />
+        <span className={complete ? undefined : "font-semibold text-ink"}>
+          {fill(l.itemsMarked, { marked: m.marked, total: m.total })}
+        </span>
+        {!complete && (
+          <Meter className="mx-1 max-w-20 min-w-4 flex-1" marked={m.marked} total={m.total} />
+        )}
+        {m.reopenings > 0 && (
+          <Reopenings n={m.reopenings} words={count(l, "reopenedInEntries", m.reopenings)} />
+        )}
       </span>
     </span>
   );
