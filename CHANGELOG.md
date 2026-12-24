@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.9.0](https://github.com/opus-domini/faber/compare/v0.8.0...v0.9.0) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* **spec:** `requirements edit`, `requirements reconcile`, `plan edit`, `plan reconcile`, `challenge handoff` and the `list` command of the five records are gone. `preview new` replaces `preview prepare` and `preview reconcile`. Amendments and retired IDs are gone from the requirements. A record in an older form needs the conversion of the upgrade guide.
+* **spec:** research.md uses format v8. A v7 research is unrecognized until someone converts it, as docs/guides/upgrades.md describes. `research edit` and `research reconcile` are gone: write the record in Markdown and run `research check`.
+* **spec:** review.md uses format v8. A v7 review is unrecognized until someone converts it, as docs/guides/upgrades.md describes. `review edit`, `review index`, `review reassess` and `review reconcile` are gone: `review record` replaces them, and a review no longer has pending rounds or phases.
+* **spec:** an execution uses format v8, and a v7 execution is `unrecognized` until someone converts it. `execution record` takes the entry on `--input -` and no longer has `--done`, `--reopen`, `--observe`, `--correct`, `--finding`, `--evidence`, `--phase` and `--revision`. HTML in the text of an entry is refused.
+* **spec:** a plan uses format v8 with five sections, and a v7 plan is `unrecognized` until someone converts it. Other records stay in v7. `plan edit` no longer has the fields `docs` and `challenge`.
+* **spec:** `approval.state` no longer has the values `renewal` and `stale`, and the status `renewal required` is now `reopened`.
+
+### Features
+
+* **spec:** compute the progress of an execution ([1babfa8](https://github.com/opus-domini/faber/commit/1babfa8073e01458ae8b3c7df02b23c7f632cf62))
+* **spec:** compute where a review stands from its evaluations ([97b80d9](https://github.com/opus-domini/faber/commit/97b80d9388211b9abe27679bd3a36c8cfe5ff705))
+* **spec:** open a research with its answer ([964ee64](https://github.com/opus-domini/faber/commit/964ee6432077fd2ce8f17a204069ef2355a1ead7))
+* **spec:** reopen an approved record when its text changes ([25f8f4e](https://github.com/opus-domini/faber/commit/25f8f4eaed158972e1b677774ad0e36e56e1c1fc))
+* **spec:** state the design of a plan in fields of its own ([963d132](https://github.com/opus-domini/faber/commit/963d1328407e4f7f7b2667b6f330c4761ba0ced5))
+* **spec:** write the five records in one grammar ([362c2d2](https://github.com/opus-domini/faber/commit/362c2d24c64c8f231eb29a59da2f357aeac3b90e))
+* **ui:** open the search of a record from the head of its sections ([27fa3f1](https://github.com/opus-domini/faber/commit/27fa3f16472a09a89948ae02952cebc0350dca3d))
+* **ui:** show in Read when an approval no longer covers the text ([86a8980](https://github.com/opus-domini/faber/commit/86a8980c6ce62038f4a03d7a3bc494923bba413e))
+* **ui:** show the design of a plan at a glance in Read ([197ecd9](https://github.com/opus-domini/faber/commit/197ecd974ab20caa37462edbcb3e1dd5c1d4df81))
+
+
+### Bug Fixes
+
+* **ui:** center words and icons on the middle of their row ([f28b4ea](https://github.com/opus-domini/faber/commit/f28b4ea3a5f9a241faf63e5272945c2afd01b7a0))
+* **ui:** keep each name of the spec list in its own column ([5830d71](https://github.com/opus-domini/faber/commit/5830d71b7aebcf3308576c695f8e506ea268710f))
+* **workspace:** notice a file that changed in the instant of the index ([d9fc662](https://github.com/opus-domini/faber/commit/d9fc6621cfaee25d43539256506ee864fb6b42f9))
+
+
+### Build
+
+* move Node, Syft and Vite+ to their latest stable versions ([73a4589](https://github.com/opus-domini/faber/commit/73a45891c2bc265614bee48ecaee6bf8a705b762))
+
+
+### Documentation
+
+* **specs:** convert the records to the shared grammar ([1919982](https://github.com/opus-domini/faber/commit/191998211fef20468cdbeb87358c22602a1603d0))
+
 ## [0.8.0](https://github.com/opus-domini/faber/compare/v0.7.0...v0.8.0) (2026-12-23)
 
 Every record of a spec now opens with one list of fields under its title, in the same order and with the same words. `faber ui` shows the state of a spec at a glance, lists its evaluations from the latest and keeps one scroll in **Read**.
