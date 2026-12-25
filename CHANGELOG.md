@@ -2,6 +2,13 @@
 
 ## [0.9.2](https://github.com/opus-domini/faber/compare/v0.9.1...v0.9.2) (2026-12-25)
 
+**Review** in `faber ui` now answers its question at a glance, and the detail of a record can take the whole width of a smaller desktop screen.
+
+* **Review** has a list and, beside it, what you chose. You choose between the evaluations and the findings of the whole spec. An evaluation shows its verdict, then the criteria that failed, and folds the ones that passed. A finding shows who raised it, what repaired it and which evaluation resolved it.
+* **Trace**, **Evidence** and **Review** have a button next to the arrows that hides the list, in windows from 761 to 1159 px wide. The place in the list, such as "33 of 98", takes its place, and you go on reading from the same part of the text. The choice holds for the three views and for your next visit.
+* Back and Forward return to the place where you left each entry. Before, a detail could come back in its middle.
+
+Record formats, commands and managed files are the same as in 0.9.1.
 
 ### Features
 
