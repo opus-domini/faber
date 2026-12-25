@@ -1,14 +1,19 @@
 import { useLinkProps, type LinkProps } from "@tanstack/react-router";
-import type { ComponentProps } from "react";
-import { fill, useLabels } from "../i18n/labels";
+import { use, type ComponentProps } from "react";
 import { Icon } from "../components/icons";
+import { BesideDetail } from "../components/list-choice";
+import { fill, useLabels } from "../i18n/labels";
 
 type To = Omit<LinkProps, "children">;
 
 // Around leads from the chosen row of a list to the ones before and after it,
 // from the head of its detail. A faint arrow stands where there is none, so
 // neither moves. On a phone the detail is a screen of its own, and a view can
-// draw them beside the way back.
+// draw them beside the way back. Where the reader can hide the list, the button
+// for it stands before them: the right edge of the detail does not move, so
+// pressing again in the same place brings the list back, but where the page has
+// to leave its top for the text or the row. While the list is hidden, the place of
+// the row in it stands there too.
 export function Around({
   origin,
   ids,
@@ -26,7 +31,9 @@ export function Around({
   screen?: boolean;
 }) {
   const l = useLabels();
-  if (ids.length < 2) return null;
+  const beside = use(BesideDetail);
+  const list = screen ? undefined : beside;
+  if (ids.length < 2 && !list) return null;
   const at = ids.indexOf(id);
   const arrow = (which: "previous" | "next") => {
     const other = at < 0 ? undefined : ids[which === "previous" ? at - 1 : at + 1];
@@ -49,11 +56,35 @@ export function Around({
   };
   return (
     <span
-      className={screen ? "-mr-2 flex shrink-0" : "ml-auto hidden gap-1 desk:flex"}
+      className={
+        screen ? "-mr-2 flex shrink-0" : "ml-auto hidden shrink-0 gap-1 self-start desk:flex"
+      }
       data-around=""
     >
-      {arrow("previous")}
-      {arrow("next")}
+      {list?.hidden && at >= 0 && (
+        <span className="mr-1 self-center text-muted" data-at={at + 1}>
+          {fill(l.someOf, { n: at + 1, total: ids.length })}
+        </span>
+      )}
+      {list && (
+        <button
+          type="button"
+          onClick={list.toggle}
+          id="list-toggle"
+          aria-label={list.hidden ? l.showList : l.hideList}
+          title={list.hidden ? l.showList : l.hideList}
+          aria-expanded={!list.hidden}
+          className="flex size-7 items-center justify-center rounded-control text-accent hover:bg-hover"
+        >
+          <Icon name="panel-left" />
+        </button>
+      )}
+      {ids.length > 1 && (
+        <>
+          {arrow("previous")}
+          {arrow("next")}
+        </>
+      )}
     </span>
   );
 }

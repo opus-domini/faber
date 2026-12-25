@@ -7,7 +7,7 @@ import { Phrase } from "../../i18n/phrase";
 import { useTitle } from "../../navigation/title";
 import { useSpec } from "../../spec/context";
 import { Locked } from "../../spec/locks";
-import { Account, EvaluationDetail, Judged } from "./evaluation";
+import { EvaluationDetail, Judged, OnlyEvaluation } from "./evaluation";
 import { Evaluations } from "./evaluations";
 import { FindingDetail } from "./finding-detail";
 import { Findings } from "./findings";
@@ -74,7 +74,7 @@ export function Review() {
             {opened ? (
               <Findings chosen={chosen} current={opened} implicit={implicit} />
             ) : alone ? (
-              <Account chosen={chosen} />
+              <OnlyEvaluation chosen={chosen} />
             ) : (
               <Evaluations chosen={chosen} implicit={implicit} />
             )}

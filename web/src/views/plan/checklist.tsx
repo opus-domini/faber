@@ -1,4 +1,4 @@
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import type { Item } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
@@ -38,10 +38,9 @@ export function Checklist({
 }) {
   const l = useLabels();
   const { milestone, rows, visible, search, reopenings } = chosen;
-  const fromList = useLocation({ select: (location) => location.state.fromList });
   // A row chosen by a link of another view, or opened by the view itself, is
   // brought into sight beside its detail.
-  useReveal(item && !fromList ? `plan-item-${item.id}` : undefined, "center", implicit);
+  useReveal(item && `plan-item-${item.id}`, implicit);
   const counts = filterCounts(rows, reopenings);
   // A filter that would keep nothing or everything is no choice, unless the
   // address made it.

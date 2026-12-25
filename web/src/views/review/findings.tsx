@@ -1,4 +1,4 @@
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import type { Finding } from "../../api.gen";
 import { Inline } from "../../components/inline";
 import { rowText } from "../../components/layout";
@@ -20,8 +20,7 @@ export function Findings({
   current: Finding;
   implicit: boolean;
 }) {
-  const fromList = useLocation({ select: (location) => location.state.fromList });
-  useReveal(fromList ? undefined : `review-finding-${current.id}`, "center", implicit);
+  useReveal(`review-finding-${current.id}`, implicit);
   return (
     <ol className="space-y-2 p-1.5" data-findings="">
       {chosen.fates.map((fate) => (

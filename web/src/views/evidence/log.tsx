@@ -1,4 +1,4 @@
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import type { Event, Spec } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
@@ -34,10 +34,9 @@ export function Log({
     rows.every(
       (event) => wordsOf(event).length === 1 && openOn(event, execution.events, items).length === 0,
     );
-  const fromList = useLocation({ select: (location) => location.state.fromList });
   // An entry chosen by a link of another view, or opened by the view itself,
   // is brought into sight beside its detail.
-  useReveal(current && !fromList ? `evidence-entry-${current.id}` : undefined, "center", implicit);
+  useReveal(current && `evidence-entry-${current.id}`, implicit);
   return (
     <section
       className="@container overflow-clip rounded-panel border border-line bg-panel"

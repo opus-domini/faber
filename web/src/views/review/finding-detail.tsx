@@ -10,6 +10,7 @@ import { statusLabel } from "../../i18n/status";
 import { BackRow, useScreen } from "../../navigation/screen";
 import { Around } from "../../spec/around";
 import type { SpecParams } from "../../spec/context";
+import { HeadLine } from "../../spec/head-line";
 import { LineLink } from "../../spec/line-link";
 import { FindingPill, Severity } from "../../spec/marks";
 import { More, NamedRow, RowList, rowLink, useFold } from "../../spec/named-rows";
@@ -66,19 +67,19 @@ export function FindingDetail({ chosen, finding }: { chosen: Chosen; finding: Fi
         data-panel="review-finding"
         data-finding-detail={id}
       >
-        <header className="space-y-2 border-b border-line px-4 py-3 text-sm">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 desk:min-h-7">
-            <FindingPill finding={finding} />
-            <Severity finding={finding} />
-            <LineLink
-              id="review-finding-read"
-              params={params}
-              record="review"
-              line={finding.line}
-              bare
-            />
-            {around(false)}
-          </div>
+        <HeadLine id={id}>
+          <FindingPill finding={finding} />
+          <Severity finding={finding} />
+          <LineLink
+            id="review-finding-read"
+            params={params}
+            record="review"
+            line={finding.line}
+            bare
+          />
+          {around(false)}
+        </HeadLine>
+        <header className="space-y-2 border-b border-line px-4 pb-3 text-sm">
           <h3
             id="review-finding"
             className="max-w-measure text-lg/snug font-semibold break-words"

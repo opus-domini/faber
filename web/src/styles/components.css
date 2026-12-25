@@ -68,6 +68,52 @@
     }
   }
 
+  /* The first line of a detail whose list can be hidden stays in one place while
+     its text scrolls: inside the border of its panel, where the panel stands at
+     the top of its column, or under the tabs without the list. It covers the text
+     that passes there up to the tabs, and a line parts it from the text under it.
+     A browser that does not tell when it is there draws that line always. */
+  .under-tabs {
+    position: sticky;
+    top: calc(var(--spacing-content) + 1px);
+    /* Over the links that stand over their rows. */
+    z-index: 2;
+    container-type: scroll-state;
+    background-color: var(--color-panel);
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+    }
+    /* One pixel over the line, for a screen whose scale parts the two. */
+    &::before {
+      bottom: calc(100% - 1px);
+      height: calc(var(--spacing-content) - var(--spacing-target) + 2px);
+      background-color: inherit;
+    }
+    &::after {
+      bottom: 0;
+      border-bottom: 1px solid var(--color-line);
+    }
+  }
+  .pinned .under-tabs {
+    top: 1px;
+  }
+  @supports (container-type: scroll-state) {
+    @container not scroll-state(stuck: top) {
+      .under-tabs::after {
+        content: none;
+      }
+    }
+  }
+  /* What the focus brings into view stands clear of that line, which a long
+     revision can make this tall. */
+  .under-tabs ~ * * {
+    scroll-margin-top: 7.5rem;
+  }
+
   /* The share of a milestone that is marked. */
   progress.meter {
     appearance: none;

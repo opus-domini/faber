@@ -197,6 +197,12 @@ const shapes = {
       <path d="M16 17H8" />
     </>
   ),
+  "panel-left": (
+    <>
+      <rect width="18" height="18" x="3" y="3" rx="2" />
+      <path d="M9 3v18" />
+    </>
+  ),
   "chevron-left": (
     <>
       <path d="m15 18-6-6 6-6" />

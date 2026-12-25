@@ -7,6 +7,7 @@ import { Phrase } from "../../i18n/phrase";
 import { BackRow, useScreen } from "../../navigation/screen";
 import { Around } from "../../spec/around";
 import { Excerpt } from "../../spec/excerpt";
+import { HeadLine, headText } from "../../spec/head-line";
 import { Limits } from "../../spec/limits";
 import { LineLink } from "../../spec/line-link";
 import { DeclarationPill, Reviewed, Verdict } from "../../spec/marks";
@@ -50,8 +51,13 @@ export function EvaluationDetail({ chosen }: { chosen: Chosen }) {
         className="@container overflow-clip rounded-panel border border-line bg-panel"
         aria-labelledby="review-evaluation"
         data-panel="review-evaluation"
+        data-evaluation={evaluation.id}
       >
-        <Account chosen={chosen} around={around(false)} />
+        <HeadLine id={evaluation.id}>
+          <Origin chosen={chosen} reviewed={headText} />
+          {around(false)}
+        </HeadLine>
+        <Account chosen={chosen} />
         <div className="border-t border-line pt-4">
           <Judged chosen={chosen} />
         </div>
@@ -60,27 +66,42 @@ export function EvaluationDetail({ chosen }: { chosen: Chosen }) {
   );
 }
 
+// OnlyEvaluation is the account of the one evaluation of a review, which stands
+// where the list would.
+export function OnlyEvaluation({ chosen }: { chosen: Chosen }) {
+  return (
+    <div data-evaluation={chosen.evaluation.id}>
+      <div className="flex items-baseline gap-x-3 px-4 pt-3 pb-2 text-sm desk:min-h-12 desk:pt-3.5 [&>:is(a,[data-pill])]:shrink-0">
+        <Origin chosen={chosen} />
+      </div>
+      <Account chosen={chosen} />
+    </div>
+  );
+}
+
+// Origin is which evaluation it is, when and on what it was made, and its line.
+function Origin({ chosen, reviewed = "min-w-0" }: { chosen: Chosen; reviewed?: string }) {
+  const { params, evaluation } = chosen;
+  return (
+    <>
+      <DeclarationPill id={evaluation.id} />
+      <span className={reviewed}>
+        <Reviewed evaluation={evaluation} />
+      </span>
+      <LineLink params={params} record="review" line={evaluation.line} id="review-read" bare />
+    </>
+  );
+}
+
 // Account is what an evaluation concluded: its title and its verdict, what it
 // says of them in short, and what the verdict does not cover. The label of each
 // text stands beside it where the text keeps its measure, on the edge that the
 // titles of the parts under it share.
-export function Account({ chosen, around }: { chosen: Chosen; around?: ReactNode }) {
+function Account({ chosen }: { chosen: Chosen }) {
   const l = useLabels();
   const { params, evaluation, latest } = chosen;
   return (
-    <header className="space-y-2 px-4 py-3 text-sm" data-evaluation={evaluation.id}>
-      <div
-        className={`flex gap-x-3 [&>a]:shrink-0 desk:min-h-7 ${around ? "flex-wrap items-center gap-y-1" : "items-baseline desk:pt-0.5"}`}
-      >
-        <DeclarationPill id={evaluation.id} />
-        <span
-          className={`min-w-0 ${around ? "order-last basis-full @md:order-none @md:basis-auto" : ""}`}
-        >
-          <Reviewed evaluation={evaluation} />
-        </span>
-        <LineLink params={params} record="review" line={evaluation.line} id="review-read" bare />
-        {around}
-      </div>
+    <header className="space-y-2 px-4 pb-3 text-sm">
       <h3
         id="review-evaluation"
         className="max-w-measure text-lg/snug font-semibold break-words"

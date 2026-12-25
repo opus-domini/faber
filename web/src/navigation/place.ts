@@ -1,4 +1,14 @@
-import { createContext, useContext, useEffect, type MouseEvent } from "react";
+import { useLocation } from "@tanstack/react-router";
+import {
+  createContext,
+  use,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type MouseEvent,
+} from "react";
+import { BesideDetail } from "../components/list-choice";
 
 // shown tells whether an element is on the screen whole: under the tabs that
 // stay at the top, and inside every column that scrolls on its own.
@@ -101,19 +111,46 @@ export function useNavigation(): Navigation {
   return navigation;
 }
 
-// useReveal brings the element with the ID into view each time the address
-// chooses another. A row the view opened by itself, with no choice in the
-// address, is brought only where its detail stands beside the list, on a
-// desk: on a phone the list stands alone, and nothing in it is chosen.
-export function useReveal(id: string | undefined, block: "start" | "center", opened = false) {
-  const { revealLater } = useNavigation();
+// listHidden tells whether the reader hides the list beside the detail shown.
+export function listHidden(): boolean {
+  return document.querySelector('[data-list-column="hidden"]') !== null;
+}
+
+// revealRow brings the chosen row of the list to the middle when it is not on the
+// screen. The choice of a filter that opens over the list is not a row.
+export function revealRow() {
+  const row = document.querySelector("[data-list-column] li [data-chosen]:not([popover] *)");
+  if (row && !shown(row)) row.scrollIntoView({ block: "center" });
+}
+
+// useReveal brings the chosen row of a list, by its ID, into view each time the
+// address chooses another, but where the reader chose it in the list itself. A
+// row the view opened by itself, with no choice in the address, is brought only
+// where its detail stands beside the list, on a desk: on a phone the list stands
+// alone, and nothing in it is chosen. Back and Forward keep the place the reader
+// left. A list that comes back beside its detail has the chosen row in view too,
+// moved as little as shows it, for the button that was pressed moves with the page.
+export function useReveal(id: string | undefined, opened: boolean) {
+  const navigation = useNavigation();
+  const fromList = useLocation({ select: (location) => location.state.fromList });
   useEffect(
     () =>
       id
-        ? revealLater(() => (opened && !besideShown() ? null : document.getElementById(id)), block)
+        ? navigation.revealLater(
+            () => (fromList || (opened && !besideShown()) ? null : document.getElementById(id)),
+            "center",
+          )
         : undefined,
-    [id, block, opened, revealLater],
+    [id, opened, fromList, navigation],
   );
+
+  const hidden = use(BesideDetail)?.hidden ?? false;
+  const before = useRef(hidden);
+  useLayoutEffect(() => {
+    const row = before.current && !hidden && id ? document.getElementById(id) : null;
+    before.current = hidden;
+    if (row && !shown(row)) row.scrollIntoView({ block: "nearest" });
+  }, [hidden, id]);
 }
 
 // besideShown tells whether a detail stands beside the list.

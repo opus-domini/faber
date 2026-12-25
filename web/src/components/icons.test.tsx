@@ -32,6 +32,7 @@ const names: IconName[] = [
   "monitor",
   "book-open",
   "file-text",
+  "panel-left",
   "chevron-left",
   "chevron-right",
   "x",
