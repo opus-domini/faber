@@ -1,4 +1,4 @@
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { Around } from "../../spec/around";
 import { Icon } from "../../components/icons";
@@ -9,6 +9,7 @@ import { useLabels } from "../../i18n/labels";
 import { useReveal } from "../../navigation/place";
 import type { TraceSearch } from "../../navigation/search";
 import { useSpec } from "../../spec/context";
+import { HeadLine } from "../../spec/head-line";
 import { LineLink } from "../../spec/line-link";
 import { DeclarationPill, ResultIcon } from "../../spec/marks";
 
@@ -26,8 +27,7 @@ export function Rows({
   implicit: boolean;
   children: ReactNode;
 }) {
-  const fromList = useLocation({ select: (location) => location.state.fromList });
-  useReveal(fromList ? undefined : opened, "center", implicit);
+  useReveal(opened, implicit);
   return <ul className="@container space-y-0.5 p-1.5">{children}</ul>;
 }
 
@@ -117,26 +117,24 @@ export function Thread({
       data-panel="trace-thread"
       {...data}
     >
-      <header className="space-y-2 border-b border-line px-4 py-3">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm desk:min-h-7">
-          <h3 id="trace-thread" className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <DeclarationPill id={id} />
-            <span className="caps-middle font-normal text-muted">{kind}</span>
-          </h3>
-          <LineLink params={params} record="requirements" line={line} id={lineId} bare />
-          <Around
-            origin="trace"
-            ids={ids}
-            id={id}
-            linkTo={(other) => ({
-              to: "/specs/$month/$day/trace",
-              params,
-              search: searchOf(other),
-            })}
-          />
-        </div>
-        {children}
-      </header>
+      <HeadLine id={id}>
+        <h3 id="trace-thread" className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <DeclarationPill id={id} />
+          <span className="caps-middle font-normal text-muted">{kind}</span>
+        </h3>
+        <LineLink params={params} record="requirements" line={line} id={lineId} bare />
+        <Around
+          origin="trace"
+          ids={ids}
+          id={id}
+          linkTo={(other) => ({
+            to: "/specs/$month/$day/trace",
+            params,
+            search: searchOf(other),
+          })}
+        />
+      </HeadLine>
+      <header className="space-y-2 border-b border-line px-4 pb-3">{children}</header>
       {/* The parts start afresh with each declaration, and the head keeps the
           focus of the arrow that led to it. */}
       <div key={id} className="@container px-4 pt-4">

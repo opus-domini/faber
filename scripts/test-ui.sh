@@ -2132,6 +2132,219 @@ detail_screens() {
 	done
 }
 
+# spots: where the button that hides the list and the arrow to the next row stand on the
+# screen, which the reader presses again without looking.
+spots() {
+	browser eval '["#list-toggle", "[id$=-next]:not([id*=screen])"].map(s => (r => [r.left, r.top].map(Math.round).join())(document.querySelector(s).getBoundingClientRect())).join(" ")'
+}
+# same_spots <spots> <when>: they still stand there.
+same_spots() {
+	local now
+	now="$(spots)"
+	if [ "$now" != "$1" ]; then
+		printf '%s: the button and the arrow stand at %s, not at %s.\n' "$2" "$now" "$1" >&2
+		exit 1
+	fi
+}
+
+# On a desk with no room for a list and the whole measure of the text, one button hides the
+# list of the Trace, the Evidence and the Review. The detail then takes the page. The line
+# of the button and the arrows stays under the tabs either way.
+gone='document.querySelector("[data-list-column]").getClientRects().length === 0'
+hidden_list() {
+	local under='(line => Math.abs(line.top - 1 - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)) <= 1)(document.querySelector("[data-head-line]").getBoundingClientRect())'
+	local path row shown_at left
+	browser set viewport 987 800 >/dev/null
+	for path in "trace?ac=AC-05 trace-ac-AC-07" "evidence?entry=EV-004 evidence-entry-EV-002" "review?finding=REV-007 review-finding-REV-009"; do
+		row="${path#* }"
+		open_page "$orders$waitlist/${path% *}"
+		until_true 'document.querySelector("#list-toggle") !== null' 'The detail has the button'
+		check 'document.querySelector("#list-toggle").title === "Hide the list" && document.querySelector("[data-at]") === null' 'The button says that it hides the list'
+		shown_at="$(spots)"
+		browser click '#list-toggle' >/dev/null
+		until_true "$gone && document.querySelector('#list-toggle').title === 'Show the list' && document.querySelector('[data-at]') !== null" 'The list hides and the detail says the place of the row'
+		same_spots "$shown_at" 'Without the list'
+		check '(d => (t => Math.abs(d.left - t.left) <= 1 && Math.abs(d.right - t.right) <= 1)(document.querySelector("nav:has(#tab-overview)").getBoundingClientRect()))(document.querySelector("[data-detail-column]").getBoundingClientRect())' 'The detail takes the width of the tabs'
+		check 'document.querySelector("[data-detail-column]").scrollHeight <= document.querySelector("[data-detail-column]").clientHeight' 'The page scrolls, not the detail'
+		browser click '[id$=-next]:not([id*=screen])' >/dev/null
+		until_true "$gone && document.activeElement.id.endsWith('-next')" 'The next detail opens without the list too'
+		same_spots "$shown_at" 'On the next detail'
+
+		# In a long text, the line stays under the tabs, and the next detail opens at its top.
+		browser eval '(sheet => { sheet.replaceSync(":has(> [data-head-line]) { min-height: 3000px }"); document.adoptedStyleSheets = [sheet]; scrollTo(0, 700); })(new CSSStyleSheet())' >/dev/null
+		until_true "scrollY === 700 && $under" 'The line of the arrows stays under the tabs'
+		check '(line => document.elementFromPoint(line.left + 40, line.top - 6).matches("[data-head-line]"))(document.querySelector("[data-head-line]").getBoundingClientRect())' 'The text does not show between the tabs and the line'
+		shown_at="$(spots)"
+		check '[...document.querySelectorAll("[data-detail-column] :is(a, button)")].filter(part => !part.closest("[data-head-line]")).every(part => { const by = part.getBoundingClientRect(), next = document.querySelector("[id$=-next]:not([id*=screen])").getBoundingClientRect(); if (!by.height) return true; scrollBy(0, by.top - next.top); const hit = document.elementFromPoint((next.left + next.right) / 2, (next.top + next.bottom) / 2); scrollTo(0, 700); return hit.closest("[data-around]") !== null; })' 'No link of the text takes the press on an arrow that it passes under'
+		left="$(browser eval 'location.search')"
+		browser click '[id$=-next]:not([id*=screen])' >/dev/null
+		until_true "JSON.stringify(location.search) !== '$left' && $under && Math.abs(document.querySelector('[data-head-line] + header').getBoundingClientRect().top - document.querySelector('[data-head-line]').getBoundingClientRect().bottom) <= 1" 'The next detail opens at its top, with the line where it was'
+		browser back >/dev/null
+		until_true "JSON.stringify(location.search) === '$left' && scrollY === 700" 'Back returns to the place in the text'
+		browser forward >/dev/null
+		until_true "JSON.stringify(location.search) !== '$left'" 'Forward returns to the last detail'
+
+		# The button stays where it is pressed from the middle of a text too.
+		browser eval 'scrollTo(0, 700)' >/dev/null
+		browser click '#list-toggle' >/dev/null
+		until_true "(r => r.height > 0 && r.top >= document.querySelector('nav:has(#tab-overview)').getBoundingClientRect().bottom && r.bottom <= innerHeight)(document.getElementById('$row').getBoundingClientRect()) && document.activeElement.id === 'list-toggle'" 'The list comes back with the chosen row in view'
+		same_spots "$shown_at" 'With the list back'
+
+		# Back finds the chosen row of an entry that was left without the list.
+		browser back >/dev/null
+		until_true "JSON.stringify(location.search) === '$left' && !($gone) && (r => r.top >= document.querySelector('nav:has(#tab-overview)').getBoundingClientRect().bottom && r.bottom <= innerHeight)([...document.querySelectorAll('[data-list-column] li a[data-chosen]')].at(-1).getBoundingClientRect())" 'Back beside the list has the chosen row in view'
+	done
+
+	# The focus never stands behind the line of the arrows.
+	open_page "$orders$waitlist/trace?ac=AC-05"
+	browser click '#list-toggle' >/dev/null
+	until_true "$gone" 'The list hides'
+	browser eval '(summary => { summary.scrollIntoView(); scrollBy(0, 110); [...document.querySelectorAll("[data-detail-column] :is(a, button)")].find(part => summary.compareDocumentPosition(part) & 4 && !summary.parentElement.contains(part)).focus({ preventScroll: true }); })(document.querySelector("[data-detail-column] summary"))' >/dev/null
+	browser press Shift+Tab >/dev/null
+	check 'document.activeElement.localName === "summary" && document.activeElement.getBoundingClientRect().top >= document.querySelector("[data-head-line]").getBoundingClientRect().bottom' 'A summary that takes the focus is clear of the line'
+	browser click '#list-toggle' >/dev/null
+	until_true "!($gone)" 'The list comes back'
+
+	# The choice is kept for the next visit, and only where the widths offer it.
+	browser click '#list-toggle' >/dev/null
+	until_true "$gone" 'The list hides again'
+	open_page "$orders$waitlist/trace"
+	until_true "$gone" 'The next visit keeps the choice'
+	browser set viewport 1160 800 >/dev/null
+	until_true "!($gone) && document.querySelector('#list-toggle') === null" 'A wider window has the list and no button'
+	browser set viewport 761 800 >/dev/null
+	until_true "$gone && document.querySelector('#list-toggle') !== null" 'The narrowest desk window hides it again'
+	browser set viewport 760 800 >/dev/null
+	until_true "!($gone) && document.querySelector('#list-toggle') === null" 'A phone screen has the list alone'
+	browser set viewport 987 800 >/dev/null
+	open_page "$orders$waitlist/plan"
+	check "!($gone) && document.querySelector('#list-toggle') === null" 'The Plan keeps its checklist'
+	browser eval 'localStorage.removeItem("faber.list")' >/dev/null
+}
+
+# go_on <when>: press the button, and the text goes on from the part that was under the line.
+go_on() {
+	local parts='[...document.querySelectorAll("[data-detail-column] :is(h3, h4, h5, p, li, dd, pre, tr, [data-written])")].filter(p => !p.querySelector("h3, h4, h5, p, li, dd, pre, tr, [data-written]") && p.checkVisibility())'
+	local line='(document.querySelector("[data-head-line]").getBoundingClientRect().bottom + 4)'
+	browser eval "window.part = $parts.find(p => p.getBoundingClientRect().bottom > $line + 1); window.wasGone = $gone" >/dev/null
+	check 'window.part !== undefined' "$1, a part of the text is under the line"
+	browser click '#list-toggle' >/dev/null
+	until_true "($gone) !== window.wasGone && (r => r.top <= $line + 1 && r.bottom > $line)(window.part.getBoundingClientRect())" "$1, the text goes on from the same part"
+}
+
+# What the button leaves as it was: the part being read, the place that each entry of the
+# history was left at, and the place of the page while it reads the spec again.
+kept_reading() {
+	local left bottom
+	browser set viewport 987 500 >/dev/null
+	open_page "$orders$waitlist/trace?ac=AC-01"
+	browser eval 'document.querySelector("[data-detail-column]").scrollTop = 200' >/dev/null
+	check 'scrollY === 0 && (line => line.top === document.querySelector("[data-detail-column]").getBoundingClientRect().top + 1 && document.elementFromPoint(line.left + 40, line.bottom - 4).closest("[data-head-line]") !== null)(document.querySelector("[data-head-line]").getBoundingClientRect())' 'Beside the list the line stays at the top of the column'
+	go_on 'From the top of the page'
+	go_on 'Beside the list again'
+	go_on 'With the page under the tabs'
+
+	# A detail opened without the list is at its top beside it.
+	browser click '#trace-next' >/dev/null
+	until_true 'location.search === "?ac=AC-02"' 'The next criterion opens'
+	browser click '#list-toggle' >/dev/null
+	until_true "!($gone) && document.querySelector('[data-detail-column]').scrollTop === 0" 'The detail starts at its top, not at the place of the one before'
+
+	# The label of a long account does not stand for its text.
+	open_page "$orders$waitlist/review?rv=EVAL-003"
+	browser eval '(dds => { const dd = dds.sort((a, b) => b.offsetHeight - a.offsetHeight)[0]; dd.id = "long"; dd.innerHTML = "<p>One of the parts.</p>".repeat(40); document.querySelector("[data-detail-column]").scrollTop = 600; })([...document.querySelectorAll("[data-detail-column] header dd")])' >/dev/null
+	go_on 'In a long account'
+	check 'window.part.closest("#long") !== null' 'The part being read is one of the account'
+	go_on 'In a long account beside the list'
+
+	# Back returns to the place of each entry in the layout it was left in, even when the
+	# button was pressed there and nothing scrolled after it.
+	browser set viewport 987 800 >/dev/null
+	open_page "$orders$waitlist/trace?ac=AC-02"
+	browser eval "($gone) || document.querySelector('#list-toggle').click()" >/dev/null
+	until_true "$gone" 'The list hides'
+	browser eval 'scrollTo(0, 300)' >/dev/null
+	browser click '#trace-next' >/dev/null
+	until_true 'location.search === "?ac=AC-03"' 'The next criterion opens without the list'
+	browser click '#trace-next' >/dev/null
+	until_true 'location.search === "?ac=AC-04"' 'And the one after it'
+	browser click '#list-toggle' >/dev/null
+	until_true "!($gone)" 'The list comes back'
+	left="$(browser eval 'scrollY')"
+	check "$left > 100" 'The detail stands under the tabs'
+	browser click '#trace-next' >/dev/null
+	until_true 'location.search === "?ac=AC-05"' 'The next criterion opens beside the list'
+	browser back >/dev/null
+	until_true "location.search === '?ac=AC-04' && scrollY === $left" 'Back returns to the place left after the press'
+	browser click '#list-toggle' >/dev/null
+	until_true "$gone" 'The list hides again'
+	browser click '#trace-next' >/dev/null
+	until_true 'location.search === "?ac=AC-05"' 'The next criterion opens without the list again'
+	browser click '#list-toggle' >/dev/null
+	until_true "!($gone)" 'The list comes back again'
+	browser back >/dev/null
+	until_true 'location.search === "?ac=AC-04" && (r => r.top >= document.querySelector("nav:has(#tab-overview)").getBoundingClientRect().bottom && r.bottom <= innerHeight)(document.getElementById("trace-ac-AC-04").getBoundingClientRect())' 'Back to an entry left without the list has the chosen row in view'
+
+	# So does an entry whose choice is the same as in the one before it.
+	browser set viewport 987 500 >/dev/null
+	open_page "$orders$waitlist/evidence?entry=EV-002&order=oldest"
+	browser click '#evidence-entry-EV-001' >/dev/null
+	until_true 'location.search.includes("entry=EV-001")' 'The first entry is chosen in the list'
+	browser click '#evidence-order' >/dev/null
+	until_true 'location.search === "?entry=EV-001"' 'The order changes, and the choice stays'
+	browser click '#list-toggle' >/dev/null
+	until_true "$gone" 'The list hides in the Evidence'
+	browser back >/dev/null
+	until_true 'location.search.includes("order=oldest")' 'Back returns to the other order'
+	browser click '#list-toggle' >/dev/null
+	until_true "!($gone)" 'The list comes back in the Evidence'
+	browser forward >/dev/null
+	until_true 'location.search === "?entry=EV-001" && scrollY > 0 && (r => r.top >= document.querySelector("nav:has(#tab-overview)").getBoundingClientRect().bottom && r.bottom <= innerHeight)(document.getElementById("evidence-entry-EV-001").getBoundingClientRect())' 'Forward has the row in view, though the choice did not change'
+
+	# A detail comes back at the place it was left, not at the place of the one after it.
+	browser set viewport 987 500 >/dev/null
+	open_page "$orders$waitlist/trace?ac=AC-01"
+	browser click '#trace-next' >/dev/null
+	until_true 'location.search === "?ac=AC-02" && document.getElementById("trace-next").href.endsWith("AC-03")' 'The next criterion opens at its top'
+	browser eval 'document.querySelector("[data-detail-column]").scrollTop = 150' >/dev/null
+	check 'document.querySelector("[data-detail-column]").scrollTop === 150' 'The reader goes on in its detail'
+	browser back >/dev/null
+	until_true 'location.search === "?ac=AC-01" && document.querySelector("[data-detail-column]").scrollTop === 0' 'Back has the detail before at its top'
+	browser forward >/dev/null
+	until_true 'location.search === "?ac=AC-02" && document.querySelector("[data-detail-column]").scrollTop === 150' 'Forward returns to the place in the detail'
+
+	# A row that the window cuts, chosen with the page at its top, leaves it there on Back.
+	browser set viewport 1400 800 >/dev/null
+	open_page "$orders$waitlist/trace?ac=AC-01"
+	bottom="$(browser eval 'Math.round(document.getElementById("trace-ac-AC-06").getBoundingClientRect().bottom + scrollY)')"
+	browser set viewport 1400 "$((bottom - 20))" >/dev/null
+	open_page "$orders$waitlist/trace"
+	browser eval 'scrollTo(0, 0); document.getElementById("trace-ac-AC-06").click()' >/dev/null
+	until_true 'location.search === "?ac=AC-06" && scrollY === 0 && document.getElementById("trace-ac-AC-06").getBoundingClientRect().bottom > innerHeight' 'The cut row is chosen'
+	browser eval 'document.getElementById("trace-next").click()' >/dev/null
+	until_true 'location.search === "?ac=AC-07"' 'The next criterion opens'
+	browser back >/dev/null
+	until_true 'location.search === "?ac=AC-06"' 'Back returns to the cut row'
+	browser wait 300 >/dev/null
+	check 'scrollY === 0' 'The page stays at its top'
+
+	# The page stays where the reader is when the interface reads the spec again.
+	browser set viewport 1400 400 >/dev/null
+	open_page "$orders$waitlist/trace?ac=AC-07"
+	until_true 'scrollY > 150' 'The chosen row is brought into view under the tabs'
+	browser click '#trace-next' >/dev/null
+	until_true 'location.search === "?ac=AC-08"' 'The next criterion opens on a wide desk'
+	browser eval 'scrollTo(0, 9999)' >/dev/null
+	left="$(browser eval 'scrollY')"
+	check 'document.getElementById("trace-ac-AC-08").getBoundingClientRect().bottom < 0' 'The reader leaves the chosen row behind'
+	# A reading stays fresh for a second: the window gets the attention back after it.
+	browser wait 1100 >/dev/null
+	browser eval 'performance.clearResourceTimings(); window.dispatchEvent(new Event("focus"))' >/dev/null
+	until_true "performance.getEntriesByType('resource').some(asked => asked.name.endsWith('/api$waitlist'))" 'The interface reads the spec again'
+	browser wait 300 >/dev/null
+	check "scrollY === $left" 'The page stays where the reader is'
+}
+
 # AC-12: the Trace, the Evidence and the Review start at most 180 px from the top at
 # 1366 × 768, and at most 200 px at both phone sizes, as a list and as a detail.
 views_start() {
@@ -2611,6 +2824,8 @@ run trace_chain
 run evidence_filters
 run review_groups
 run detail_screens
+run hidden_list
+run kept_reading
 run views_start
 run every_state_marks
 run one_selection

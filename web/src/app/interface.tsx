@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router";
 import { useLayoutEffect, useState } from "react";
 import { keepFocus } from "../navigation/focus";
+import { ListChoiceProvider } from "../components/list-choice";
 import { createNavigation, NavigationContext } from "../navigation/place";
 import { ListMemory } from "../navigation/list-memory";
 import { routeTree } from "../routeTree.gen";
@@ -83,7 +84,9 @@ export function Interface({ app }: { app: App }) {
       <NavigationContext value={app.navigation}>
         <ListMemory>
           <RefreshProvider>
-            <RouterProvider router={app.router} />
+            <ListChoiceProvider>
+              <RouterProvider router={app.router} />
+            </ListChoiceProvider>
           </RefreshProvider>
         </ListMemory>
       </NavigationContext>

@@ -1,4 +1,4 @@
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import type { Evaluation } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
@@ -15,8 +15,7 @@ import type { Chosen } from "./selection";
 export function Evaluations({ chosen, implicit }: { chosen: Chosen; implicit: boolean }) {
   const l = useLabels();
   const { evaluations, evaluation: current } = chosen;
-  const fromList = useLocation({ select: (location) => location.state.fromList });
-  useReveal(fromList ? undefined : `review-rv-${current.id}`, "center", implicit);
+  useReveal(`review-rv-${current.id}`, implicit);
   return (
     <ol className="space-y-2 p-1.5" data-evaluations="">
       {daysOf(evaluations).map(({ date, of }) => (

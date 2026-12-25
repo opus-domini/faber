@@ -7,6 +7,7 @@ import { fill, useLabels } from "../../i18n/labels";
 import { BackRow, useScreen } from "../../navigation/screen";
 import { evidenceAt } from "../../navigation/search";
 import { Around } from "../../spec/around";
+import { HeadLine, headText } from "../../spec/head-line";
 import { LineLink } from "../../spec/line-link";
 import { DeclarationPill, Reviewed } from "../../spec/marks";
 import { About } from "./about";
@@ -89,21 +90,21 @@ export function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event })
         data-panel="evidence-entry"
         data-entry-detail={entry.line}
       >
-        <header className="space-y-2 border-b border-line px-4 py-3 text-sm">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 desk:min-h-7">
-            <DeclarationPill id={entry.id} />
-            <span className="order-last basis-full @md:order-none @md:basis-auto">
-              <Reviewed evaluation={entry} />
-            </span>
-            <LineLink
-              params={params}
-              record="execution"
-              line={entry.line}
-              id="evidence-entry-read"
-              bare
-            />
-            {around(false)}
-          </div>
+        <HeadLine id={entry.id}>
+          <DeclarationPill id={entry.id} />
+          <span className={headText}>
+            <Reviewed evaluation={entry} />
+          </span>
+          <LineLink
+            params={params}
+            record="execution"
+            line={entry.line}
+            id="evidence-entry-read"
+            bare
+          />
+          {around(false)}
+        </HeadLine>
+        <header className="space-y-2 border-b border-line px-4 pb-3 text-sm">
           <h3
             id="evidence-entry"
             className="max-w-measure text-lg/snug font-semibold break-words"

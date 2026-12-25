@@ -1,5 +1,10 @@
-import { createMemoryHistory, createRootRoute, createRouter } from "@tanstack/react-router";
-import { cleanup, render } from "@testing-library/react";
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from "@tanstack/react-router";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createNavigation, NavigationContext, useReveal } from "./place";
 import { keepFocus } from "./focus";
@@ -74,17 +79,72 @@ describe("the place of the reader", () => {
     stop();
   });
 
+  it("gives Back and Forward the place of what was drawn, and the chosen row in the other layout", async () => {
+    const history = createMemoryHistory({ initialEntries: ["/a"] });
+    const router = createRouter({ routeTree: createRootRoute(), history });
+    const stop = keepFocus(router, createNavigation());
+    const location = router.latestLocation;
+    const drawn = () =>
+      router.emit({
+        type: "onRendered",
+        fromLocation: location,
+        toLocation: location,
+        pathChanged: false,
+        hrefChanged: true,
+        hashChanged: false,
+      });
+    document.body.innerHTML =
+      '<div data-list-column=""><ul><li popover="auto"><a data-chosen=""></a></li><li><a id="row" data-chosen=""></a></li></ul></div><div data-detail-column=""></div>';
+    const list = document.querySelector<HTMLElement>("[data-list-column]")!;
+    const detail = document.querySelector<HTMLElement>("[data-detail-column]")!;
+    const row = document.getElementById("row")!;
+    row.getBoundingClientRect = () => new DOMRect(0, 4000, 100, 20);
+    const reveal = vi.spyOn(row, "scrollIntoView");
+    const page = vi.spyOn(window, "scrollTo").mockReturnValue();
+
+    await router.load();
+    detail.scrollTop = 300;
+    history.push("/b");
+    // The view of /b is not drawn yet, so what the page shows is not its place.
+    detail.scrollTop = 120;
+    history.back();
+    drawn();
+    expect(detail.scrollTop).toBe(300);
+    expect(page).toHaveBeenLastCalledWith({ top: 0 });
+    history.forward();
+    drawn();
+    expect(detail.scrollTop).toBe(300);
+    expect(reveal).not.toHaveBeenCalled();
+
+    list.dataset.listColumn = "hidden";
+    await router.load();
+    history.push("/c");
+    list.dataset.listColumn = "";
+    history.back();
+    drawn();
+    expect(detail.scrollTop).toBe(0);
+    expect(page).toHaveBeenLastCalledWith({ top: 0 });
+    expect(reveal).toHaveBeenCalledExactlyOnceWith({ block: "center" });
+    stop();
+  });
+
   it("brings a row the view opened by itself only where its detail stands beside the list", async () => {
-    function List({ opened }: { opened: boolean }) {
-      return (
+    async function drawList(opened: boolean) {
+      function List() {
+        useReveal("row", opened);
+        return <ul />;
+      }
+      const router = createRouter({
+        routeTree: createRootRoute({ component: List }),
+        history: createMemoryHistory(),
+      });
+      const { container } = render(
         <NavigationContext value={createNavigation()}>
-          <Row opened={opened} />
-        </NavigationContext>
+          <RouterProvider router={router as never} />
+        </NavigationContext>,
       );
-    }
-    function Row({ opened }: { opened: boolean }) {
-      useReveal("row", "center", opened);
-      return null;
+      await waitFor(() => expect(container.querySelector("ul")).not.toBeNull());
+      await frame();
     }
     const row = element(window.innerHeight + 200);
     row.id = "row";
@@ -93,19 +153,16 @@ describe("the place of the reader", () => {
     const detail = document.createElement("div");
     detail.setAttribute("data-detail-column", "");
     document.body.append(detail);
-    render(<List opened />);
-    await frame();
+    await drawList(true);
     expect(scroll).not.toHaveBeenCalled();
     cleanup();
     // On a desk it is, and a row the address chose is brought either way.
     detail.getClientRects = () => [new DOMRect(0, 0, 400, 400)] as unknown as DOMRectList;
-    render(<List opened />);
-    await frame();
+    await drawList(true);
     expect(scroll).toHaveBeenCalledOnce();
     cleanup();
     detail.remove();
-    render(<List opened={false} />);
-    await frame();
+    await drawList(false);
     expect(scroll).toHaveBeenCalledTimes(2);
     cleanup();
   });

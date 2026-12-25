@@ -12,6 +12,18 @@ window.ResizeObserver = class {
   disconnect() {}
 };
 
+// It has no width either. Every query of the media answers no, as on a wide desk.
+window.matchMedia = (media) => ({
+  media,
+  matches: false,
+  onchange: null,
+  addListener() {},
+  removeListener() {},
+  addEventListener() {},
+  removeEventListener() {},
+  dispatchEvent: () => false,
+});
+
 // jsdom has no top layer. The browser suite exercises popover positioning
 // and native dismissal.
 HTMLElement.prototype.showPopover = function () {

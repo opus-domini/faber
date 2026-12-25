@@ -57,6 +57,7 @@ export function Plan() {
           <ListDetail
             choice={opened?.id}
             implicit={implicit}
+            stays
             detail={opened && <ItemDetail chosen={chosen} item={opened} />}
           >
             <Checklist chosen={chosen} item={opened} implicit={implicit} />
