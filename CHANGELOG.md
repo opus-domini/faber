@@ -2,6 +2,14 @@
 
 ## [0.9.3](https://github.com/opus-domini/faber/compare/v0.9.2...v0.9.3) (2026-12-27)
 
+**Overview** and **Plan** in `faber ui` stay readable at a glance in a project with a long history.
+
+* **Overview** lists the open findings from the worst to the least. It shows the first eight, with a button for the others.
+* **Plan** shows the first twelve items of a long group whose items are all in the same state, so the validations and the closure checks stand near the top. A group with some work left shows every item.
+* Back and Forward find a long list as you left it and return to the same place in the page.
+* A code name longer than its line keeps its background on every line, in the text and in tables. A commit written in full goes by its first seven characters.
+
+Record formats, commands and managed files are the same as in 0.9.2.
 
 ### Features
 
