@@ -97,6 +97,21 @@ export function storyOf(spec: Spec, finding: string): (Repair | Decided)[] {
 
 const severities = ["blocker", "major", "minor", "suggestion"];
 
+// worstFirst orders findings by severity, and the ones that share it as the
+// review gives them.
+function worstFirst(findings: Finding[]): Finding[] {
+  const rank = ({ severity }: Finding) => {
+    const at = severities.indexOf(severity);
+    return at < 0 ? severities.length : at;
+  };
+  return findings.toSorted((a, b) => rank(a) - rank(b));
+}
+
+// openIn are the findings that an evaluation left open, the worst first.
+export function openIn(spec: Spec, { open }: Evaluation): Finding[] {
+  return worstFirst(spec.records.review.findings.filter(({ id }) => open.includes(id)));
+}
+
 // Fate is where some findings of a list stand now: open, open with a repair that
 // no evaluation has read, or resolved in one evaluation.
 export interface Fate {
@@ -109,11 +124,7 @@ export interface Fate {
 // fatesOf parts findings by where they stand now, the open ones first and then
 // the ones that the latest evaluations resolved. The worst come first in each.
 export function fatesOf(spec: Spec, findings: Finding[]): Fate[] {
-  const rank = ({ severity }: Finding) => {
-    const at = severities.indexOf(severity);
-    return at < 0 ? severities.length : at;
-  };
-  const sorted = findings.toSorted((a, b) => rank(a) - rank(b));
+  const sorted = worstFirst(findings);
   const open = sorted.filter(({ word }) => word !== "Resolved");
   const repaired = open.filter(({ id }) => {
     const last = storyOf(spec, id).at(-1);
