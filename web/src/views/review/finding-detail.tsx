@@ -241,8 +241,8 @@ const first = 5;
 function Repair({ params, entries }: { params: SpecParams; entries: Event[] }) {
   const l = useLabels();
   const dom = (id: string) => `review-repair-${id}`;
-  const fold = useFold(entries, first, ({ id }, focus) => focus === dom(id));
   const step = `repair-${entries[0]!.id}`;
+  const fold = useFold(entries, first, `review-${step}`);
   return (
     <Part
       icon="scroll-text"
@@ -250,7 +250,7 @@ function Repair({ params, entries }: { params: SpecParams; entries: Event[] }) {
       aside={entries.length > 1 && entries.length}
       step={step}
     >
-      <RowList more={<More id={`review-${step}-toggle`} fold={fold} />}>
+      <RowList more={<More fold={fold} />}>
         {fold.shown.map((entry) => (
           <NamedRow
             key={entry.id}

@@ -597,8 +597,8 @@ describe("an entry of the Evidence", () => {
     const app = await open("?entry=EV-008", spec);
     const near = () => listed("earlier").map(([id]) => id);
     expect(near()).toEqual(["EV-007", "EV-006", "EV-005"]);
-    expect(text("#evidence-earlier-toggle")).toBe("Show 4 more");
-    fireEvent.click(one("#evidence-earlier-toggle"));
+    expect(text("#evidence-earlier-EV-008-toggle")).toBe("Show 4 more");
+    fireEvent.click(one("#evidence-earlier-EV-008-toggle"));
     expect(near()).toHaveLength(7);
     const link = one("#entry-earlier-EV-008-EV-002");
     link.focus();

@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { useLocation } from "@tanstack/react-router";
+import { useEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Inline } from "../components/inline";
 import { fill, useLabels } from "../i18n/labels";
@@ -77,13 +78,29 @@ export function NamedRow({
 }
 
 // useFold keeps the first rows of a long list and the others behind a button.
-// A list never hides just one or two. Back to a link in a hidden row, which
-// inside recognizes by its DOM ID, finds the list whole.
-export function useFold<T>(all: T[], first: number, inside: (row: T, focus: string) => boolean) {
-  const { returnFocus } = useNavigation();
-  const [open, setOpen] = useState(() => all.slice(first).some((row) => inside(row, returnFocus)));
+// A list never hides just one or two. A chosen row among the hidden ones, which
+// wanted names, opens the list. Its name is its own in the view: each entry of the
+// history remembers by it whether the list was open, and Back and Forward put that
+// back, so the page has the length it was left with.
+export function useFold<T>(all: T[], first: number, name: string, wanted?: string) {
+  const { folds, traversed } = useNavigation();
+  const entry = useLocation({ select: ({ state }) => state.__TSR_key ?? state.key });
+  const place = `${entry} ${name}`;
+  const [open, setOpen] = useState(false);
+  const [at, setAt] = useState<{ place?: string; wanted: string | undefined }>({
+    wanted: undefined,
+  });
+  if (place !== at.place || wanted !== at.wanted) {
+    setAt({ place, wanted });
+    const left = traversed && place !== at.place ? folds.get(place) : undefined;
+    setOpen(left ?? (open || (wanted !== undefined && wanted !== at.wanted)));
+  }
+  useEffect(() => {
+    folds.set(place, open);
+  }, [folds, open, place]);
   const hidden = all.length > first + 2 ? all.length - first : 0;
   return {
+    name,
     shown: hidden && !open ? all.slice(0, first) : all,
     hidden,
     open,
@@ -91,12 +108,13 @@ export function useFold<T>(all: T[], first: number, inside: (row: T, focus: stri
   };
 }
 
+// More is the button of a fold, right after its list.
 export function More({
-  id,
-  fold: { hidden, open, toggle },
+  fold: { name, hidden, open, toggle },
+  className = "",
 }: {
-  id: string;
-  fold: Pick<ReturnType<typeof useFold>, "hidden" | "open" | "toggle">;
+  fold: Omit<ReturnType<typeof useFold>, "shown">;
+  className?: string;
 }) {
   const l = useLabels();
   return hidden > 0 ? (
@@ -106,12 +124,14 @@ export function More({
         const list = currentTarget.previousElementSibling!;
         const before = list.children.length;
         flushSync(toggle);
-        // The new rows push the button down, and stand before it.
-        if (!open) list.children[before]?.querySelector("a")?.focus();
+        // The new rows push the button down, and stand before it. The ones that
+        // go leave it where the reader can press it again.
+        if (open) currentTarget.scrollIntoView({ block: "nearest" });
+        else list.children[before]?.querySelector("a")?.focus();
       }}
       aria-expanded={open}
-      id={id}
-      className="inline-flex min-h-target items-center rounded-control text-sm font-medium text-accent hover:underline desk:min-h-0"
+      id={`${name}-toggle`}
+      className={`inline-flex min-h-target items-center rounded-control text-sm font-medium text-accent hover:underline desk:min-h-0 ${className}`}
     >
       {open ? l.showFewer : fill(l.showMore, { n: hidden })}
     </button>

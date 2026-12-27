@@ -2072,7 +2072,7 @@ review_groups() {
 	check 'document.querySelector("[data-evaluation-row=EVAL-003] [data-left]").textContent === "16 resolved, last in EVAL-005" && document.querySelector("[data-evaluation-row=EVAL-005] [data-left]").textContent === "Nothing open"' 'Each row says what the evaluation leaves today'
 	check '[...document.querySelectorAll("[data-judged] [data-group]")].map(g => g.dataset.group).join() === "EVAL-005,EVAL-004"' 'What it raised stands by the evaluation that resolved it, and it settled none'
 	heights_by raised 10
-	browser click '#review-EVAL-004-toggle' >/dev/null
+	browser click '#review-EVAL-003-EVAL-004-toggle' >/dev/null
 	until_true 'document.querySelectorAll("[data-step=raised] [data-finding]").length === 16 && document.activeElement.closest("[data-finding]") !== null' 'The other findings of a long group open on request, with the focus on the first of them'
 	browser click '#review-rv-EVAL-004' >/dev/null
 	until_true 'document.querySelector("[data-judged]").dataset.judged === "EVAL-004"' 'The fourth evaluation is shown'

@@ -73,9 +73,9 @@ export function Says({
 
 function Findings({ ids, origin }: { ids: string[]; origin: string }) {
   const { data: spec, params } = useSpec();
-  const fold = useFold(ids, first, (id, focus) => focus === `${origin}-${id}`);
+  const fold = useFold(ids, first, `${origin}-findings`);
   return (
-    <RowList more={<More id={`${origin}-findings-toggle`} fold={fold} />}>
+    <RowList more={<More fold={fold} />}>
       {fold.shown.map((id) => {
         const finding = spec.records.review.findings.find((each) => each.id === id);
         return (
