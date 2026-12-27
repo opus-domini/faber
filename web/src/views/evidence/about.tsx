@@ -33,13 +33,10 @@ export function About({ entry, named, since }: { entry: Event; named: Named[]; s
   const { events } = useSpec().data.records.execution;
   const words = new Set(named.flatMap((each) => each.items.map(({ word }) => word)));
   const origin = `evidence-${entry.id}`;
-  // A milestone stands over its first item, and is hidden with it.
-  const under = new Map(named.map(({ group, items }) => [items[0], group]));
   const fold = useFold(
     named.flatMap((each) => each.items),
     first,
-    (each, focus) =>
-      [each.id, `${each.id}-now`, under.get(each)].some((end) => focus === `${origin}-${end}`),
+    `${origin}-items`,
   );
   const alone = named.length === 1 && named[0]!.items.length > 0 ? named[0]!.group : undefined;
   // Several entries repaired this one, or one repaired a part of it.
@@ -103,7 +100,7 @@ export function About({ entry, named, since }: { entry: Event; named: Named[]; s
       records={["plan"]}
       step="items"
     >
-      <RowList more={<More id={`${origin}-items-toggle`} fold={fold} />}>
+      <RowList more={<More fold={fold} />}>
         {named.map(({ group, items: own }) => {
           const kept = own.filter((each) => fold.shown.includes(each));
           return own.length > 0 && kept.length === 0 ? null : (

@@ -266,7 +266,7 @@ describe("the findings of an evaluation", () => {
     expect(text(step("raised"))).toContain("12 resolved in EVAL-002");
     expect(document.querySelector(`${step("raised")} h5`)).toBeNull();
     expect(rows("raised")).toHaveLength(8);
-    fireEvent.click(one("#review-EVAL-002-toggle"));
+    fireEvent.click(one("#review-EVAL-001-EVAL-002-toggle"));
     expect(rows("raised")).toHaveLength(12);
     expect(document.activeElement?.id).toBe("review-to-REV-009");
   });

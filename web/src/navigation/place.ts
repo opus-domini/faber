@@ -40,6 +40,8 @@ export function createNavigation() {
     traversed: false,
     // What the reader opened, by the entry of the history where that was.
     opened: new Set<string>(),
+    // Whether each long list was open, by the entry of the history and its name.
+    folds: new Map<string, boolean>(),
     revealLater,
     revealInColumn,
   };

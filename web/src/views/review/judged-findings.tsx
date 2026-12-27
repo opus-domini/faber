@@ -117,11 +117,11 @@ function Groups({
 }
 
 function Rows({ chosen, group: { key, findings } }: { chosen: Chosen; group: Group }) {
-  const { params } = chosen;
+  const { params, evaluation } = chosen;
   const dom = (id: string) => `review-to-${id}`;
-  const fold = useFold(findings, first, ({ id }, focus) => focus === dom(id));
+  const fold = useFold(findings, first, `review-${evaluation.id}-${key}`);
   return (
-    <RowList more={<More id={`review-${key}-toggle`} fold={fold} />}>
+    <RowList more={<More fold={fold} />}>
       {fold.shown.map((finding) => (
         <NamedRow
           key={finding.id}

@@ -33,6 +33,8 @@ Open the lab after [recording the local result](record-evidence.md#record-the-re
 
 In a medium window, press **Hide the list** beside the arrows of a detail in **Trace**, **Evidence** or **Review** to give the detail the whole width. It then says its place in the list and keeps the arrows at the top while you read. Press the button again to bring the list back. The browser keeps your choice. The button is absent where there is no list to hide, as with a single evidence entry or a single evaluation.
 
+A long list shows its first rows and a button, such as **Show 12 more**, for the others. Back and Forward find it as you left it.
+
 1. In **Overview**, compare what each record holds. **What is left** counts the three open plan items and both final checks. **Review** is locked because the lab has no evaluation.
 2. Choose **Requirements** among the records. In **Read**, use **Sections** to find the acceptance criteria. Under `AC-01`, select `12:00:00` to see the steps say `reject`, then `11:59:59` for `accept`. **Show template** restores the placeholders. Selecting a row changes only that outline, leaving the address and review result unchanged.
 3. Follow **Trace** beside `AC-01`. The thread goes from what the criterion requires to what validates it and what a review found. Validation `M01.VAL01` is marked and has evidence from the isolated test. Select `AC-02`. Its check for both callers, `M01.VAL02`, is open and has no evidence. Neither criterion has a result yet, so the list counts the validations marked for each.

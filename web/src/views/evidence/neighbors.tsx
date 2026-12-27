@@ -51,11 +51,11 @@ function Entries({
 }) {
   const { execution } = useSpec().data.records;
   const origin = `${step}-${of}`;
-  const fold = useFold(entries, first, ({ id }, focus) => focus === `entry-${origin}-${id}`);
+  const fold = useFold(entries, first, `evidence-${origin}`);
   if (entries.length === 0) return null;
   return (
     <Part icon="scroll-text" title={title} aside={entries.length > 1 && entries.length} step={step}>
-      <RowList more={<More id={`evidence-${step}-toggle`} fold={fold} />}>
+      <RowList more={<More fold={fold} />}>
         {fold.shown.map((entry) => {
           const past = superseded(entry, execution, items);
           return (
