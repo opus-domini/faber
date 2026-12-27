@@ -49,6 +49,61 @@ describe("the Overview", () => {
     expect(document.querySelector("#overview-evaluations")).toBeNull();
   });
 
+  it("lists the worst of many open findings first and the others on request, also after Back", async () => {
+    const spec = asking();
+    const { review } = spec.records;
+    const severities = ["minor", "suggestion", "major", "blocker"];
+    review.findings = Array.from({ length: 12 }, (_, i) => ({
+      ...review.findings[0]!,
+      id: `REV-${String(i + 1).padStart(3, "0")}`,
+      severity: severities[i % 4]!,
+    }));
+    review.evaluations[0]!.open = review.findings.map(({ id }) => id);
+    const { app } = openSpec(at(spec), spec);
+    await drawn();
+    const listed = () => ids("[data-open-findings] [data-finding]", "data-finding");
+    const worst = ["004", "008", "012", "003", "007", "011", "001", "005"].map((n) => `REV-${n}`);
+    expect(listed()).toEqual(worst);
+    // The criterion that fails is not behind the button of the findings.
+    expect(one('[data-failing="AC-02"]')).not.toBeNull();
+    expect(text("#overview-findings-toggle")).toBe("Show 4 more");
+    fireEvent.click(one("#overview-findings-toggle"));
+    expect(listed()).toEqual([...worst, "REV-009", "REV-002", "REV-006", "REV-010"]);
+    const last = one("#overview-finding-REV-010");
+    last.focus();
+    fireEvent.click(last);
+    await waitFor(() => expect(app.router.state.location.pathname).toContain("/review"));
+    act(() => app.router.history.back());
+    await waitFor(() => expect(document.activeElement?.id).toBe("overview-finding-REV-010"));
+    // Another visit has a list of its own, and leaves this one as it was.
+    fireEvent.click(one("#tab-review"));
+    await waitFor(() => expect(app.router.state.location.pathname).toContain("/review"));
+    fireEvent.click(one("#tab-overview"));
+    await waitFor(() => expect(listed()).toHaveLength(8));
+    fireEvent.click(one("#overview-findings-toggle"));
+    fireEvent.click(one("#overview-findings-toggle"));
+    act(() => app.router.history.go(-2));
+    await waitFor(() => expect(listed()).toHaveLength(12));
+    act(() => app.router.history.go(2));
+    await waitFor(() => expect(listed()).toHaveLength(8));
+  });
+
+  it("has a button of its own for many criteria that do not pass", async () => {
+    const spec = asking();
+    const { review } = spec.records;
+    const failed = review.judgements.find(({ word }) => word === "Failed")!;
+    review.judgements = Array.from({ length: 11 }, (_, i) => ({
+      ...failed,
+      id: `AC-${String(i + 1).padStart(2, "0")}`,
+    }));
+    openSpec(at(spec), spec);
+    await drawn();
+    expect(document.querySelectorAll("[data-failing]")).toHaveLength(8);
+    expect(text("#overview-criteria-toggle")).toBe("Show 3 more");
+    fireEvent.click(one("#overview-criteria-toggle"));
+    expect(document.activeElement?.id).toBe("overview-failing-AC-09");
+  });
+
   it("gives each record the same shape: its name, its file and one line of counts", async () => {
     openSpec(at(goldens.expire), goldens.expire);
     await drawn();

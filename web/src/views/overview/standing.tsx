@@ -5,10 +5,12 @@ import { Inline } from "../../components/inline";
 import { rowText } from "../../components/layout";
 import { verdictLook } from "../../components/states";
 import { locks, standing, type Standing as Standings } from "../../domain/facts";
+import { openIn } from "../../domain/verdicts";
 import { count, fill, useLabels } from "../../i18n/labels";
 import { useSpec } from "../../spec/context";
 import { ExitLabel, exitLink } from "../../spec/exit";
 import { ResultWord, Reviewed, Severity, Verdict } from "../../spec/marks";
+import { More, useFold } from "../../spec/named-rows";
 import { overviewRow } from "./rows";
 
 // Standing says where the review of the spec stands: the verdict of the latest
@@ -82,12 +84,17 @@ function Latest({ latest }: { latest: Standings }) {
   );
 }
 
-// LeftOpen lists what the evaluation left to do: its open findings, then the
-// criteria that do not pass, each leading to the view that holds it.
+// Up to this many findings and criteria show, and the others on request.
+const first = 8;
+
+// LeftOpen lists what the evaluation left to do: its open findings, the worst
+// first, then the criteria that do not pass, each leading to the view that holds
+// it.
 function LeftOpen({ latest }: { latest: Standings }) {
   const { data: spec, params } = useSpec();
   const { evaluation, failing } = latest;
-  const { findings } = spec.records.review;
+  const findings = useFold(openIn(spec, evaluation), first, "overview-findings");
+  const criteria = useFold(failing, first, "overview-criteria");
   const traced = !locks(spec).trace;
   const row = (id: string, mark: ReactNode, text: string) => (
     <>
@@ -106,51 +113,54 @@ function LeftOpen({ latest }: { latest: Standings }) {
   );
   const shape = `${overviewRow} -mx-2 flex-wrap rounded-control px-2`;
   return (
-    <ul className="mt-3 border-t border-line pt-2" data-open-findings="">
-      {evaluation.open.map((id) => {
-        const finding = findings.find((f) => f.id === id);
-        return (
-          <li key={id}>
+    <div className="mt-3 border-t border-line pt-2" data-open-findings="">
+      <ul>
+        {findings.shown.map((finding) => (
+          <li key={finding.id}>
             <Link
               to="/specs/$month/$day/review"
               params={params}
-              search={{ finding: id }}
-              id={`overview-finding-${id}`}
+              search={{ finding: finding.id }}
+              id={`overview-finding-${finding.id}`}
               className={shape}
-              data-finding={id}
+              data-finding={finding.id}
             >
-              {row(id, finding && <Severity finding={finding} />, finding?.title ?? "")}
+              {row(finding.id, <Severity finding={finding} />, finding.title)}
             </Link>
           </li>
-        );
-      })}
-      {failing.map((result) => {
-        const cells = row(
-          result.id,
-          <ResultWord word={result.word} />,
-          spec.records.requirements.criteria.find((c) => c.id === result.id)?.text ?? result.text,
-        );
-        return (
-          <li key={result.id}>
-            {traced ? (
-              <Link
-                to="/specs/$month/$day/trace"
-                params={params}
-                search={{ ac: result.id }}
-                id={`overview-failing-${result.id}`}
-                className={shape}
-                data-failing={result.id}
-              >
-                {cells}
-              </Link>
-            ) : (
-              <span className={shape} data-failing={result.id}>
-                {cells}
-              </span>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+        ))}
+      </ul>
+      <More fold={findings} />
+      <ul>
+        {criteria.shown.map((result) => {
+          const cells = row(
+            result.id,
+            <ResultWord word={result.word} />,
+            spec.records.requirements.criteria.find((c) => c.id === result.id)?.text ?? result.text,
+          );
+          return (
+            <li key={result.id}>
+              {traced ? (
+                <Link
+                  to="/specs/$month/$day/trace"
+                  params={params}
+                  search={{ ac: result.id }}
+                  id={`overview-failing-${result.id}`}
+                  className={shape}
+                  data-failing={result.id}
+                >
+                  {cells}
+                </Link>
+              ) : (
+                <span className={shape} data-failing={result.id}>
+                  {cells}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <More fold={criteria} />
+    </div>
   );
 }
