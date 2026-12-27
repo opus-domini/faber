@@ -14,6 +14,15 @@ describe("a code span of a written text", () => {
     ]);
   });
 
+  it("draws a name too long for a narrow line as text, which goes on in the next line", () => {
+    const name = "REV-2026-12-04-capacity-tier-map";
+    const { container } = render(<Inline text={`From \`${name}\` and \`specs/${name}s\`.`} />);
+    expect([...container.querySelectorAll("code")].map((code) => code.innerHTML)).toEqual([
+      `<span class="inline-block max-w-full">${name}</span>`,
+      `<span class="inline-block max-w-full">specs/</span><wbr>${name}s`,
+    ]);
+  });
+
   it("breaks a long path after each of its slashes, and its text stays the path", () => {
     const path = "internal/templates/assets/base/docs/assets/faber/portal.js:7";
     const { container } = render(<Inline text={`See \`${path}\` now.`} />);

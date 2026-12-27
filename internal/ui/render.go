@@ -6,8 +6,10 @@ import (
 	"html"
 	"io"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/yuin/goldmark/v2/ast"
 	"github.com/yuin/goldmark/v2/extension"
@@ -180,11 +182,18 @@ func renderCodeBlock(writer io.Writer, src []byte, node ast.Node, enter bool, rc
 	return ast.WalkContinue, err
 }
 
+// longestPiece is how many characters of code fit a line of the narrowest text of
+// the interface. The interface draws the code of a title by the same rule.
+const longestPiece = 32
+
+func isLong(piece []byte) bool { return utf8.RuneCount(piece) > longestPiece }
+
 // renderCode writes a code span as pieces that hold no break of their own: a
-// line breaks at a space or after a slash that ends a part of a path, never at
-// a hyphen, so a flag, a name or a slug stays whole, and a table that holds a
-// path keeps its other columns in view. Only a piece wider than its line breaks
-// inside, by the style of the page.
+// line of prose breaks at a space or after a slash that ends a part of a path,
+// never at a hyphen, so a flag, a name or a slug stays whole, and a table that
+// holds a path keeps its other columns in view. A piece that can be wider than
+// its line is plain text, which goes on in the next line where the browser breaks
+// it, and the style of the page draws the ground of that code without a gap.
 func renderCode(writer io.Writer, src []byte, node ast.Node, enter bool, rc renderer.Context) (ast.WalkStatus, error) {
 	w, ok := writer.(util.BufWriter)
 	if !ok {
@@ -199,11 +208,16 @@ func renderCode(writer io.Writer, src []byte, node ast.Node, enter bool, rc rend
 		return ast.WalkStop, err
 	}
 	text := web.ContextTextWriter(rc)
-	if _, err := w.WriteString("<code>"); err != nil {
+	split := pieces(code.Bytes())
+	start := "<code>"
+	if slices.ContainsFunc(split, isLong) {
+		start = `<code data-long="">`
+	}
+	if _, err := w.WriteString(start); err != nil {
 		return ast.WalkStop, err
 	}
 	joined := false
-	for _, piece := range pieces(code.Bytes()) {
+	for _, piece := range split {
 		if piece[0] == ' ' {
 			if _, err := text.Write(piece); err != nil {
 				return ast.WalkStop, err
@@ -211,9 +225,12 @@ func renderCode(writer io.Writer, src []byte, node ast.Node, enter bool, rc rend
 			joined = false
 			continue
 		}
-		open := "<span>"
+		open, end := "<span>", "</span>"
+		if isLong(piece) {
+			open, end = "", ""
+		}
 		if joined {
-			open = "<wbr><span>"
+			open = "<wbr>" + open
 		}
 		if _, err := w.WriteString(open); err != nil {
 			return ast.WalkStop, err
@@ -221,7 +238,7 @@ func renderCode(writer io.Writer, src []byte, node ast.Node, enter bool, rc rend
 		if _, err := text.Write(piece); err != nil {
 			return ast.WalkStop, err
 		}
-		if _, err := w.WriteString("</span>"); err != nil {
+		if _, err := w.WriteString(end); err != nil {
 			return ast.WalkStop, err
 		}
 		joined = true

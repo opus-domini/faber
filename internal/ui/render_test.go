@@ -210,7 +210,8 @@ func TestRenderedRecordsLeaveOutComments(t *testing.T) {
 
 // A code span may wrap at a space or after a slash that ends a part of a path,
 // and nowhere else: a name, a flag or a slug stays whole, a leading or a
-// trailing slash never stands alone, and the text of the span is the record's.
+// trailing slash never stands alone, and the text of the span is the record's. A
+// piece too long for a narrow line is text, and breaks where the line ends.
 func TestRenderedCodeBreaksOnlyAfterASlashOrAtASpace(t *testing.T) {
 	for _, c := range []struct{ source, code string }{
 		{"See `internal/ui/render.go`.", "<code><span>internal/</span><wbr><span>ui/</span><wbr><span>render.go</span></code>"},
@@ -221,6 +222,8 @@ func TestRenderedCodeBreaksOnlyAfterASlashOrAtASpace(t *testing.T) {
 		{"From `/specs/2026-12/15-serve-spec-interface`.", "<code><span>/specs/</span><wbr><span>2026-12/</span><wbr><span>15-serve-spec-interface</span></code>"},
 		{"Twice: `a//b` and `two  spaces`.", "<code><span>a//</span><wbr><span>b</span></code>"},
 		{"Twice: `a//b` and `two  spaces`.", "<code><span>two</span>  <span>spaces</span></code>"},
+		{"At most: `REV-2026-12-04-capacity-tier-map`.", "<code><span>REV-2026-12-04-capacity-tier-map</span></code>"},
+		{"Longer: `specs/REV-2026-12-04-capacity-tier-maps`.", "<code data-long=\"\"><span>specs/</span><wbr>REV-2026-12-04-capacity-tier-maps</code>"},
 	} {
 		body, err := formatRecord([]byte(c.source), 1, nil)
 		if err != nil || !strings.Contains(body, c.code) {

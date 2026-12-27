@@ -125,3 +125,10 @@ export function pieces(code: string): string[] {
     .split(/( +)|(?<=[^/ ]\/+)(?=[^ /])/)
     .filter((piece) => piece !== undefined && piece !== "");
 }
+
+// longestPiece is how many characters of code fit a line of the narrowest text of
+// the interface. A longer piece breaks where its line ends, as the server has it in
+// a record.
+const longestPiece = 32;
+
+export const isLong = (piece: string) => piece.length > longestPiece;

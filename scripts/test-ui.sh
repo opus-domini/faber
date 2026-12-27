@@ -1685,6 +1685,19 @@ desk() {
 		on_a_desk "$orders$long/review?rv=$first"
 		heights_by raised 3
 	done
+	# Where the column of a table is narrower than a name, the ground of the code holds every
+	# line of it.
+	browser set viewport 1280 800 >/dev/null
+	on_a_desk "$orders$long/read/requirements"
+	check '(() => {
+		const code = [...document.querySelectorAll("[data-rendered-of] td > code")].find(c => c.textContent.endsWith("bar_test.go:88"));
+		const cell = code.closest("td"), pieces = [...code.querySelectorAll("span")], line = pieces[0].offsetHeight;
+		Object.assign(cell.style, { display: "block", width: "6rem" });
+		const ground = code.getBoundingClientRect(), broken = pieces.some(p => p.offsetHeight > 1.5 * line);
+		const held = pieces.map(p => p.getBoundingClientRect()).every(r => r.top >= ground.top && r.bottom <= ground.bottom && r.right <= ground.right);
+		cell.removeAttribute("style");
+		return broken && held;
+	})()' 'The ground of a name that breaks in a cell holds every line of it'
 	# The Plan shows its index beside the checklist and the detail only while the detail keeps
 	# more room than the checklist, and that one 320 px: under that the head chooses the milestone.
 	browser set viewport 1150 900 >/dev/null
