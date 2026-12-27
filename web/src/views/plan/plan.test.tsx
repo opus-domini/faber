@@ -1,8 +1,9 @@
 import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { Spec } from "../../api.gen";
 import { copy, goldens } from "../../testing/test-goldens";
-import { at, drawn, one, openSpec, text } from "../../testing/test-view";
+import { serve } from "../../testing/test-serve";
+import { at, drawn, english, one, openSpec, text } from "../../testing/test-view";
 
 afterEach(cleanup);
 
@@ -212,6 +213,121 @@ describe("the Plan", () => {
   });
 });
 
+describe("a long list of items", () => {
+  // long gives the second milestone twenty tasks, marked as told, before its
+  // validation and its closure check.
+  function long(checked: (n: number) => boolean): Spec {
+    const spec = copy(goldens.expire);
+    const { plan } = spec.records;
+    const task = plan.items.find(({ id }) => id === "M02.TASK01")!;
+    const tasks = Array.from({ length: 20 }, (_, i) => ({
+      ...task,
+      id: `M02.TASK${String(i + 1).padStart(2, "0")}`,
+      line: 200 + i,
+      checked: checked(i + 1),
+      outcome: "",
+    }));
+    plan.items = plan.items.flatMap((item) => (item === task ? tasks : [item]));
+    return spec;
+  }
+  const tasks = () => document.querySelectorAll("[data-group=TASK] [data-plan-item]").length;
+
+  it("shows its first items, the count of all, and the others on request", async () => {
+    openSpec(
+      at(goldens.expire, "/plan?m=M02"),
+      long(() => true),
+    );
+    await drawn();
+    expect(tasks()).toBe(12);
+    expect(text("[data-group=TASK] [data-group-count]")).toBe("20");
+    expect(document.querySelectorAll("[data-group=VAL] [data-plan-item]")).toHaveLength(1);
+    const button = one("#plan-M02-TASK-toggle");
+    expect(button.textContent).toBe("Show 8 more");
+    fireEvent.click(button);
+    expect(tasks()).toBe(20);
+    expect(document.activeElement?.id).toBe("plan-item-M02.TASK13");
+    // The button goes up with the end of the list, and the page goes with it.
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    fireEvent.click(button);
+    expect(tasks()).toBe(12);
+    expect(scroll.mock.contexts).toEqual([button]);
+    scroll.mockRestore();
+  });
+
+  it("stays whole while some are done and others are not", async () => {
+    openSpec(
+      at(goldens.expire, "/plan?m=M02"),
+      long((n) => n < 16),
+    );
+    await drawn();
+    expect(tasks()).toBe(20);
+    expect(document.querySelector("#plan-M02-TASK-toggle")).toBeNull();
+    expect(one("[data-chosen=first][data-plan-item]").dataset.planItem).toBe("M02.TASK16");
+  });
+
+  it("stays whole when its last open item is marked under the reader", async () => {
+    const waiting = long((n) => n !== 5);
+    openSpec(at(goldens.expire, "/plan?m=M02&item=M02.TASK03"), waiting);
+    await drawn();
+    expect(tasks()).toBe(20);
+    one("[id='plan-item-M02.TASK18']").focus();
+    serve({ "/api/project": english, [`/api/specs/${waiting.id}`]: long(() => true) });
+    fireEvent.click(one("#read-again"));
+    await waitFor(() =>
+      expect(one('[data-plan-item="M02.TASK05"] [data-state]').dataset.state).toBe("marked"),
+    );
+    expect(tasks()).toBe(20);
+    expect(document.activeElement?.id).toBe("plan-item-M02.TASK18");
+  });
+
+  it("opens where the arrow of the detail goes past its first items, and Back folds it again", async () => {
+    const { app } = openSpec(
+      at(goldens.expire, "/plan?item=M02.TASK12"),
+      long(() => true),
+    );
+    await drawn();
+    expect(tasks()).toBe(12);
+    const next = one("[data-detail] [data-around] a:last-of-type");
+    fireEvent.click(next);
+    await waitFor(() => expect(one("[data-detail]").dataset.detail).toBe("M02.TASK13"));
+    expect(tasks()).toBe(20);
+    // The page takes the place it had, which is one of the shorter list.
+    act(() => app.router.history.back());
+    await waitFor(() => expect(one("[data-detail]").dataset.detail).toBe("M02.TASK12"));
+    expect(tasks()).toBe(12);
+    act(() => app.router.history.forward());
+    await waitFor(() => expect(tasks()).toBe(20));
+  });
+
+  it("opens for an item of its end, and Back finds it as the reader left it", async () => {
+    const { app } = openSpec(
+      at(goldens.expire, "/plan?item=M02.TASK18"),
+      long(() => true),
+    );
+    await drawn();
+    expect(tasks()).toBe(20);
+    const near = one("[id='plan-item-M02.TASK02']");
+    near.focus();
+    fireEvent.click(near);
+    await waitFor(() => expect(one("[data-detail]").dataset.detail).toBe("M02.TASK02"));
+    // The rows do not go from under the reader.
+    expect(tasks()).toBe(20);
+    fireEvent.click(one("#tab-overview"));
+    await waitFor(() => expect(document.querySelector("[data-checklist]")).toBeNull());
+    act(() => app.router.history.back());
+    await waitFor(() => expect(tasks()).toBe(20));
+    // A list that the reader folds stays so, with the item chosen among the hidden ones.
+    act(() => app.router.history.back());
+    await waitFor(() => expect(one("[data-detail]").dataset.detail).toBe("M02.TASK18"));
+    fireEvent.click(one("#plan-M02-TASK-toggle"));
+    expect(tasks()).toBe(12);
+    fireEvent.click(one("#tab-overview"));
+    await waitFor(() => expect(document.querySelector("[data-checklist]")).toBeNull());
+    act(() => app.router.history.back());
+    await waitFor(() => expect(tasks()).toBe(12));
+  });
+});
+
 describe("the lists under an item of the plan", () => {
   // nesting gives the plan lists under two items, as a record that writes
   // them would: three under M02.VAL01, one holding a list of its own, and two
@@ -244,6 +360,17 @@ describe("the lists under an item of the plan", () => {
       [...lists.querySelectorAll(":scope > ul > li")].map((li) => li.firstChild?.textContent),
     ).toEqual(["a confirmed seat", "a paid seat", "a held seat"]);
     expect(lists.querySelector("ul ul li")?.textContent).toBe("by card");
+  });
+
+  it("have no count in the row for one entry alone, which goes on with the text", async () => {
+    const spec = copy(goldens.expire);
+    const { plan } = spec.records;
+    const item = "FINAL01: Verify all criteria against the final revision";
+    plan.html = plan.html.replace(item, `${item}<ul><li>at the tag</li></ul>`);
+    openSpec(at(spec, "/plan?m=final"), spec);
+    await drawn();
+    expect(document.querySelector("[data-nested-count]")).toBeNull();
+    expect(text("[data-detail-column] [data-nested]")).toBe("at the tag");
   });
 
   it("show the lists of the selected final check in its detail", async () => {
