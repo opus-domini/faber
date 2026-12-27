@@ -5,7 +5,7 @@
   "dependencies": {
     "@tanstack/react-query": "5.108.9",
     "@tanstack/react-router": "1.171.0",
-    "@tanstack/react-table": "9.3.1",
+    "@tanstack/react-table": "9.3.3",
     "mermaid": "13.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
