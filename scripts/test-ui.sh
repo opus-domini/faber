@@ -1615,14 +1615,16 @@ cat >"$work/cells.js" <<'JS'
 JS
 
 # switch_read <body> <control>: the driver can scroll a sticky control into
-# view before clicking it. Measure the line under the header at the click.
+# view before clicking it. Measure the line under the header at the click: in a
+# gap between two lines of a list, the one that comes.
 switch_read() {
 	browser eval "window.edge = () => document.querySelector('[data-record-head]').getBoundingClientRect().bottom;
 		window.blocks = (b) => [...document.querySelectorAll(b + ' [data-line]:not(thead, tbody, th, td)')];
 		document.querySelector('$2').addEventListener('click', () => {
 			const visible = blocks('$1').filter(e => e.getBoundingClientRect().bottom > edge());
-			const crossing = visible.filter(e => e.getBoundingClientRect().top <= edge());
-			window.lineAtSwitch = (crossing.at(-1) ?? visible[0]).dataset.line;
+			const crossing = visible.filter(e => e.getBoundingClientRect().top <= edge()).at(-1);
+			const next = visible.find(e => e.getBoundingClientRect().top > edge());
+			window.lineAtSwitch = (!crossing || (next && crossing.matches('ul, ol, li[data-criterion]')) ? next : crossing).dataset.line;
 		}, { capture: true, once: true });" >/dev/null
 	browser click "$2" >/dev/null
 	browser eval 'window.lineAtSwitch' | tr -d '"'
