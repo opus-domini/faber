@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import type { Item } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
@@ -16,6 +17,7 @@ import { fill, useLabels, type Labels } from "../../i18n/labels";
 import { useReveal } from "../../navigation/place";
 import { planAt } from "../../navigation/search";
 import { Phase, Reopenings, StateIcon, timesReopened } from "../../spec/marks";
+import { More, useFold } from "../../spec/named-rows";
 import { final, type Chosen } from "./selection";
 
 const groupWords: Record<Kind, keyof Labels> = {
@@ -51,7 +53,7 @@ export function Checklist({
     ),
   ];
   const words = { all: l.filterAll, open: l.filterOpen, reopened: l.filterReopened };
-  const groups: { kind?: Kind; items: Item[]; total: number }[] =
+  const groups: Items[] =
     milestone === final
       ? [{ items: visible, total: rows.length }]
       : groupsOf(rows, visible).filter((group) => group.items.length > 0);
@@ -102,40 +104,87 @@ export function Checklist({
         </p>
       )}
       {groups.map((group) => (
-        <section key={group.kind ?? final} data-group={group.kind ?? final}>
-          {group.kind && (
-            <h4 className="flex gap-1.5 px-4 pt-3 pb-0.5 text-xs font-semibold tracking-wider text-muted uppercase">
-              {l[groupWords[group.kind]]}
-              <span data-group-count="">
-                {search.filter
-                  ? fill(l.shown, { n: group.items.length, total: group.total })
-                  : group.total}
-              </span>
-            </h4>
-          )}
-          <ul className="space-y-0.5 p-1.5" data-checklist={milestone}>
-            {group.items.map((row) => (
-              <li key={row.line}>
-                <Row
-                  chosen={chosen}
-                  row={row}
-                  chosenAs={row.id === item?.id ? (implicit ? "first" : "") : undefined}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Group
+          key={`${milestone}-${group.kind ?? final}-${search.filter ?? "all"}`}
+          chosen={chosen}
+          group={group}
+          item={item}
+          implicit={implicit}
+        />
       ))}
+    </section>
+  );
+}
+
+interface Items {
+  // The final checks have no kind.
+  kind?: Kind;
+  items: Item[];
+  total: number;
+}
+
+// Up to this many items of a kind show, and the others on request, so the
+// validations and the closure checks stand near the top of a long milestone.
+const first = 12;
+
+// Group is the items of one kind. While some of them are done and others are not
+// it shows all of them, for the ones to do can stand anywhere, and it stays whole
+// when the last one is done, so no row goes from under the reader.
+function Group({
+  chosen,
+  group: { kind, items, total },
+  item,
+  implicit,
+}: {
+  chosen: Chosen;
+  group: Items;
+  item: Item | undefined;
+  implicit: boolean;
+}) {
+  const l = useLabels();
+  const { milestone, rows, search } = chosen;
+  const mixed = new Set(items.map((row) => stateOf(row, rows))).size > 1;
+  const [whole, setWhole] = useState(mixed);
+  if (mixed && !whole) setWhole(true);
+  const at = items.findIndex((row) => row.id === item?.id);
+  const fold = useFold(
+    items,
+    whole ? items.length : first,
+    `plan-${milestone}-${kind ?? "items"}`,
+    at >= first ? item?.id : undefined,
+  );
+  return (
+    <section data-group={kind ?? final}>
+      {kind && (
+        <h4 className="flex gap-1.5 px-4 pt-3 pb-0.5 text-xs font-semibold tracking-wider text-muted uppercase">
+          {l[groupWords[kind]]}
+          <span data-group-count="">
+            {search.filter ? fill(l.shown, { n: items.length, total }) : total}
+          </span>
+        </h4>
+      )}
+      <ul className="space-y-0.5 p-1.5" data-checklist={milestone}>
+        {fold.shown.map((row) => (
+          <li key={row.line}>
+            <Row
+              chosen={chosen}
+              row={row}
+              chosenAs={row.id === item?.id ? (implicit ? "first" : "") : undefined}
+            />
+          </li>
+        ))}
+      </ul>
+      <More fold={fold} className="mx-4 mb-3" />
     </section>
   );
 }
 
 // Row is an item of the checklist: its mark, its ID, up to three lines of its
 // text and how often it was reopened, with how many entries the lists under it
-// hold. The head over the list names the milestone, so the row shows the ID
-// without it, beside the text or over it where the list is narrow. While the
-// milestone has open items, the marked ones step back. What an item proves
-// stands in its detail.
+// hold: one alone goes on with the text, and the detail shows it. The head over
+// the list names the milestone, so the row shows the ID without it, beside the
+// text or over it where the list is narrow. While the milestone has open items,
+// the marked ones step back. What an item proves stands in its detail.
 function Row({
   chosen,
   row,
@@ -148,7 +197,7 @@ function Row({
   const l = useLabels();
   const state = stateOf(row, chosen.rows);
   const n = chosen.reopenings[row.id] ?? 0;
-  const nested = chosen.nested.get(row.line);
+  const nested = chosen.nested.get(row.line)?.count ?? 0;
   const [milestone, short] = row.id.split(".");
   const settled = row.checked && chosen.rows.some((other) => !other.checked);
   return (
@@ -186,12 +235,12 @@ function Row({
           <span className={rowText} data-written="">
             <Inline text={row.text} />
           </span>
-          {(row.phase || (nested && nested.count > 0)) && (
+          {(row.phase || nested > 1) && (
             <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
               {row.phase && <Phase phase={row.phase} />}
-              {nested && nested.count > 0 && (
-                <span className="text-xs text-muted" data-nested-count={nested.count}>
-                  {fill(l.inItsLists, { n: nested.count })}
+              {nested > 1 && (
+                <span className="text-xs text-muted" data-nested-count={nested}>
+                  {fill(l.inItsLists, { n: nested })}
                 </span>
               )}
             </span>
