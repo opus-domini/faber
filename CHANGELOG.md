@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.9.3](https://github.com/opus-domini/faber/compare/v0.9.2...v0.9.3) (2026-12-27)
+
+**Overview** and **Plan** in `faber ui` stay readable at a glance in a project with a long history.
+
+* **Overview** lists the open findings from the worst to the least. It shows the first eight, with a button for the others.
+* **Plan** shows the first twelve items of a long group whose items are all in the same state, so the validations and the closure checks stand near the top. A group with some work left shows every item.
+* Back and Forward find a long list as you left it and return to the same place in the page.
+* A code name longer than its line keeps its background on every line, in the text and in tables. A commit written in full goes by its first seven characters.
+
+Record formats, commands and managed files are the same as in 0.9.2.
+
+### Features
+
+* **ui:** fold the long groups of the Plan ([0fd5a34](https://github.com/opus-domini/faber/commit/0fd5a34d30dc0911b4ac9153b5850997f2835237))
+* **ui:** list the worst open findings first in the Overview ([985bafe](https://github.com/opus-domini/faber/commit/985bafe4e95586b2a11364856095fed53c94e8b5))
+
+
+### Bug Fixes
+
+* **ui:** find a long list as the reader left it ([30b8969](https://github.com/opus-domini/faber/commit/30b896923628f842c5abec5ce338e58f66603472))
+* **ui:** keep the ground of a long code name on every line ([b97e1fe](https://github.com/opus-domini/faber/commit/b97e1fee6ef3a07426e2536aced17c4489d6c19f))
+* **ui:** shorten every whole commit of an evaluation ([23a945e](https://github.com/opus-domini/faber/commit/23a945ed6c50d781b481242109efa2c009067551))
+
+
+### Build
+
+* move release-please-action to its latest stable version ([5ed9b25](https://github.com/opus-domini/faber/commit/5ed9b2560ddcd44343eeeabf17d62e4950e25a23))
+
 ## [0.9.2](https://github.com/opus-domini/faber/compare/v0.9.1...v0.9.2) (2026-12-25)
 
 **Review** in `faber ui` now answers its question at a glance, and the detail of a record can take the whole width of a smaller desktop screen.
