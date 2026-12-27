@@ -70,16 +70,18 @@ export function standing(spec: Spec): Standing | undefined {
 
 const uncommitted = ", uncommitted";
 
+// A whole commit or digest: 40 or 64 characters, of which the first ones name it.
+const wholeHash = /\b([0-9a-f]{7})(?:[0-9a-f]{33}|[0-9a-f]{57})\b/g;
+
 // revisionOf takes apart the revision an evaluation read: its name, whether
 // that is a commit or a digest, and whether it had changes that no commit holds.
-// A digest goes by its first characters, as a commit does.
+// A whole commit or digest goes by its first characters, alone or among words.
 export function revisionOf(revision: string) {
   const dirty = revision.endsWith(uncommitted);
   const name = dirty ? revision.slice(0, -uncommitted.length) : revision;
-  const digest = /^sha256:[0-9a-f]{7}(?=[0-9a-f]{57}$)/.exec(name)?.[0];
   return {
-    name: digest ?? name,
-    commit: digest !== undefined || /^[0-9a-f]{4,64}$/.test(name),
+    name: name.replace(wholeHash, "$1"),
+    commit: /^(?:[0-9a-f]{4,64}|sha256:[0-9a-f]{64})$/.test(name),
     uncommitted: dirty,
   };
 }
