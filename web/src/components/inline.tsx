@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { passages, pieces, type Span } from "./code-spans";
+import { isLong, passages, pieces, type Span } from "./code-spans";
 
 // Inline draws a text of a record with its code spans as code, its strong
 // passages as strong, and the rest as text.
@@ -17,7 +17,8 @@ export function Inline({ text }: { text: string }) {
 
 // A code span is drawn in pieces that hold no break of their own, so a line
 // breaks at a space or after a slash, never at a hyphen, and the clamp of a row
-// drops a piece whole; only a piece wider than its line breaks inside.
+// drops a piece whole. One that can be wider than its line is plain text, which goes
+// on in the next line, and so does the ground of its code, with no gap.
 function Spans({ spans }: { spans: Span[] }) {
   return (
     <>
@@ -25,7 +26,7 @@ function Spans({ spans }: { spans: Span[] }) {
         span.code ? (
           <code
             key={i}
-            className="rounded-chip bg-code px-1 text-inline-code box-decoration-clone [overflow-wrap:anywhere]"
+            className={`rounded-chip bg-code px-1 text-inline-code [overflow-wrap:anywhere] ${pieces(span.text).some(isLong) ? "box-decoration-slice" : "box-decoration-clone"}`}
           >
             {pieces(span.text).map((piece, j, all) =>
               piece.startsWith(" ") ? (
@@ -33,7 +34,7 @@ function Spans({ spans }: { spans: Span[] }) {
               ) : (
                 <Fragment key={j}>
                   {j > 0 && !all[j - 1]!.startsWith(" ") && <wbr />}
-                  <span className="inline-block max-w-full">{piece}</span>
+                  {isLong(piece) ? piece : <span className="inline-block max-w-full">{piece}</span>}
                 </Fragment>
               ),
             )}

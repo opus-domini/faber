@@ -247,13 +247,28 @@
     font-size: var(--text-inline-code);
     box-decoration-break: clone;
   }
-  /* A piece of a code span holds no break of its own: a line breaks between
-     two pieces, at a space or after a slash, never at a hyphen, and only a
-     piece wider than its line breaks inside. */
+  /* A piece of a code span holds no break of its own: a line of prose breaks
+     between two pieces, at a space or after a slash, never at a hyphen. A piece
+     that can be wider than its line is text in the code itself. The ground of
+     that code goes on over the break with no inset, which would leave the line. */
+  .record code[data-long] {
+    box-decoration-break: slice;
+  }
   .record :not(pre) > code > span {
     display: inline-block;
     /* Each wrapped fragment also carries both insets of the code span. */
     max-width: calc(100% - 2 * var(--code-inset));
+  }
+  /* A column of a table can be narrower than a piece, which then breaks inside.
+     The code is one box there, so its ground holds every line. */
+  .record :is(td, th) code:where(:not([data-pill] > code)) {
+    display: inline-block;
+    max-width: 100%;
+    line-height: 1.45;
+    baseline-source: first;
+  }
+  .record :is(td, th) code > span {
+    max-width: 100%;
   }
   /* A short block of code is as wide as the prose beside it; a longer one
      grows to its lines, and one wider than the record scrolls in its box. */
